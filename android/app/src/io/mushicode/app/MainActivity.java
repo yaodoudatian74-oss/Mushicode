@@ -27,7 +27,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /** The one screen: {@code assets/index.html} around the running session. */
-public final class MainActivity extends Activity implements Session.Listener {
+public final class MainActivity extends Activity implements Session.Listener, Login.Screen {
     private static final int MAX_LISTED_FILES = 500;
 
     private WebView web;
@@ -64,6 +64,7 @@ public final class MainActivity extends Activity implements Session.Listener {
         });
         web.addJavascriptInterface(new Bridge(), "Android");
         setContentView(web);
+        Login.screen = this;
         web.loadUrl("file:///android_asset/index.html");
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 0);
@@ -73,6 +74,7 @@ public final class MainActivity extends Activity implements Session.Listener {
     @Override
     protected void onDestroy() {
         if (SessionService.current != null) SessionService.current.detach(this);
+        if (Login.screen == this) Login.screen = null;
         web.destroy();
         super.onDestroy();
     }
@@ -131,6 +133,18 @@ public final class MainActivity extends Activity implements Session.Listener {
             SessionService.end(this);
             call("exited", code);
         });
+    }
+
+    @Override
+    public void onLoginPage(String url) {
+        call("loginPage", url);
+        openInBrowser(Uri.parse(url));
+    }
+
+    @Override
+    public void onLoggedIn() {
+        stopSession();
+        call("restart", null);
     }
 
     /** Ends the session to start another, for which the service stays. */
@@ -196,11 +210,24 @@ public final class MainActivity extends Activity implements Session.Listener {
         public void save(String form) {
             runOnUiThread(() -> {
                 try {
+                    Login.cancel();
                     home.save(new JSONObject(form));
                     stopSession();
                     call("restart", null);
                 } catch (JSONException e) {
                     tell("保存できませんでした");
+                }
+            });
+        }
+
+        /** Signs in to Sakana AI in the browser, keeping the form's other answers. */
+        @JavascriptInterface
+        public void login(String form) {
+            runOnUiThread(() -> {
+                try {
+                    Login.start(getApplicationContext(), new JSONObject(form));
+                } catch (IOException | JSONException e) {
+                    tell("ログインを始められませんでした");
                 }
             });
         }

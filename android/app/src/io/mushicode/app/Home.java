@@ -141,6 +141,38 @@ final class Home {
         }
     }
 
+    /** Starts a {@code mushi login} that waits for the browser; both outputs are one. */
+    Process login() throws IOException {
+        // Another service's entry would leave no Sakana AI to sign in to. It is
+        // written again before every session.
+        new File(home, ".mushi/providers.json").delete();
+        home.mkdirs();
+        ProcessBuilder builder = new ProcessBuilder(
+                context.getApplicationInfo().nativeLibraryDir + "/libmushi.so",
+                "login", "--browser")
+                .directory(home)
+                .redirectErrorStream(true);
+        builder.environment().put("HOME", home.getPath());
+        builder.environment().put("TMPDIR", context.getCacheDir().getPath());
+        return builder.start();
+    }
+
+    /**
+     * Takes the key {@code mushi login} stored out of its file, or null. Left
+     * there, it would be offered to whichever service is chosen later.
+     */
+    String takeLoginKey() throws IOException, JSONException {
+        File file = new File(home, ".mushi/credentials.json");
+        if (!file.exists()) return null;
+        JSONObject vault;
+        try (InputStream in = new FileInputStream(file)) {
+            vault = new JSONObject(new String(readAll(in), StandardCharsets.UTF_8));
+        }
+        Object key = vault.getJSONObject("credentials").remove("system/api_key");
+        write(file, vault.toString().getBytes(StandardCharsets.UTF_8));
+        return key instanceof String && !((String) key).isEmpty() ? (String) key : null;
+    }
+
     /** Starts {@code mushi} in the open project. */
     Session start(int cols, int rows) throws IOException {
         createProject(project());

@@ -27,7 +27,7 @@ public final class SessionService extends Service {
     static void end(Context context) {
         // Android crashes an app that stops such a service before it has shown
         // itself; one still starting finds no session and stops on its own.
-        if (started) context.stopService(new Intent(context, SessionService.class));
+        if (started && !Login.running()) context.stopService(new Intent(context, SessionService.class));
     }
 
     @Override
@@ -45,7 +45,7 @@ public final class SessionService extends Service {
                 .setOngoing(true)
                 .build());
         started = true;
-        if (current == null) stopSelf();
+        if (current == null && !Login.running()) stopSelf();
         return START_NOT_STICKY;
     }
 

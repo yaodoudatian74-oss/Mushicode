@@ -203,6 +203,7 @@ const describe = () => {
   const custom = chosen() === "custom";
   const saved = state.hasKey && chosen() === state.provider;
   $("url-row").hidden = !custom;
+  $("login-row").hidden = chosen() !== "sakana";
   $("url").required = $("model").required = custom;
   $("model").placeholder = provider.model;
   $("key").placeholder = saved ? "保存済み（変えるときだけ入力）" : "サービスのサイトで発行したキー";
@@ -240,6 +241,10 @@ $("settings").addEventListener("submit", (event) => {
   }));
 });
 
+$("login").addEventListener("click", () => {
+  Android.login(JSON.stringify({ model: $("model").value, commands: $("commands").checked }));
+});
+
 // ---- Called by MainActivity -----------------------------------------------
 
 // `mushi` asks this one question in plain text, before its own screen starts.
@@ -267,6 +272,13 @@ const ui = window.ui = {
     state = JSON.parse(Android.state());
     term.reset();
     begin();
+  },
+  loginPage(url) {
+    const link = document.createElement("a");
+    link.href = url;
+    link.textContent = "ブラウザが開かないときは、ここを押してください";
+    $("login-help").textContent = "";
+    $("login-help").append(link);
   },
   toast(message) {
     $("toast").textContent = message;
