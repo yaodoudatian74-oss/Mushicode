@@ -240,8 +240,8 @@ mod tests {
         let render = |model: &str, metadata: Option<protocol::ModelMetadata>, effort: &str| {
             template
                 .render(context! {
-                    cwd => "/work/sakanacode",
-                    project_name => "sakanacode",
+                    cwd => "/work/mushicode",
+                    project_name => "mushicode",
                     active_model => model,
                     active_model_metadata => metadata,
                     reasoning_effort => effort,

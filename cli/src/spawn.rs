@@ -1,5 +1,5 @@
 //! Session spawning — the ONE place the CLI builds a [`Conversation`], the
-//! same in-process seam the Tauri GUI drives (`src-tauri/src/sakanacode_runtime.rs`).
+//! same in-process seam the Tauri GUI drives (`src-tauri/src/mushicode_runtime.rs`).
 //! The permission mode comes from `--permission-mode` / `--yolo` (or Shift+Tab
 //! cycling in the TUI); the default is `workspace-write`.
 //!
@@ -15,13 +15,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{Context as _, Result};
-use sakanacode_core::agent::{AgentState, UiKind};
-use sakanacode_core::client::LlmClient;
-use sakanacode_core::engine::EngineBuilder;
-use sakanacode_core::policy::Policy;
-use sakanacode_core::session::client::Conversation;
-use sakanacode_core::session::store::SessionStore;
-use sakanacode_core::session::OpenSessionError;
+use mushicode_core::agent::{AgentState, UiKind};
+use mushicode_core::client::LlmClient;
+use mushicode_core::engine::EngineBuilder;
+use mushicode_core::policy::Policy;
+use mushicode_core::session::client::Conversation;
+use mushicode_core::session::store::SessionStore;
+use mushicode_core::session::OpenSessionError;
 
 use crate::cli::PermissionMode;
 
@@ -91,7 +91,7 @@ pub fn resolve_engine(engine: Option<&str>, cwd: &Path) -> Result<EngineChoice> 
             let error = report.error.map_or_else(String::new, |e| format!("{e}"));
             anyhow::bail!(
                 "engine module {name} failed to load: {error} — validate with \
-                 `sakana module check {}`",
+                 `mushi module check {}`",
                 manifest.display()
             )
         }
@@ -101,7 +101,7 @@ pub fn resolve_engine(engine: Option<&str>, cwd: &Path) -> Result<EngineChoice> 
 /// The CLI's confinement, built on the core's basic policies: reads cover
 /// the project and `$HOME` minus the secret floor (keys and credentials stay
 /// unreadable) — home reads matter because dev tools keep config and caches
-/// there (git, cargo, npm, pyenv, …) and skills load from `~/.sakana/skills`.
+/// there (git, cargo, npm, pyenv, …) and skills load from `~/.mushi/skills`.
 /// Writes stay inside the project (`workspace-write`) or are denied entirely
 /// (`read-only`). Network follows [`network_allowed`]. `FullAccess` is the
 /// explicit, flag-only opt-out of all confinement.
@@ -309,14 +309,14 @@ fn with_trust(
 fn prompt_trust(cwd: &Path, signature: &str) -> Result<()> {
     if !io::stdin().is_terminal() {
         anyhow::bail!(
-            "repository prompts in {} are not trusted; run `sakana` in that directory to review them",
+            "repository prompts in {} are not trusted; run `mushi` in that directory to review them",
             cwd.display()
         );
     }
     let mut stderr = io::stderr().lock();
     writeln!(
         stderr,
-        "Sakana Code may behave in ways you do not intend because of this directory's settings (such as AGENTS.md).\nTrust the contents of {}? [y/N]",
+        "Mushi Code may behave in ways you do not intend because of this directory's settings (such as AGENTS.md).\nTrust the contents of {}? [y/N]",
         cwd.display()
     )?;
     stderr.flush()?;
@@ -329,7 +329,7 @@ fn prompt_trust(cwd: &Path, signature: &str) -> Result<()> {
     if !is_yes(&answer) {
         anyhow::bail!("repository prompts in {} were not trusted", cwd.display());
     }
-    sakanacode_core::session::trust_signature(signature).context("save repository trust")?;
+    mushicode_core::session::trust_signature(signature).context("save repository trust")?;
     Ok(())
 }
 
@@ -358,7 +358,7 @@ fn agent_state(
 mod tests {
     use super::*;
 
-    /// The engine fixture sakanacode-core's own e2e tests run against.
+    /// The engine fixture mushicode-core's own e2e tests run against.
     fn engine_fixture() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../test_modules/std_engine/manifest.toml")
     }
@@ -372,7 +372,7 @@ mod tests {
             assert_eq!(choice.label, "builtin");
             assert!(matches!(
                 choice.builder.build().expect("builtin builds"),
-                sakanacode_core::engine::EngineImpl::Builtin
+                mushicode_core::engine::EngineImpl::Builtin
             ));
         }
     }
@@ -389,10 +389,10 @@ mod tests {
             assert_eq!(choice.label, fixture.display().to_string());
             assert!(matches!(
                 choice.builder.build().expect("wasm engine builds"),
-                sakanacode_core::engine::EngineImpl::Wasm(_)
+                mushicode_core::engine::EngineImpl::Wasm(_)
             ));
             // Compiled during resolution, not stored as a path to read again
-            // at spawn — `sakanacode_core` covers what that guarantees.
+            // at spawn — `mushicode_core` covers what that guarantees.
             assert!(
                 format!("{:?}", choice.builder).contains("checked_wasm"),
                 "resolution must compile the module up front"
@@ -437,7 +437,7 @@ mod tests {
 
     /// The contract the confined modes rely on since the read/write split:
     /// home is readable through the FILE TOOLS too (skills under
-    /// `~/.sakana/skills` must load), the secret floor stays closed, and
+    /// `~/.mushi/skills` must load), the secret floor stays closed, and
     /// reads outside the workspace and home stay denied.
     #[test]
     fn confined_modes_read_home_but_not_secrets() {
@@ -445,7 +445,7 @@ mod tests {
         for mode in [PermissionMode::ReadOnly, PermissionMode::WorkspaceWrite] {
             let p = policy_for(mode, Path::new("/w"), true);
             assert!(
-                p.check_read(&home.join(".sakana/skills/demo/SKILL.md")),
+                p.check_read(&home.join(".mushi/skills/demo/SKILL.md")),
                 "{mode:?}: skills under home must be readable"
             );
             // TODO: ".ssh" is tentatively excluded from the secret to allow CLI tools that
@@ -487,7 +487,7 @@ mod tests {
 
     fn tmp(tag: &str) -> PathBuf {
         let p = std::env::temp_dir().join(format!(
-            "sakanacode-spawn-{tag}-{}-{:?}",
+            "mushicode-spawn-{tag}-{}-{:?}",
             std::process::id(),
             std::thread::current().id()
         ));

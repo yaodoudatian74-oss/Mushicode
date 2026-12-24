@@ -3,7 +3,7 @@ name = "agents_md_loader"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Sakana Code WASM middleware: append AGENTS.md from the project cwd to the base system prompt."
+description = "Mushi Code WASM middleware: append AGENTS.md from the project cwd to the base system prompt."
 publish = false
 
 [lib]

@@ -10,11 +10,11 @@ use std::time::Duration;
 use anyhow::Result;
 use crossterm::event::Event as CtEvent;
 use jiff::tz::TimeZone;
-use sakanacode_core::client::LlmClient;
-use sakanacode_core::providers::Quota;
-use sakanacode_core::session::client::Conversation;
-use sakanacode_core::session::store::SessionStore;
-use sakanacode_core::session::OpenSessionError;
+use mushicode_core::client::LlmClient;
+use mushicode_core::providers::Quota;
+use mushicode_core::session::client::Conversation;
+use mushicode_core::session::store::SessionStore;
+use mushicode_core::session::OpenSessionError;
 use tokio::sync::{mpsc, oneshot};
 
 use super::app::{App, Block, Request};
@@ -599,7 +599,7 @@ pub(super) async fn run(
             let sessions = crate::sessions::list_sessions(&store, &cwd);
             if sessions.is_empty() {
                 eprintln!(
-                    "sakana: no past sessions in {} — starting a new one",
+                    "mushi: no past sessions in {} — starting a new one",
                     cwd.display()
                 );
                 super::Resume::Fresh
@@ -688,7 +688,7 @@ pub(super) async fn run(
     // Once, under the banner, and for workspace-write whatever the mode:
     // Shift+Tab reaches it from any other, and the notice is not said again.
     let policy = spawn::policy_for(PermissionMode::WorkspaceWrite, &cwd, allow_network);
-    if let Some(warning) = sakanacode_core::sandbox::warning(&policy) {
+    if let Some(warning) = mushicode_core::sandbox::warning(&policy) {
         app.commit(Block::Notice(Notice::sandbox(warning)));
     }
     if let Some(signed_in) = onboarded {

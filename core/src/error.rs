@@ -1,4 +1,4 @@
-//! Root error types for sakanacode-core.
+//! Root error types for mushicode-core.
 //!
 //! To enable m17n of error messages, the error types defined here holds
 //! machine-readable error code and the error parameters that can be used

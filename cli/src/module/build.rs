@@ -8,10 +8,10 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use anyhow::{bail, ensure, Context, Result};
-use sakanacode_core::engine::EngineBuilder;
-use sakanacode_core::middleware::check_one_module;
-use sakanacode_core::tools::wasm::{WasmTool, WasmToolManifest};
-use sakanacode_core::WasmManifest;
+use mushicode_core::engine::EngineBuilder;
+use mushicode_core::middleware::check_one_module;
+use mushicode_core::tools::wasm::{WasmTool, WasmToolManifest};
+use mushicode_core::WasmManifest;
 use semver::Version;
 use serde::Deserialize;
 
@@ -167,7 +167,7 @@ impl BuildModule {
             .with_context(|| format!("resolve manifest {}", manifest_path.display()))?;
         ensure!(
             manifest_path.starts_with(repo_root),
-            "manifest {} is outside the Sakana Code source tree {}",
+            "manifest {} is outside the Mushi Code source tree {}",
             manifest_path.display(),
             repo_root.display()
         );
@@ -259,7 +259,7 @@ impl BuildModule {
             .with_context(|| format!("resolve artifact directory {}", output_parent.display()))?;
         ensure!(
             output_parent.starts_with(repo_root),
-            "{} source resolves outside the Sakana Code source tree",
+            "{} source resolves outside the Mushi Code source tree",
             raw.name()
         );
         let output_path = output_parent.join(&output_name);
@@ -325,7 +325,7 @@ fn build_one(module: &BuildModule, repo_root: &Path, check: bool) -> Result<()> 
     if check {
         let expected = fs::read(&module.output_path).with_context(|| {
             format!(
-                "artifact is missing: {}; run `sakana module build {}`",
+                "artifact is missing: {}; run `mushi module build {}`",
                 module.output_path.display(),
                 module.manifest_path.display()
             )
@@ -334,7 +334,7 @@ fn build_one(module: &BuildModule, repo_root: &Path, check: bool) -> Result<()> 
             fs::read(&built).with_context(|| format!("read built artifact {}", built.display()))?;
         ensure!(
             expected == actual,
-            "artifact is stale: {}; run `sakana module build {}`",
+            "artifact is stale: {}; run `mushi module build {}`",
             module.output_path.display(),
             module.manifest_path.display()
         );
@@ -642,10 +642,8 @@ fn discover_manifests(dir: &Path, found: &mut Vec<PathBuf>) -> Result<()> {
 
 fn is_ignored_directory(name: &OsStr) -> bool {
     name.to_str().is_some_and(|name| {
-        matches!(
-            name,
-            ".git" | ".sakana" | "dist" | "node_modules" | "target"
-        ) || name.starts_with(".sakana-plugin-build-")
+        matches!(name, ".git" | ".mushi" | "dist" | "node_modules" | "target")
+            || name.starts_with(".mushi-plugin-build-")
     })
 }
 
@@ -691,7 +689,7 @@ impl BuildTempDir {
     fn new_in(parent: &Path) -> Result<Self> {
         loop {
             let id = NEXT_TEMP_DIR.fetch_add(1, Ordering::Relaxed);
-            let path = parent.join(format!(".sakana-plugin-build-{}-{id}", std::process::id()));
+            let path = parent.join(format!(".mushi-plugin-build-{}-{id}", std::process::id()));
             match fs::create_dir(&path) {
                 Ok(()) => return Ok(Self { path }),
                 Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
@@ -727,7 +725,7 @@ mod tests {
     fn workspace(tag: &str) -> PathBuf {
         let id = NEXT_TEMP_DIR.fetch_add(1, Ordering::Relaxed);
         let root = std::env::temp_dir().join(format!(
-            "sakanacode-build-test-{tag}-{}-{id}",
+            "mushicode-build-test-{tag}-{}-{id}",
             std::process::id()
         ));
         fs::create_dir_all(root.join("core/wit/middleware")).unwrap();

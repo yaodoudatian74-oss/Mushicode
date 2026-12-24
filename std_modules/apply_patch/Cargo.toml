@@ -3,7 +3,7 @@ name = "apply_patch"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Sakana Code WASM tool module: the apply_patch editing dialect."
+description = "Mushi Code WASM tool module: the apply_patch editing dialect."
 publish = false
 
 [lib]

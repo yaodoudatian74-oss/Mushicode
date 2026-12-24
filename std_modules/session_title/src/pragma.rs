@@ -2,7 +2,7 @@
 //!
 //! The rules are the ones `sample_modules/predictive_input` established for
 //! its own pragma, kept deliberately identical so there is one pragma dialect
-//! in Sakana Code rather than two: only the standard spelling is accepted, and
+//! in Mushi Code rather than two: only the standard spelling is accepted, and
 //! anything malformed is ordinary assistant text.
 
 /// The only accepted marker spelling. The obsolete `#pragma` and outer-bracket

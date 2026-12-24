@@ -65,9 +65,9 @@ pub fn lock_release(qualified: &str) {
 /// browser, and wait for the redirect. Returns the exact redirect URI (a
 /// token exchange must echo it) and the redirect's raw query string.
 ///
-/// Browser dispatch honors `SAKANA_BROWSER_CMD` (run that program with the
+/// Browser dispatch honors `MUSHI_BROWSER_CMD` (run that program with the
 /// URL as its argument — automation and unusual setups) and
-/// `SAKANA_NO_BROWSER` (log the URL for manual opening).
+/// `MUSHI_NO_BROWSER` (log the URL for manual opening).
 pub fn authorize_interactive(module_id: &str, template: &str) -> Result<(String, String), String> {
     if !template.contains(REDIRECT_URI_PLACEHOLDER) {
         return Err(format!(
@@ -82,13 +82,13 @@ pub fn authorize_interactive(module_id: &str, template: &str) -> Result<(String,
     if !allowed_auth_url(&url) {
         return Err("authorization URL must be https (or loopback http)".to_owned());
     }
-    if let Some(cmd) = std::env::var_os("SAKANA_BROWSER_CMD") {
+    if let Some(cmd) = std::env::var_os("MUSHI_BROWSER_CMD") {
         let _ = std::process::Command::new(cmd).arg(&url).spawn();
-    } else if std::env::var_os("SAKANA_NO_BROWSER").is_some() {
+    } else if std::env::var_os("MUSHI_NO_BROWSER").is_some() {
         crate::wasm_runtime::wasm_module_log(
             module_id,
             "info",
-            &format!("SAKANA_NO_BROWSER set; open this URL to authorize: {url}"),
+            &format!("MUSHI_NO_BROWSER set; open this URL to authorize: {url}"),
         );
     } else {
         crate::login::open_browser(&url);
@@ -174,7 +174,7 @@ fn handle_redirect(mut stream: TcpStream) -> Option<String> {
         &mut stream,
         "200 OK",
         "<html><body><p>Authorization received. You can close this window and \
-         return to sakanacode.</p></body></html>",
+         return to mushicode.</p></body></html>",
     );
     Some(query.to_owned())
 }

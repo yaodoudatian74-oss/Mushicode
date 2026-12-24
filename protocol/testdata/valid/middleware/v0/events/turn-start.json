@@ -12,7 +12,7 @@
     "history_message_count": 2
   },
   "runtime": {
-    "cwd": "/work/sakanacode",
+    "cwd": "/work/mushicode",
     "home": "/home/developer",
     "active_model": "gpt-example",
     "is_subagent": false

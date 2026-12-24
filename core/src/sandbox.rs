@@ -182,16 +182,16 @@ mod tests {
 
     /// Set to test a host without `bwrap`.
     #[cfg(target_os = "linux")]
-    const NO_BWRAP: &str = "SAKANACODE_TEST_NO_BWRAP";
+    const NO_BWRAP: &str = "MUSHICODE_TEST_NO_BWRAP";
 
     /// Names the folder standing in for WSL's interop sockets; empty for none.
     #[cfg(target_os = "linux")]
-    const WSL_INTEROP: &str = "SAKANACODE_TEST_WSL_INTEROP";
+    const WSL_INTEROP: &str = "MUSHICODE_TEST_WSL_INTEROP";
 
     /// A workspace under home, since temp is always writable.
     pub(super) fn workspace() -> tempfile::TempDir {
         tempfile::Builder::new()
-            .prefix("sakanacode_sandbox_")
+            .prefix("mushicode_sandbox_")
             .tempdir_in(dirs::home_dir().unwrap())
             .unwrap()
     }
@@ -267,7 +267,7 @@ mod tests {
     /// and the rest of the environment arrives.
     #[tokio::test]
     async fn command_inherits_the_environment_without_the_api_key() {
-        const KEPT: &str = "SAKANACODE_TEST_KEPT";
+        const KEPT: &str = "MUSHICODE_TEST_KEPT";
         if std::env::var_os(KEPT).is_none() {
             return again_with(&[(KEPT, "kept"), ("SAKANA_API_KEY", "key")]).await;
         }
@@ -308,7 +308,7 @@ mod tests {
     #[tokio::test]
     async fn command_cannot_read_the_callers_terminal() {
         // Give the test process a controlling terminal even on headless CI.
-        const IN_PTY: &str = "SAKANACODE_TEST_IN_PTY";
+        const IN_PTY: &str = "MUSHICODE_TEST_IN_PTY";
         if std::env::var_os(IN_PTY).is_none() {
             let exe = std::env::current_exe().unwrap();
             let thread = std::thread::current();
@@ -602,12 +602,12 @@ mod tests {
     async fn source_swapped_while_a_command_starts_is_not_followed() {
         let (_dir, home) = home_with(&[(".aws/credentials", "secret")]);
         let ws = workspace();
-        std::fs::create_dir_all(ws.path().join(".sakana")).unwrap();
+        std::fs::create_dir_all(ws.path().join(".mushi")).unwrap();
         let policy = Policy::workspace_write([ws.path().to_owned()]);
         let cmd = bash_at_home(&policy, &home, ws.path());
-        std::fs::rename(ws.path().join(".sakana"), ws.path().join("old")).unwrap();
-        std::os::unix::fs::symlink(home.join(".aws"), ws.path().join(".sakana")).unwrap();
-        let out = run_in(cmd, "cat .sakana/credentials").await;
+        std::fs::rename(ws.path().join(".mushi"), ws.path().join("old")).unwrap();
+        std::os::unix::fs::symlink(home.join(".aws"), ws.path().join(".mushi")).unwrap();
+        let out = run_in(cmd, "cat .mushi/credentials").await;
         assert!(out.stdout.is_empty(), "{out:?}");
     }
 
@@ -619,7 +619,7 @@ mod tests {
         let cat = format!("cat {}", home.join(".aws/credentials").display());
         for target in [home.join(".aws"), home.clone()] {
             let ws = workspace();
-            std::os::unix::fs::symlink(target, ws.path().join(".sakana")).unwrap();
+            std::os::unix::fs::symlink(target, ws.path().join(".mushi")).unwrap();
             let policy = Policy::workspace_write([ws.path().to_owned()]);
             let out = run_in(bash_at_home(&policy, &home, ws.path()), &cat).await;
             assert!(!out.status.success(), "{out:?}");
@@ -736,10 +736,10 @@ mod tests {
     #[tokio::test]
     async fn root_inside_a_trap_stays_unwritable() {
         let ws = workspace();
-        let sub = ws.path().join(".sakana/sub");
+        let sub = ws.path().join(".mushi/sub");
         std::fs::create_dir_all(&sub).unwrap();
         let policy = Policy::workspace_write([ws.path().to_owned(), sub.clone()]);
-        let out = run(&policy, ws.path(), "echo x > .sakana/sub/file").await;
+        let out = run(&policy, ws.path(), "echo x > .mushi/sub/file").await;
         assert!(!out.status.success(), "{out:?}");
         assert!(!sub.join("file").exists());
     }

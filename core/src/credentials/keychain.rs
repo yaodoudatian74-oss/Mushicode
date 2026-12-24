@@ -6,7 +6,7 @@ use anyhow::{Context, Result};
 
 use super::KeyStore;
 
-const SERVICE: &str = "sakanacode";
+const SERVICE: &str = "mushicode";
 
 pub fn get(qualified: &str) -> Option<String> {
     match entry(qualified).ok()?.get_password() {

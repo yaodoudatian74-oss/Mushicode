@@ -45,7 +45,7 @@ fn only_a_completed_run_replaces_the_output_file() {
     assert_eq!(fs::read_to_string(&notes).unwrap(), "Final notes.");
 }
 
-/// Run `sakana exec -o notes.md`, answering its model requests in order.
+/// Run `mushi exec -o notes.md`, answering its model requests in order.
 fn exec(cwd: &Path, replies: [String; 2]) -> Output {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();
@@ -75,16 +75,16 @@ fn exec(cwd: &Path, replies: [String; 2]) -> Output {
             write!(stream, "HTTP/1.1 {reply}").unwrap();
         }
     });
-    Command::new(env!("CARGO_BIN_EXE_sakana"))
+    Command::new(env!("CARGO_BIN_EXE_mushi"))
         .current_dir(cwd)
         .env("HOME", cwd)
-        .env("SAKANA_HOME", cwd)
+        .env("MUSHI_HOME", cwd)
         .env("SAKANA_API_KEY", "dummy")
         .env("SAKANA_BASE_URL", format!("http://{address}"))
-        .env("SAKANA_MAX_RETRIES", "0")
+        .env("MUSHI_MAX_RETRIES", "0")
         .env("NO_PROXY", "127.0.0.1")
-        .env_remove("SAKANA_MODEL")
-        .env_remove("SAKANA_REASONING_EFFORT")
+        .env_remove("MUSHI_MODEL")
+        .env_remove("MUSHI_REASONING_EFFORT")
         .args(["exec", "draft", "-o", "notes.md"])
         .output()
         .unwrap()

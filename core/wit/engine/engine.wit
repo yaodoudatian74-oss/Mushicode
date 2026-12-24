@@ -1,4 +1,4 @@
-// Sakana Code engine interface
+// Mushi Code engine interface
 //
 // An engine module is a Wasm component implementing agentic loops.
 

@@ -3,7 +3,7 @@
 //! Instead of owning the whole alternate screen, this surface prints
 //! finalized transcript blocks ONCE — they scroll into the terminal's real
 //! scrollback and become the terminal's rows — and keeps only a small live
-//! tail (running tools, streamed text, fish, composer, status) repainted in
+//! tail (running tools, streamed text, bug, composer, status) repainted in
 //! place at the bottom. The user scrolls, searches, and selects with their
 //! terminal's own machinery; the transcript survives exit in the shell.
 //!
@@ -73,7 +73,7 @@ fn draw_frame_at<W: Write>(
 
 /// The last frame before exit: settle a turn cut short, flush what is
 /// pending, then wipe the tail so the shell prompt starts directly under the
-/// transcript, with no composer, fish, status line or palette gap behind it.
+/// transcript, with no composer, bug, status line or palette gap behind it.
 pub(super) fn draw_exit_frame<W: Write>(
     app: &mut App,
     screen: &mut Screen,
@@ -107,7 +107,7 @@ mod tests {
     use super::super::app::Block;
     use super::*;
     use crossterm::event::KeyCode;
-    use sakanacode_core::protocol::EventMsg;
+    use mushicode_core::protocol::EventMsg;
 
     const W: usize = 60;
     const H: usize = 24;
@@ -720,7 +720,7 @@ mod tests {
     /// Exiting via `/exit` (after opening the `/` slash palette, which grows
     /// the tail and scrolls the viewport up) flushes any pending transcript
     /// lines and erases the entire live tail, parking the cursor immediately
-    /// below the transcript with no composer, fish, status line, or palette
+    /// below the transcript with no composer, bug, status line, or palette
     /// gap left behind.
     #[tokio::test]
     async fn exit_after_slash_palette_erases_tail_and_leaves_no_gap() {
@@ -734,7 +734,7 @@ mod tests {
         }
         frame(&mut app, &mut screen, &mut term);
         assert!(
-            term.rows.join("\n").contains("Ask Sakana Code"),
+            term.rows.join("\n").contains("Ask Mushi Code"),
             "the composer is on screen before the exit"
         );
 
@@ -755,10 +755,10 @@ mod tests {
         exit_frame(&mut app, &mut screen, &mut term);
 
         // The transcript holds none of these strings, so the rows at and
-        // below the cursor being blank covers the fish and the status line.
+        // below the cursor being blank covers the bug and the status line.
         let visible = term.rows.join("\n");
         assert!(
-            !visible.contains("/help") && !visible.contains("Ask Sakana Code"),
+            !visible.contains("/help") && !visible.contains("Ask Mushi Code"),
             "no composer or palette remains on screen: {visible}"
         );
         let last_transcript_row = term

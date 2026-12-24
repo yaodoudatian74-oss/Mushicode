@@ -424,7 +424,7 @@ fn probe() -> Result<&'static str, &'static String> {
 /// component and sends its "Required" diagnostics through Windows' own
 /// diagnostic pipeline, whatever the request, consent or policy says. Only a
 /// build with `MXC_TELEMETRY_COMPONENT_PATH` set empty is exempt, as the
-/// repository's `.cargo/config.toml` sets it. Sakana Code sends no usage
+/// repository's `.cargo/config.toml` sets it. Mushi Code sends no usage
 /// telemetry, so MXC is never used from a build that could.
 fn reports_nothing() -> Result<(), String> {
     use mxc_sdk::mxc_telemetry::{IS_UTC_ROUTED, REQUIRED_COLLECTION_ELIGIBLE};
@@ -557,7 +557,7 @@ mod tests {
                 .tempdir_in(dirs::home_dir().unwrap())
                 .unwrap()
         };
-        let ws = outside_temp("sakanacode_ws_");
+        let ws = outside_temp("mushicode_ws_");
         std::fs::create_dir_all(ws.path().join(".git/hooks")).unwrap();
         std::fs::create_dir_all(ws.path().join(".agents/skills")).unwrap();
         let movable = movable_ancestors(&Policy::workspace_write([ws.path().to_owned()]), None);
@@ -571,7 +571,7 @@ mod tests {
             .all(|path| path.starts_with(spelled(ws.path()))));
 
         // Home as the workspace: the folders above nested secrets.
-        let home = outside_temp("sakanacode_home_");
+        let home = outside_temp("mushicode_home_");
         std::fs::create_dir_all(home.path().join(".config/gh")).unwrap();
         let as_home = Policy::workspace_write([home.path().to_owned()]);
         let movable = movable_ancestors(&as_home, Some(home.path()));
@@ -599,11 +599,11 @@ mod tests {
         }
         let home_dir = dirs::home_dir().unwrap();
         let home = tempfile::Builder::new()
-            .prefix("sakanacode_home_")
+            .prefix("mushicode_home_")
             .tempdir_in(&home_dir)
             .unwrap();
         let ws = tempfile::Builder::new()
-            .prefix("sakanacode_ws_")
+            .prefix("mushicode_ws_")
             .tempdir_in(home.path())
             .unwrap();
         Some(Fixture { ws, home })
@@ -680,7 +680,7 @@ mod tests {
     #[tokio::test]
     async fn temp_is_the_containers_own_and_removed_after_it() {
         let Some(f) = fixture() else { return };
-        let escape = std::env::temp_dir().join(format!("sakanacode_escape_{}", std::process::id()));
+        let escape = std::env::temp_dir().join(format!("mushicode_escape_{}", std::process::id()));
         let script = format!(
             "$env:TEMP; Set-Content \"$env:TMP\\t.txt\" x; Test-Path \"$env:TEMP\\t.txt\"; Set-Content '{}' x",
             escape.display()
@@ -784,9 +784,9 @@ mod tests {
         // SAFETY: no other test in this module reads these variables.
         unsafe {
             std::env::set_var("SAKANA_API_KEY", "key");
-            std::env::set_var("SAKANACODE_TEST_KEPT", "kept");
+            std::env::set_var("MUSHICODE_TEST_KEPT", "kept");
         }
-        let script = "\"$env:SAKANACODE_TEST_KEPT/$env:SAKANA_API_KEY\"";
+        let script = "\"$env:MUSHICODE_TEST_KEPT/$env:SAKANA_API_KEY\"";
         assert_eq!(f.run(&f.policy(), script).await.stdout, "kept/");
     }
 

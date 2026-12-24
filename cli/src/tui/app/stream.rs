@@ -5,10 +5,10 @@
 //! not yet committed, a prefix already committed at block boundaries, and a
 //! pause flag for retries that replay from the start. Holding all three here
 //! keeps the event fold a thin translation layer, the way [`Composer`] owns
-//! input and [`fish::Swim`] owns the swim.
+//! input and [`bug::Crawl`] owns the crawl.
 //!
 //! [`Composer`]: super::composer::Composer
-//! [`fish::Swim`]: crate::tui::fish::Swim
+//! [`bug::Crawl`]: crate::tui::bug::Crawl
 
 use super::super::markdown;
 

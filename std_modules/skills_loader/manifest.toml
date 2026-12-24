@@ -1,6 +1,6 @@
 name = "@std/skills-loader"
 version = "0.1.0"
-description = "Scans .sakana/skills and .agents/skills, injects available-skill descriptions into the system prompt, and serves skill bodies through the injected read_skill tool."
+description = "Scans .mushi/skills and .agents/skills, injects available-skill descriptions into the system prompt, and serves skill bodies through the injected read_skill tool."
 kind = "middleware.wasm_module"
 api_version = "1.0.0"
 source = "./skills_loader.wasm"
@@ -10,7 +10,7 @@ trust = "sandboxed-runtime"
 toolchain = "cargo-component"
 
 # WASI must be linked so the module can read the skills directories. The host
-# preopens the project cwd, `~/.sakana`, and `~/.agents/skills` read-only;
+# preopens the project cwd, `~/.mushi`, and `~/.agents/skills` read-only;
 # no network or write access.
 [links]
 wasi = true

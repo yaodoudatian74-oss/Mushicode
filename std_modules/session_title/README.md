@@ -1,6 +1,6 @@
 # Session title middleware
 
-A Sakana Code WASM middleware that suggests short titles for sessions based
+A Mushi Code WASM middleware that suggests short titles for sessions based
 on what the conversation is about, rather than just the first message.
 
 ## How it works
@@ -66,7 +66,7 @@ cargo component build --release --manifest-path std_modules/session_title/Cargo.
 cargo test --manifest-path std_modules/session_title/Cargo.toml
 ```
 
-Disable it for one project in `<project>/.sakana/config.toml`:
+Disable it for one project in `<project>/.mushi/config.toml`:
 
 ```toml
 [runtime.middleware.modules]

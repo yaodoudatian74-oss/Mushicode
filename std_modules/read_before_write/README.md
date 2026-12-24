@@ -1,6 +1,6 @@
 # Read-before-write enforcer middleware
 
-A Sakana Code WASM middleware (Rust) that refuses to overwrite an existing file
+A Mushi Code WASM middleware (Rust) that refuses to overwrite an existing file
 the session has neither read nor written — and says why, so the model can fix it
 on the next turn.
 
@@ -39,7 +39,7 @@ on the next turn.
 
 ## Beyond the sandbox
 
-The host shows the module three roots: the session cwd, `~/.sakana` and
+The host shows the module three roots: the session cwd, `~/.mushi` and
 `~/.agents`. The tool policy can be wider than that. For a target it cannot
 inspect, the module cannot tell an absent file from an existing one — WASI
 reports both as `NotFound` — so absence only counts under one of those roots,
@@ -132,12 +132,12 @@ cargo install cargo-component
 
 This produces `read_before_write.wasm` next to `manifest.toml`. `core`'s
 `build.rs` builds and embeds the component on its own, so a plain
-`cargo build -p sakanacode-core` picks up source changes here.
+`cargo build -p mushicode-core` picks up source changes here.
 
 ## Enable / disable in a project
 
 Registered by the process and active by default. Its project-local switch lives
-at `<project>/.sakana/config.toml`:
+at `<project>/.mushi/config.toml`:
 
 ```toml
 [runtime.middleware_activation]

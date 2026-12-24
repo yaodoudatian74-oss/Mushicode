@@ -1,6 +1,6 @@
 //! Read-before-write enforcer middleware.
 //!
-//! A Sakana Code WASM middleware component (`sakanacode:middleware` world) that keeps the
+//! A Mushi Code WASM middleware component (`sakanacode:middleware` world) that keeps the
 //! model from replacing a file it has never looked at. It runs at two hooks:
 //!
 //! - `tool.after_execute`: remember every path a read, a write, an edit or a
@@ -23,7 +23,7 @@
 //! - The module only `stat`s a write target; it never reads file contents.
 //! - That requires the host to link WASI (`links.wasi = true` in the
 //!   manifest) and to preopen its roots read-only: the project cwd,
-//!   `~/.sakana` and `~/.agents`. Outside them the module does not trust what
+//!   `~/.mushi` and `~/.agents`. Outside them the module does not trust what
 //!   it sees — a missing file cannot be told from an existing one there — so
 //!   it denies a path the session never touched, and a read in this session
 //!   is what unblocks it.
@@ -497,7 +497,7 @@ fn inspect(path: &str, runtime: &RuntimeContext) -> Target {
 fn visible_roots(runtime: &RuntimeContext) -> Vec<String> {
     let mut roots = vec![resolve(&runtime.cwd, ".")];
     if !runtime.home.is_empty() {
-        roots.extend([".sakana", ".agents"].map(|dir| resolve(&runtime.home, dir)));
+        roots.extend([".mushi", ".agents"].map(|dir| resolve(&runtime.home, dir)));
     }
     roots
 }
@@ -919,9 +919,9 @@ mod tests {
             cwd: "/work".to_owned(),
             home: "/home/me".to_owned(),
         });
-        assert_eq!(roots, ["/work", "/home/me/.sakana", "/home/me/.agents"]);
+        assert_eq!(roots, ["/work", "/home/me/.mushi", "/home/me/.agents"]);
         let sandbox = |path: &str| match path {
-            "/work" | "/work/src" | "/home/me/.sakana" | "/home/me/.agents" => Ok(false),
+            "/work" | "/work/src" | "/home/me/.mushi" | "/home/me/.agents" => Ok(false),
             "/work/src/lib.rs" => Ok(true),
             "/work/link/escape.txt" => Err(Error::from(ErrorKind::PermissionDenied)),
             _ => Err(Error::from(ErrorKind::NotFound)),
@@ -931,13 +931,13 @@ mod tests {
         assert_eq!(at("/work/src/new.rs"), Target::Missing);
         assert_eq!(at("/work/docs/guide/intro.md"), Target::Missing);
         assert_eq!(at("/home/me/.agents/skills/new/SKILL.md"), Target::Missing);
-        assert_eq!(at("/home/me/.sakana/notes.md"), Target::Missing);
+        assert_eq!(at("/home/me/.mushi/notes.md"), Target::Missing);
         // Outside them a file that exists looks the same as one that does
         // not, whatever its depth; a sibling that shares a prefix is outside.
         assert_eq!(at("/home/me/.zshrc"), Target::Unverifiable);
         assert_eq!(at("/tmp/new/dir/file.txt"), Target::Unverifiable);
         assert_eq!(at("/workshop/notes.txt"), Target::Unverifiable);
-        assert_eq!(at("/home/me/.sakana-old/notes.md"), Target::Unverifiable);
+        assert_eq!(at("/home/me/.mushi-old/notes.md"), Target::Unverifiable);
         assert_eq!(at("/top.txt"), Target::Unverifiable);
         // Refused rather than absent: nothing can be said about it.
         assert_eq!(at("/work/link/escape.txt"), Target::Unverifiable);

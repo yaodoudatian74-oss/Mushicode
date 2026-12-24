@@ -63,7 +63,7 @@ pub fn trust_signature(signature: &str) -> io::Result<()> {
     let path = trust_file_path().ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::NotFound,
-            "no user-level configuration directory (set $SAKANA_HOME)",
+            "no user-level configuration directory (set $MUSHI_HOME)",
         )
     })?;
     let mut trusted = USER_TRUSTED_REPOS
@@ -108,7 +108,7 @@ fn repo_signature(cwd: &Path) -> Option<String> {
                 found = true;
             }
             Err(error) => log::warn!(
-                "sakanacode: can't read repository prompt {}: {error}",
+                "mushicode: can't read repository prompt {}: {error}",
                 path.display()
             ),
         }
@@ -148,7 +148,7 @@ fn load_trusted(path: &Path) -> BTreeSet<String> {
         Ok(text) => serde_json::from_str::<Vec<String>>(&text).map_or_else(
             |error| {
                 log::warn!(
-                    "sakanacode: can't parse {}: {error}; trusting no repositories",
+                    "mushicode: can't parse {}: {error}; trusting no repositories",
                     path.display()
                 );
                 BTreeSet::new()
@@ -158,7 +158,7 @@ fn load_trusted(path: &Path) -> BTreeSet<String> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => BTreeSet::new(),
         Err(error) => {
             log::warn!(
-                "sakanacode: can't read {}: {error}; trusting no repositories",
+                "mushicode: can't read {}: {error}; trusting no repositories",
                 path.display()
             );
             BTreeSet::new()

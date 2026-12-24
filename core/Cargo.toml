@@ -1,10 +1,10 @@
 [package]
-name = "sakanacode-core"
+name = "mushicode-core"
 version = "0.2.1"
 edition = "2021"
-description = "Core of Sakana Code; highly extensible coding agent."
+description = "Core of Mushi Code; highly extensible coding agent."
 license = "Apache-2.0"
-repository = "https://github.com/SakanaAI/SakanaCode"
+repository = "https://github.com/yaodoudatian74-oss/Mushicode"
 readme = "README.md"
 keywords = ["ai", "llm", "agent"]
 categories = ["artificial-intelligence", "wasm"]
@@ -23,7 +23,7 @@ default = []
 
 # Off by default: without a stable Apple code signature, the keychain prompts
 # for the login password after every rebuild. Explicitly enabled when building
-# official Sakana releases.
+# official Mushi releases.
 keychain = ["dep:keyring"]
 
 [profile.release]

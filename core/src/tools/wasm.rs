@@ -688,7 +688,7 @@ fn link_capabilities(links: &WasmLinkConfig) -> Vec<ToolCapability> {
     caps
 }
 
-/// A tool component compiled into the `sakanacode-core` binary by `build.rs`.
+/// A tool component compiled into the `mushicode-core` binary by `build.rs`.
 ///
 /// The tool-kind counterpart of the embedded middleware modules.
 #[derive(Debug)]
@@ -951,7 +951,7 @@ fn std_tool_dirs() -> Vec<PathBuf> {
 }
 
 /// The optional copy-only tool installation directory:
-/// `<config dir>/ai.sakana.sakanacode/wasm_tools`. New installations can
+/// `<config dir>/mushicode/wasm_tools`. New installations can
 /// register their manifest path in the user config instead.
 fn wasm_tools_dir() -> PathBuf {
     let mut tools_dir = if cfg!(test) {
@@ -963,7 +963,7 @@ fn wasm_tools_dir() -> PathBuf {
             })
         })
     };
-    tools_dir.push("ai.sakana.sakanacode");
+    tools_dir.push("mushicode");
     tools_dir.push("wasm_tools");
     tools_dir
 }
@@ -1435,7 +1435,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn remove_file_import_is_policy_checked() {
-        let base = std::env::temp_dir().join(format!("sakanacode_remove_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("mushicode_remove_{}", std::process::id()));
         let ws = base.join("ws");
         let outside = base.join("outside");
         std::fs::create_dir_all(ws.join(".git/hooks")).unwrap();
@@ -1582,7 +1582,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn replace_file_import_cannot_escape_via_symlink() {
-        let base = std::env::temp_dir().join(format!("sakanacode_replace_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("mushicode_replace_{}", std::process::id()));
         let ws = base.join("ws");
         let outside = base.join("outside");
         std::fs::create_dir_all(&ws).unwrap();
@@ -1622,7 +1622,7 @@ mod tests {
     /// not smuggle write access the policy did not grant.
     #[test]
     fn policy_maps_onto_mounts_without_widening() {
-        let ws = std::env::temp_dir().join(format!("sakanacode_mounts_{}", std::process::id()));
+        let ws = std::env::temp_dir().join(format!("mushicode_mounts_{}", std::process::id()));
         std::fs::create_dir_all(&ws).unwrap();
         let elsewhere = Path::new("/somewhere/else");
 
@@ -1958,7 +1958,7 @@ default_enabled = false
         assert_eq!(granted_services(&manifest), enabled_services(&manifest));
 
         let path = std::env::temp_dir()
-            .join(format!("sakanacode-grants-test-{}", std::process::id()))
+            .join(format!("mushicode-grants-test-{}", std::process::id()))
             .join("config.toml");
         let _ = std::fs::remove_file(&path);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();

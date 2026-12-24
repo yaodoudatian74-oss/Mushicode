@@ -1,5 +1,5 @@
 //! The tools catalog: every tool module the agent could load, as one uniform
-//! list — the read model behind a "Tools" settings screen or `sakanacode tools`.
+//! list — the read model behind a "Tools" settings screen or `mushicode tools`.
 //!
 //! Native builtins (`tools::builtins`) and wasm modules (`tools::wasm`) look
 //! the same here: id, name, description, activation, and the tool names the
@@ -184,7 +184,7 @@ pub fn tool_modules(activation: &ToolActivation) -> Vec<ToolModuleInfo> {
         });
     }
 
-    // Embedded tool modules (compiled into sakanacode-core), listed like disk
+    // Embedded tool modules (compiled into mushicode-core), listed like disk
     // modules but with no manifest path. A broken embedded manifest is a
     // build defect; it is skipped with a warning rather than shown as
     // installable.

@@ -247,7 +247,7 @@ mod tests {
     #[test]
     fn copy_only_directory_discovers_direct_child_manifests() {
         let root = tempfile::tempdir().unwrap();
-        let middleware_dir = root.path().join("ai.sakana.sakanacode/wasm_middleware");
+        let middleware_dir = root.path().join("mushicode/wasm_middleware");
         let manifest = install_counter(&middleware_dir.join("counter"), "@test/discovered");
         std::fs::create_dir_all(middleware_dir.join("no-manifest")).unwrap();
         std::fs::write(middleware_dir.join("not-a-plugin"), "ignored").unwrap();

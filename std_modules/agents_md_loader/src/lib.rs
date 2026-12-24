@@ -1,6 +1,6 @@
 //! AGENTS.md loader middleware.
 //!
-//! A Sakana Code WASM middleware component (`sakanacode:middleware` world) that runs at the
+//! A Mushi Code WASM middleware component (`sakanacode:middleware` world) that runs at the
 //! `model.before_call` hook. On each turn it looks for an `AGENTS.md` file in
 //! the project working directory (`event.runtime.cwd`) and, if present and
 //! non-empty, appends its contents to the existing base system prompt via

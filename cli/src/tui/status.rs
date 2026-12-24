@@ -71,7 +71,7 @@ fn report(status: Status) -> String {
         Status::Error => "error",
         Status::SignIn => "blocked:kind=auth",
     };
-    format!("\x1b]7501;state={state}:app=sakana-code\x1b\\")
+    format!("\x1b]7501;state={state}:app=mushi-code\x1b\\")
 }
 
 #[cfg(test)]
@@ -83,23 +83,23 @@ mod tests {
     fn reports_are_osc_7501_pairs() {
         assert_eq!(
             report(Status::Idle),
-            "\x1b]7501;state=idle:app=sakana-code\x1b\\"
+            "\x1b]7501;state=idle:app=mushi-code\x1b\\"
         );
         assert_eq!(
             report(Status::Working),
-            "\x1b]7501;state=working:app=sakana-code\x1b\\"
+            "\x1b]7501;state=working:app=mushi-code\x1b\\"
         );
         assert_eq!(
             report(Status::Done),
-            "\x1b]7501;state=done:app=sakana-code\x1b\\"
+            "\x1b]7501;state=done:app=mushi-code\x1b\\"
         );
         assert_eq!(
             report(Status::Error),
-            "\x1b]7501;state=error:app=sakana-code\x1b\\"
+            "\x1b]7501;state=error:app=mushi-code\x1b\\"
         );
         assert_eq!(
             report(Status::SignIn),
-            "\x1b]7501;state=blocked:kind=auth:app=sakana-code\x1b\\"
+            "\x1b]7501;state=blocked:kind=auth:app=mushi-code\x1b\\"
         );
     }
 

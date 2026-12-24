@@ -3,7 +3,7 @@ name = "output_limit"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Sakana Code WASM middleware: shorten an oversized tool result to its head and tail before it reaches the model."
+description = "Mushi Code WASM middleware: shorten an oversized tool result to its head and tail before it reaches the model."
 publish = false
 
 [lib]

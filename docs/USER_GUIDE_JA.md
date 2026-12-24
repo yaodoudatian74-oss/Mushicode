@@ -1,34 +1,25 @@
-# Sakana Code ユーザーガイド
+# Mushi Code ユーザーガイド
 
 [English](USER_GUIDE.md) | [日本語](USER_GUIDE_JA.md)
 
-Sakana Code（サカナコード）は、**macOS デスクトップアプリ（GUI）** および macOS / Linux 向けの **ターミナル CLI（`sakana`）** として利用できる AI コーディング・ナレッジエージェントです。両インターフェースは共通の Rust コア（`sakanacode-core`）、セッションストア、認証情報、スキル、および WebAssembly プラグイン実行基盤を共有しています。
+Mushi Code（ムシコード）は、macOS / Linux 向けの **ターミナル CLI（`mushi`）** として利用できる AI コーディングエージェントです。Sakana AI のオープンソース「Sakana Code」を虫テーマに改造した非公式版で、デスクトップアプリはありません。
 
 ---
 
 ## 目次
 
-1. [デスクトップアプリ（GUI）](#1-デスクトップアプリgui)
-   - [インストールとサインイン](#インストールとサインイン)
-   - [プロジェクトとチャットの使い分け](#プロジェクトとチャットの使い分け)
-   - [コンポーザー・添付ファイル・入力履歴](#コンポーザー添付ファイル入力履歴)
-   - [ステアリングとキュー送信](#ステアリングとキュー送信)
-   - [モデル・推論エフォート・権限モード](#モデル推論エフォート権限モード)
-   - [ファイルツリーと組み込みツール](#ファイルツリーと組み込みツール)
-   - [設定・クォータ使用量・アップデート](#設定クォータ使用量アップデート)
-   - [デスクトップ版キーボードショートカット](#デスクトップ版キーボードショートカット)
-2. [対話型 CLI（`sakana` TUI）](#2-対話型-clisakana-tui)
+1. [対話型 CLI（`mushi` TUI）](#1-対話型-climushi-tui)
    - [インストールと認証](#インストールと認証)
    - [セッションの開始と再開](#セッションの開始と再開)
    - [スラッシュコマンド](#スラッシュコマンド)
    - [CLI キーボードショートカット](#cli-キーボードショートカット)
    - [権限モードとサンドボックス](#権限モードとサンドボックス)
-3. [ヘッドレス実行とスクリプト連携（`sakana exec` / `-p`）](#3-ヘッドレス実行とスクリプト連携sakana-exec---p)
+2. [ヘッドレス実行とスクリプト連携（`mushi exec` / `-p`）](#2-ヘッドレス実行とスクリプト連携mushi-exec---p)
    - [ワンショット実行と標準入力パイプ](#ワンショット実行と標準入力パイプ)
    - [JSON イベントストリームと出力ファイル保存](#json-イベントストリームと出力ファイル保存)
    - [CLI オプション一覧](#cli-オプション一覧)
    - [環境変数と保存先パス](#環境変数と保存先パス)
-4. [設定ファイル仕様（`config.toml`）](#4-設定ファイル仕様configtoml)
+3. [設定ファイル仕様（`config.toml`）](#3-設定ファイル仕様configtoml)
    - [設定の優先順位](#設定の優先順位)
    - [設定ファイルの場所とスコープ](#設定ファイルの場所とスコープ)
    - [設定キー一覧](#設定キー一覧)
@@ -36,117 +27,38 @@ Sakana Code（サカナコード）は、**macOS デスクトップアプリ（G
 
 ---
 
-## 1. デスクトップアプリ（GUI）
-
-### インストールとサインイン
-
-1. [Releases](https://github.com/SakanaAI/sakanacode/releases) ページの最新 Nightly リリースから `sakanacode-macos-universal.zip`（Apple Silicon および Intel 両対応のユニバーサルバイナリ）をダウンロードし、展開して **`Sakana Code.app`** を `/Applications`（アプリケーションフォルダ）に移動します。
-2. **Sakana Code** を起動します。
-3. Sakana AI アカウントでサインインします：
-   - **設定 → アカウント**（`⌘,` / `Ctrl+,`）を開き、**サインイン** をクリックしてブラウザで認証を完了するか、
-   - アカウント設定画面の **API キー** 欄に API キーを直接入力します。
-   - 署名済み macOS ビルドでは、API キーは macOS キーチェーン（サービス名 `sakanacode`）に安全に保存され、`sakana` CLI と自動的に共有されます。
-
-### プロジェクトとチャットの使い分け
-
-左側のサイドバーでは、会話を以下の 2 つの領域で管理します：
-
-- **プロジェクト（`⌘O` / `Ctrl+O` または「プロジェクト」右の `+` ボタン）：** ローカルディスク上のフォルダ（Git リポジトリなど）と紐付けられます。エージェントはそのディレクトリを作業ディレクトリ（CWD）として動作し、プロジェクト固有の指示書（`AGENTS.md`）やスキル（`<project>/.sakana/skills/` と `<project>/.agents/skills/`）を読み込み、右側にワークスペースのファイルツリーを表示します。
-- **チャット（`⌘N` / `Ctrl+N`）：** フォルダを指定せずに手軽に質問や会話を始められる独立したチャットです。
-
-各セッションのコンテキストメニュー（`⋯`）から、セッションの **名前を変更** または **削除** できます。また、会話タイムライン内の過去のメッセージにある **ブランチ** アクションを使うことで、元の会話を保持したまま別のアプローチを試すことができます。
-
-### コンポーザー・添付ファイル・入力履歴
-
-- **送信と改行：** デフォルトでは `Enter` でメッセージ送信、`Shift+Enter` で改行します。**設定 → 一般 → Enterキーの動作** で `Enter` を改行に切り替えることも可能です。
-- **ファイルや画像の添付：** コンポーザーの添付ボタン（`+`）をクリックするか、ファイルをウィンドウにドラッグ＆ドロップ、またはクリップボードの画像を `⌘V`（Windows / Linux では `Ctrl+V`）で直接貼り付けられます。
-- **入力履歴の呼び出し：** コンポーザー内で `↑` / `↓`（テキストの先頭／末尾時）または `Ctrl+P` / `Ctrl+N` を押すと、過去に送信したプロンプトを巡回して再利用できます。
-
-### ステアリングとキュー送信
-
-エージェントが応答を処理している最中でも、次の指示を続けて入力・送信できます：
-
-- **ステア（割り込み変更）：** 現在実行中のターンを次の処理境界で中断し、新しい指示へと軌道修正します。
-- **キュー（完了後に追加）：** メッセージを送信待ちキューに保持し、現在のターンが完了した直後に自動的に実行を開始します。
-
-### モデル・推論エフォート・権限モード
-
-コンポーザー下部のツールバーでセッションごとの設定を調整できます：
-
-- **モデルと推論エフォート：** 使用するモデル（`Fugu Max` など）と推論エフォート（`High`、`Extra High`）を切り替えます。
-- **権限モード：** ツールが実行可能なファイル操作やシェル実行の権限を制御します：
-  - **読み取り専用（Read Only）：** ワークスペース内のファイル読み取りのみ可能。ファイルの変更は禁止されます。シェルコマンドの外部ネットワーク接続は許可されます。
-  - **ワークスペース書き込み（Workspace Write / デフォルト）：** 対象プロジェクトフォルダ内のファイル読み取り・編集が可能（`.git/hooks`、`.git/config`、`.cargo/config.toml`、`.sakana` などの保護対象を除く）。サンドボックス化されたシェルコマンドを実行でき、シェルからの外部ネットワーク接続も許可されます。
-  - **フルアクセス（Full Access）：** サンドボックス制限を解除し、マシン上の全ファイル、シェル、ネットワークへの完全なアクセスを許可します。
-
-### ファイルツリーと組み込みツール
-
-- **ファイルツリーパネル：** プロジェクト内で作業中、トップバーのファイルツリーアイコンをクリックして右側パネルを開くと、ワークスペース内のファイルを閲覧し、チャット横のタブで直接確認できます。AI の回答に含まれる相対ファイルパスをクリックしても直接開くことができます。
-
-### 設定・クォータ使用量・アップデート
-
-**設定** を `⌘,`（Windows / Linux では `Ctrl+,`）で開きます（`Esc` またはトップバー左の「チャットに戻る」ボタンで会話に戻れます）：
-
-- **一般（General）：** テーマ（`システム`、`ライト`、`ダーク`）、UI 言語（`日本語`、`English`）、デフォルトエンジン、Enter キーの動作、および **実行中のスリープを防止**。
-- **ツール（Tools）：** 組み込みツール、外部連携の構成。
-- **パッケージ（Packages）：** 組み込みおよびユーザーが追加した WebAssembly ミドルウェアと UI プラグインの確認と、UI プラグインの有効化／無効化。
-- **更新（Update）：** アップデートの確認、リリースノートの閲覧、更新の適用、同梱オープンソースライセンスの表示。
-- **アカウント（Account）：** サインイン／サインアウト、API キー設定、現在の **プラン使用状況（クォータ使用率）** およびリセット日時の確認。
-- **お問い合わせ（Contact us）：** 診断情報やログを添付して不具合報告やフィードバックを送信。
-
-### デスクトップ版キーボードショートカット
-
-| ショートカット（macOS） | ショートカット（Windows / Linux） | 画面領域 | 操作 |
-| --- | --- | --- | --- |
-| `⌘N` | `Ctrl+N` | 全体 | 新規チャットを開始 |
-| `⌘O` | `Ctrl+O` | 全体 | プロジェクトフォルダを開く・追加 |
-| `⌘⌥P` | `Ctrl+Alt+P` | 全体 | 表示中のチャットをピン留め／解除 |
-| `⌘K` | `Ctrl+K` | 全体 | セッション検索ダイアログを開く |
-| `⌘,` | `Ctrl+,` | 全体 | 設定を開く |
-| `⌃⌘S` | `Ctrl+S` | 全体 | 左サイドバーの表示／非表示を切り替え |
-| `⌘[` / `⌘]` | `Ctrl+[` / `Ctrl+]` | 全体 | セッション閲覧履歴を戻る／進む |
-| `⇧⌘[` / `⇧⌘]` | `Ctrl+Shift+[` / `Ctrl+Shift+]` | 全体 | サイドバーの前のセッション／次のセッションを選択 |
-| `Esc` | `Esc` | ダイアログ / 設定 | 開いているダイアログまたは設定画面を閉じる |
-| `Esc` または `Ctrl+[` | `Esc` | コンポーザー | コンポーザーからチャット履歴領域へフォーカスを移動 |
-| `↑` / `↓` または `Ctrl+P` / `Ctrl+N` | `↑` / `↓` または `Ctrl+P` / `Ctrl+N` | コンポーザー | 過去のプロンプト入力履歴を呼び出し |
-| `j` / `k` | `j` / `k` | チャット履歴 | 下／上にスクロール |
-| `p` / `n` | `p` / `n` | チャット履歴 | 前／次のユーザーメッセージにジャンプ |
-| `G` | `G` | チャット履歴 | 会話の最新（末尾）へジャンプ |
-
----
-
-## 2. 対話型 CLI（`sakana` TUI）
+## 1. 対話型 CLI（`mushi` TUI）
 
 ### インストールと認証
 
 macOS または Linux で以下のワンライナーを実行してインストールします：
 
 ```sh
-curl -fsSL https://dl.code.sakana.ai/cli/install.sh | sh
+cargo install --git https://github.com/yaodoudatian74-oss/Mushicode mushicode --locked
 ```
 
 サインインと動作確認：
 
 ```sh
-sakana login             # ブラウザサインインを開く（SSH 接続時は手動貼り付けに自動フォールバック）
-sakana login --manual    # ターミナル上で API キーを直接手動貼り付け
-sakana login --browser   # ブラウザサインインを強制
-sakana doctor            # 設定、認証状態、サンドボックス対応状況を確認
-sakana logout            # 保存されている API キーを削除
+mushi login             # ブラウザサインインを開く（SSH 接続時は手動貼り付けに自動フォールバック）
+mushi login --manual    # ターミナル上で API キーを直接手動貼り付け
+mushi login --browser   # ブラウザサインインを強制
+mushi doctor            # 設定、認証状態、サンドボックス対応状況を確認
+mushi logout            # 保存されている API キーを削除
 ```
 
 ### セッションの開始と再開
 
 ```sh
-sakana                        # カレントディレクトリで対話型 TUI を起動
-sakana -C /path/to/repo       # 指定したワークスペースで対話型 TUI を起動
-sakana resume                 # このワークスペースの過去セッション選択一覧を開く
-sakana resume --last          # 最も新しいセッションを直接再開
-sakana resume "auth refactor" # /rename で付けた名前や短縮セッション ID で直接再開
-sakana resume --last --fork   # セッション（名前・ID・--last で指定）のコピーで続行。元のセッションはそのまま
+mushi                        # カレントディレクトリで対話型 TUI を起動
+mushi -C /path/to/repo       # 指定したワークスペースで対話型 TUI を起動
+mushi resume                 # このワークスペースの過去セッション選択一覧を開く
+mushi resume --last          # 最も新しいセッションを直接再開
+mushi resume "auth refactor" # /rename で付けた名前や短縮セッション ID で直接再開
+mushi resume --last --fork   # セッション（名前・ID・--last で指定）のコピーで続行。元のセッションはそのまま
 ```
 
-プロジェクトディレクトリ内で作成されたセッションの会話ログは、そのプロジェクト配下（`<project>/.sakana/sessions/`）に保存され、CLI とデスクトップアプリの間で相互に再開できます。
+プロジェクトディレクトリ内で作成されたセッションの会話ログは、そのプロジェクト配下（`<project>/.mushi/sessions/`）に保存されます。
 
 ### スラッシュコマンド
 
@@ -168,7 +80,7 @@ sakana resume --last --fork   # セッション（名前・ID・--last で指定
 | `/rename <name>` | `/resume` で見つけやすいようにセッションに名前を付与（空文字で解除） |
 | `/login` | サインインして API キーを保存 |
 | `/logout` | サインアウトして保存された API キーを削除 |
-| `/exit`（別名: `/quit`） | Sakana Code を終了 |
+| `/exit`（別名: `/quit`） | Mushi Code を終了 |
 
 ### CLI キーボードショートカット
 
@@ -194,38 +106,38 @@ sakana resume --last --fork   # セッション（名前・ID・--last で指定
 
 TUI 待機中に `Shift+Tab` で `workspace-write` と `read-only` を切り替えるか、起動時に `--permission-mode` オプションでモードを指定できます：
 
-- **`workspace-write`（デフォルト）：** ファイル書き込みやシェル実行は対象ワークスペースおよび一時フォルダ内に制限されます。`.git/hooks`、`.git/config`、`.cargo/config.toml`、`.sakana` などの重要設定ファイルは書き換えから保護されます。シェルの外部ネットワーク接続は標準で許可されます（`--deny-network` で拒否可能）。
+- **`workspace-write`（デフォルト）：** ファイル書き込みやシェル実行は対象ワークスペースおよび一時フォルダ内に制限されます。`.git/hooks`、`.git/config`、`.cargo/config.toml`、`.mushi` などの重要設定ファイルは書き換えから保護されます。シェルの外部ネットワーク接続は標準で許可されます（`--deny-network` で拒否可能）。
 - **`read-only`：** ファイルの読み取りのみ可能で、書き込みは禁止されます。シェルの外部ネットワーク接続は標準で許可されます（`--deny-network` で拒否可能）。
 - **`full-access`（または `--yolo`）：** OS のサンドボックス保護を無効化し、全領域へのアクセスを許可します。
 
 macOS では、シェルのサンドボックス化に `/usr/bin/sandbox-exec` を使用します。Linux 6.2 以降では、Landlock と seccomp が常に適用されます。
 
-`workspace-write` の保護を提供するには bubblewrap（`/usr/bin/bwrap`）が必要です。Sakana Code は bubblewrap を同梱していないため、別途インストールしてください。
+`workspace-write` の保護を提供するには bubblewrap（`/usr/bin/bwrap`）が必要です。Mushi Code は bubblewrap を同梱していないため、別途インストールしてください。
 
-WSL以外のLinuxホストでは、bubblewrap がインストールされていない、または実行できない場合、Sakana Code は Landlock と seccomp のみにフォールバックし、サンドボックスの保護が弱まります。このモードでは、`.git/hooks`、`.git/config`、`.cargo/config.toml`、`.sakana` などの重要なワークスペース内パスがシェルコマンドによって変更される可能性があります。TUI の起動時に警告が表示されます。
+WSL以外のLinuxホストでは、bubblewrap がインストールされていない、または実行できない場合、Mushi Code は Landlock と seccomp のみにフォールバックし、サンドボックスの保護が弱まります。このモードでは、`.git/hooks`、`.git/config`、`.cargo/config.toml`、`.mushi` などの重要なワークスペース内パスがシェルコマンドによって変更される可能性があります。TUI の起動時に警告が表示されます。
 
-WSL では、Linux のコマンドから Windows プログラムを起動でき、起動されたプログラムはサンドボックスの外で動作します。そのため Sakana Code は、`full-access` 以外のすべてのモードで bubblewrap を使用して WSL の相互運用ソケット（`/run/WSL`）をシェルコマンドから隠し、`cmd.exe` などの Windows プログラムを起動できないようにします。WSL ではフォールバックはありません。bubblewrap がインストールされていない、または実行できない場合、`full-access` 以外ではシェルコマンドの実行が拒否されます。
+WSL では、Linux のコマンドから Windows プログラムを起動でき、起動されたプログラムはサンドボックスの外で動作します。そのため Mushi Code は、`full-access` 以外のすべてのモードで bubblewrap を使用して WSL の相互運用ソケット（`/run/WSL`）をシェルコマンドから隠し、`cmd.exe` などの Windows プログラムを起動できないようにします。WSL ではフォールバックはありません。bubblewrap がインストールされていない、または実行できない場合、`full-access` 以外ではシェルコマンドの実行が拒否されます。
 
-現在のサンドボックス構成は `sakana doctor` で確認できます。
+現在のサンドボックス構成は `mushi doctor` で確認できます。
 
 ---
 
-## 3. ヘッドレス実行とスクリプト連携（`sakana exec` / `-p`）
+## 2. ヘッドレス実行とスクリプト連携（`mushi exec` / `-p`）
 
-スクリプト、CI パイプライン、シェルの自動処理には、`sakana exec` または短縮形 `-p` / `--prompt` を使用して 1 ターンを非対話形式で実行できます。
+スクリプト、CI パイプライン、シェルの自動処理には、`mushi exec` または短縮形 `-p` / `--prompt` を使用して 1 ターンを非対話形式で実行できます。
 
-ヘッドレス実行では、リポジトリの指示を信頼確認なしで読み込みます。信頼できるコードにのみ使用してください。信頼できないコードを扱う場合は、機密情報にアクセスできない分離された CI ランナーを使用し、外部ネットワークアクセスを制限してください。`--deny-network` はシェルコマンドの通信を制限するもので、Sakana Code 自体のモデル接続を制限するものではありません。
+ヘッドレス実行では、リポジトリの指示を信頼確認なしで読み込みます。信頼できるコードにのみ使用してください。信頼できないコードを扱う場合は、機密情報にアクセスできない分離された CI ランナーを使用し、外部ネットワークアクセスを制限してください。`--deny-network` はシェルコマンドの通信を制限するもので、Mushi Code 自体のモデル接続を制限するものではありません。
 
 ### ワンショット実行と標準入力パイプ
 
 ```sh
 # プロンプトを直接引数として指定
-sakana exec "cargo test を実行して失敗したテストを修正して"
-sakana -p "core/src/engine のアーキテクチャ概要を説明して"
+mushi exec "cargo test を実行して失敗したテストを修正して"
+mushi -p "core/src/engine のアーキテクチャ概要を説明して"
 
 # 標準入力からパイプで渡す（プロンプトを省略するか '-' を指定）
-echo "現在の git diff に潜むバグをレビューして" | sakana -p
-cat prompt.txt | sakana exec -
+echo "現在の git diff に潜むバグをレビューして" | mushi -p
+cat prompt.txt | mushi exec -
 ```
 
 ヘッドレスモードでは、処理状況やツールの実行経過は、`stderr` がターミナルかどうかによらず `stderr` に出力され、AI の最終回答本文のみが `stdout` に出力されます。
@@ -234,23 +146,23 @@ cat prompt.txt | sakana exec -
 
 - **構造化 JSONL ストリーム（`--json`）：** セッション開始、ツール呼び出し、ストリーミング差分、トークン消費量、完了イベントを 1 行 1 JSON オブジェクトとして `stdout` に出力します：
   ```sh
-  sakana exec "core/src/lib.rs 内の公開構造体を一覧化して" --json
+  mushi exec "core/src/lib.rs 内の公開構造体を一覧化して" --json
   ```
 - **最終回答のファイル保存（`-o` / `--output-last-message <PATH>`）：** 最終回答テキストのみを直接指定したファイルに書き出します：
   ```sh
-  sakana exec "直近5つのコミットからリリースノートの下書きを作成して" -o RELEASE_NOTES.md
+  mushi exec "直近5つのコミットからリリースノートの下書きを作成して" -o RELEASE_NOTES.md
   ```
 
 ### CLI オプション一覧
 
-対話型 `sakana`、セッション再開 `sakana resume`、ヘッドレス実行 `sakana exec` / `-p` で共通して利用できる主なオプションです：
+対話型 `mushi`、セッション再開 `mushi resume`、ヘッドレス実行 `mushi exec` / `-p` で共通して利用できる主なオプションです：
 
 | オプション | 説明 |
 | --- | --- |
 | `-p, --prompt [PROMPT]` | ヘッドレスで 1 プロンプトを実行して終了（省略時または `-` で標準入力から読み取り） |
 | `-C, --cwd <DIR>`（別名: `--cd`） | セッションの作業ディレクトリを指定 |
-| `--model <NAME>` | 使用するモデルを指定（環境変数 `SAKANA_MODEL` より優先） |
-| `--effort <NAME>` | 推論エフォートを指定: `high`, `xhigh`（環境変数 `SAKANA_REASONING_EFFORT` より優先） |
+| `--model <NAME>` | 使用するモデルを指定（環境変数 `MUSHI_MODEL` より優先） |
+| `--effort <NAME>` | 推論エフォートを指定: `high`, `xhigh`（環境変数 `MUSHI_REASONING_EFFORT` より優先） |
 | `--permission-mode <MODE>` | サンドボックスモード: `read-only`, `workspace-write`, `full-access` |
 | `--yolo` | `--permission-mode full-access` の短縮形（サンドボックス無効） |
 | `--deny-network` | サンドボックス内のシェルからのネットワークアクセスを遮断（`read-only` と `workspace-write` の両方） |
@@ -267,36 +179,34 @@ cat prompt.txt | sakana exec -
 | --- | --- |
 | `SAKANA_API_KEY` | モデルリクエストの認証に使用する API キー |
 | `SAKANA_BASE_URL` | API ベース URL（デフォルト: `https://api.sakana.ai/v1`） |
-| `SAKANA_MODEL` | デフォルトで使用するモデル名 |
-| `SAKANA_REASONING_EFFORT` | デフォルトの推論エフォート（`high`, `xhigh`） |
-| `SAKANA_HOME` | 設定、セッション、スキルの基底ディレクトリ（デフォルト: `~/.sakana`） |
-| `SAKANA_THEME` | CLI の配色パレットを強制（`dark` または `light`） |
-| `SAKANA_DISABLE_AUTOUPDATE` | `1` に設定すると CLI のバックグラウンド自動アップデートを無効化 |
-| `SAKANA_NO_MODIFY_PATH` | `1` に設定すると `sakana install` によるシェル設定ファイルの変更を防止 |
+| `MUSHI_MODEL` | デフォルトで使用するモデル名 |
+| `MUSHI_REASONING_EFFORT` | デフォルトの推論エフォート（`high`, `xhigh`） |
+| `MUSHI_HOME` | 設定、セッション、スキルの基底ディレクトリ（デフォルト: `~/.mushi`） |
+| `MUSHI_THEME` | CLI の配色パレットを強制（`dark` または `light`） |
+| `MUSHI_DISABLE_AUTOUPDATE` | `1` に設定すると CLI のバックグラウンド自動アップデートを無効化 |
+| `MUSHI_NO_MODIFY_PATH` | `1` に設定すると `mushi install` によるシェル設定ファイルの変更を防止 |
 
-#### ファイル・ディレクトリ構成（`$SAKANA_HOME`、デフォルト `~/.sakana`）
+#### ファイル・ディレクトリ構成（`$MUSHI_HOME`、デフォルト `~/.mushi`）
 
 | パス | 用途 |
 | --- | --- |
-| `~/.sakana/config.toml` | ユーザー設定（デフォルトモデル、`[runtime.client] web_search`、Wasm ツール登録など） |
-| `~/.sakana/credentials.json` | Linux および未署名ビルドでの認証情報ファイル（`0600` 権限。署名済み macOS ビルドはキーチェーンを使用） |
-| `<project>/.sakana/sessions/<id>.jsonl` | 会話のログおよび実行イベント履歴 |
-| `~/.sakana/skills/<name>/SKILL.md` | 全ワークスペースで読み込まれるユーザー共通スキル |
+| `~/.mushi/config.toml` | ユーザー設定（デフォルトモデル、`[runtime.client] web_search`、Wasm ツール登録など） |
+| `~/.mushi/credentials.json` | Linux および未署名ビルドでの認証情報ファイル（`0600` 権限。署名済み macOS ビルドはキーチェーンを使用） |
+| `<project>/.mushi/sessions/<id>.jsonl` | 会話のログおよび実行イベント履歴 |
+| `~/.mushi/skills/<name>/SKILL.md` | 全ワークスペースで読み込まれるユーザー共通スキル |
 | `~/.agents/skills/<name>/SKILL.md` | 他のエージェントとも共有できるユーザー共通スキル |
-| `<project>/.sakana/skills/<name>/SKILL.md` | プロジェクト個別スキル（同名のユーザースキルより優先） |
+| `<project>/.mushi/skills/<name>/SKILL.md` | プロジェクト個別スキル（同名のユーザースキルより優先） |
 | `<project>/.agents/skills/<name>/SKILL.md` | リポジトリで共有できるプロジェクト個別スキル |
 | `<project>/AGENTS.md` | エージェントのコンテキストに自動読み込みされるプロジェクト指示書 |
-| `~/.sakana/custom.css` | デスクトップ GUI 用のカスタム CSS スタイルシート |
-| `~/.sakana/application-log.txt` | アプリケーションおよびランタイムの診断ログ |
-| `~/.sakana/cli-log.txt` | CLI の診断ログ（ログレコードとパニック時のバックトレース） |
+| `~/.mushi/cli-log.txt` | CLI の診断ログ（ログレコードとパニック時のバックトレース） |
 
-同名のスキルはプロジェクト側がユーザー側より優先されます。同じスコープ内では `.agents/skills` が `.sakana/skills` より優先されます。
+同名のスキルはプロジェクト側がユーザー側より優先されます。同じスコープ内では `.agents/skills` が `.mushi/skills` より優先されます。
 
 ---
 
-## 4. 設定ファイル仕様（`config.toml`）
+## 3. 設定ファイル仕様（`config.toml`）
 
-Sakana Code は、ユーザー共通およびプロジェクト個別で、手動編集できる TOML 形式の設定ファイルをサポートしています。API キーや認証トークンは `config.toml` に保存されません。
+Mushi Code は、ユーザー共通およびプロジェクト個別で、手動編集できる TOML 形式の設定ファイルをサポートしています。API キーや認証トークンは `config.toml` に保存されません。
 
 ### 設定の優先順位
 
@@ -306,10 +216,10 @@ Sakana Code は、ユーザー共通およびプロジェクト個別で、手�
 
 | スコープ | 配置パス | 用途と動作 |
 | --- | --- | --- |
-| **グローバル / ユーザ** | `~/.sakana/config.toml`<br>（または `$SAKANA_HOME/config.toml`） | すべてのワークスペース共通。主な設定は `[runtime.client]`、`[runtime.context]`、`[runtime.tool_activation]`、`[runtime.tool_services]`、`[runtime.component_parameters]` です。 |
-| **プロジェクト / ワークスペース** | `<workspace>/.sakana/config.toml` | リポジトリにコミットして共有できます。そのワークスペースの `[runtime.middleware_activation]` を制御します。全体設定が有効であれば、明示的に無効化していないミドルウェアは有効です。 |
+| **グローバル / ユーザ** | `~/.mushi/config.toml`<br>（または `$MUSHI_HOME/config.toml`） | すべてのワークスペース共通。主な設定は `[runtime.client]`、`[runtime.context]`、`[runtime.tool_activation]`、`[runtime.tool_services]`、`[runtime.component_parameters]` です。 |
+| **プロジェクト / ワークスペース** | `<workspace>/.mushi/config.toml` | リポジトリにコミットして共有できます。そのワークスペースの `[runtime.middleware_activation]` を制御します。全体設定が有効であれば、明示的に無効化していないミドルウェアは有効です。 |
 
-> **セキュリティに関する注意：** API キーや秘密情報を `config.toml` に記述しないでください。認証情報は macOS キーチェーン（`sakanacode`）またはアクセス権限が制限された `~/.sakana/credentials.json`（`0600`）に安全に保存されます。
+> **セキュリティに関する注意：** API キーや秘密情報を `config.toml` に記述しないでください。認証情報は macOS キーチェーン（`mushicode`）またはアクセス権限が制限された `~/.mushi/credentials.json`（`0600`）に安全に保存されます。
 
 ### 設定キー一覧
 
@@ -327,10 +237,10 @@ Sakana Code は、ユーザー共通およびプロジェクト個別で、手�
 
 ### 設定例
 
-#### グローバル設定例（`~/.sakana/config.toml`）
+#### グローバル設定例（`~/.mushi/config.toml`）
 
 ```toml
-# ~/.sakana/config.toml — ユーザー共通設定
+# ~/.mushi/config.toml — ユーザー共通設定
 
 [runtime.client]
 # CLI で Web 検索ツールを既定で有効化（または無効化）
@@ -351,10 +261,10 @@ auto_compact_tokens = 272000
 max_bytes = 40000
 ```
 
-#### プロジェクト個別設定例（`<workspace>/.sakana/config.toml`）
+#### プロジェクト個別設定例（`<workspace>/.mushi/config.toml`）
 
 ```toml
-# .sakana/config.toml — プロジェクト個別設定（Git コミット対象）
+# .mushi/config.toml — プロジェクト個別設定（Git コミット対象）
 
 [runtime.middleware_activation]
 # このリポジトリでミドルウェアを有効化

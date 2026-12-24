@@ -1,6 +1,6 @@
 # base_system_prompt
 
-`base_system_prompt` is an embedded Sakana Code middleware that renders the leading
+`base_system_prompt` is an embedded Mushi Code middleware that renders the leading
 system prompt from a MiniJinja template before every model call. The rendered
 template is authoritative: the previous base system prompt is not appended.
 
@@ -49,7 +49,7 @@ the same `name` replaces the embedded manifest while retaining its compiled
 WASM bytes. A project can therefore customize only the manifest and template:
 
 ```toml
-# .sakana/base_system_prompt.toml
+# .mushi/base_system_prompt.toml
 name = "base_system_prompt"
 version = "0.1.0"
 kind = "middleware.wasm_module"
@@ -71,7 +71,7 @@ middleware_actions = ["model.system.replace"]
 template = "You are a coding agent working in {{ cwd }}."
 ```
 
-Then enable it for the project in `.sakana/config.toml`:
+Then enable it for the project in `.mushi/config.toml`:
 
 ```toml
 [runtime.middleware]

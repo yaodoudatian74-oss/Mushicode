@@ -1,0 +1,20 @@
+Mushi Code
+Copyright 2026 the Mushi Code authors
+
+This product is a modified version of Sakana Code 0.2.1
+(https://github.com/SakanaAI/SakanaCode, commit 56caad5),
+Copyright 2026 Sakana AI K.K., licensed under the Apache License, Version 2.0.
+
+Files were changed throughout: the product name, command, settings paths,
+environment variables, look, icons, documentation and embedded help were
+replaced, the self-updater no longer trusts or contacts Sakana AI's release
+server, and .github/, brand assets and company policies were left out. The
+first commit of this repository is the unmodified upstream source, so
+`git diff` against it shows every change.
+
+Mushi Code is unofficial. It is not made, endorsed or supported by Sakana AI.
+"Sakana", "Sakana Code" and "Fugu" are names of Sakana AI K.K., used here only
+to say where this software comes from and which service it connects to.
+
+The copied Wasmtime WIT files keep their own license:
+core/third_party/wasmtime-wasi-http-46.0.1_wit/LICENSE.

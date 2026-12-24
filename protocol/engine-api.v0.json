@@ -5,7 +5,7 @@
   "$defs": {
     "Message": {
       "title": "Message",
-      "description": "A complete conversation message crossing a Sakana Code plugin JSON boundary.",
+      "description": "A complete conversation message crossing a Mushi Code plugin JSON boundary.",
       "type": "object",
       "properties": {
         "role": {

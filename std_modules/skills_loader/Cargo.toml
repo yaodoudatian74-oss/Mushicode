@@ -3,7 +3,7 @@ name = "skills_loader"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Sakana Code WASM middleware: scan .sakana/skills and .agents/skills and inject available-skill descriptions as a system prompt (pre-LLM)."
+description = "Mushi Code WASM middleware: scan .mushi/skills and .agents/skills and inject available-skill descriptions as a system prompt (pre-LLM)."
 publish = false
 
 [lib]

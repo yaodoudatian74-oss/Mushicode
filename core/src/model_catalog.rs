@@ -36,7 +36,7 @@ pub struct ModelMetadata {
     /// Whether the model should appear first in the picker.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_preferred: Option<bool>,
-    /// If True, this model will not be registered in Sakana Code.
+    /// If True, this model will not be registered in Mushi Code.
     #[serde(default)]
     pub disabled: bool,
 }
@@ -171,7 +171,7 @@ pub fn auto_compact_limit(model_id: Option<&str>, user_override: Option<u64>) ->
         Some(n) if n > ceiling => {
             CLAMP_WARNING.call_once(|| {
                 log::warn!(
-                    "sakanacode: auto-compact limit {n} exceeds the {} limit; clamped to {ceiling}",
+                    "mushicode: auto-compact limit {n} exceeds the {} limit; clamped to {ceiling}",
                     model_id.map_or_else(|| "default".to_owned(), |m| format!("model {m}")),
                 );
             });
@@ -196,7 +196,7 @@ fn save(path: &Path, provider: &str, fetched: &[ModelMetadata]) {
         models: fetched.to_vec(),
     });
     if let Err(e) = file.write(path) {
-        log::warn!("sakanacode: can't write {}: {e}", path.display());
+        log::warn!("mushicode: can't write {}: {e}", path.display());
     }
 }
 
@@ -219,7 +219,7 @@ impl CacheFile {
             return Self::default();
         };
         serde_json::from_str(&text).unwrap_or_else(|e| {
-            log::warn!("sakanacode: ignoring {}: {e}", path.display());
+            log::warn!("mushicode: ignoring {}: {e}", path.display());
             Self::default()
         })
     }

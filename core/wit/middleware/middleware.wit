@@ -1,4 +1,4 @@
-// Sakana Code middleware interface
+// Mushi Code middleware interface
 //
 // A middleware module is a Wasm component implementing host-invoked runtime hooks.
 

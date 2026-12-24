@@ -1,4 +1,4 @@
-//! The model provider: the first entry of `~/.sakana/providers.json`, or the
+//! The model provider: the first entry of `~/.mushi/providers.json`, or the
 //! bundled default when that file is missing.
 //!
 //! The app never writes that file, so a change to the bundled default still
@@ -150,7 +150,7 @@ pub struct Provider {
     model_list: ModelListOp,
     /// Provider specific method for obtaining a key.
     ///
-    /// Currently only supported for sakana providers.
+    /// Currently only supported for mushi providers.
     #[serde(default)]
     login: Login,
     /// Method for querying the user's quota.
@@ -326,7 +326,7 @@ impl Provider {
         match self.quota {
             QuotaMethod::Unknown => Quota::unknown(),
             QuotaMethod::Sakana => self.quota_by_sakana_api(api_key).await.unwrap_or_else(|e| {
-                log::warn!("sakanacode: can't query quota: {e}");
+                log::warn!("mushicode: can't query quota: {e}");
                 Quota::unknown()
             }),
         }
@@ -368,7 +368,7 @@ fn api_key_envs_in(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// Errors if `~/.sakana/providers.json` exists but can't be used. Clients stop
+/// Errors if `~/.mushi/providers.json` exists but can't be used. Clients stop
 /// on this at startup: falling back to the bundled provider would send the
 /// user's key to the wrong endpoint.
 pub fn check() -> anyhow::Result<()> {

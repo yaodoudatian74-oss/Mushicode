@@ -5,7 +5,7 @@
   "$defs": {
     "Message": {
       "title": "Message",
-      "description": "A complete conversation message crossing a Sakana Code plugin JSON boundary.",
+      "description": "A complete conversation message crossing a Mushi Code plugin JSON boundary.",
       "type": "object",
       "properties": {
         "role": {
@@ -219,7 +219,7 @@
         "home": {
           "type": "string",
           "default": "",
-          "description": "The user's home directory. The host preopens `{home}/.sakana` read-only so a module can read user-level files (for example, `~/.sakana/skills`). Empty when unknown."
+          "description": "The user's home directory. The host preopens `{home}/.mushi` read-only so a module can read user-level files (for example, `~/.mushi/skills`). Empty when unknown."
         },
         "active_model": {
           "type": [

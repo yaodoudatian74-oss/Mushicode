@@ -1,14 +1,14 @@
 //! The working words — the bottom line of the live region.
 //!
-//! The live region above the composer is ALWAYS two lines: the fish's open
-//! water on top, and this words line under it — empty at rest, so a turn
+//! The live region above the composer is ALWAYS two lines: the bug's open
+//! cocoon on top, and this words line under it — empty at rest, so a turn
 //! starting or ending never adds, removes, or shifts anything. While a turn
 //! runs it says what is happening — `Working`, or `Running bash` while a
-//! tool runs — with a band of light sweeping across it (the swimming fish
+//! tool runs — with a band of light sweeping across it (the crawling bug
 //! above is the decoration), and a dim metric tail — elapsed
 //! time and the interrupt hint — at a fixed left margin. A narrow terminal
 //! drops the hint, then the time, before it would cut the line. Compaction
-//! wears water blue. The protocol has no token-count stream, so the tokens
+//! wears cocoon violet. The protocol has no token-count stream, so the tokens
 //! segment is dropped.
 
 use ratatui::style::{Color, Style};
@@ -42,8 +42,8 @@ pub fn working_line(
     words_line(verb, theme::brand_soft(), elapsed_secs, hints, frame, width)
 }
 
-/// The compacting words, in water-blue so compaction reads as a different
-/// activity from a model turn (the fish above wears the same blue).
+/// The compacting words, in cocoon violet so compaction reads as a different
+/// activity from a model turn (the bug above wears the same blue).
 pub fn compacting_line(
     elapsed_secs: u64,
     hints: &[&str],
@@ -52,7 +52,7 @@ pub fn compacting_line(
 ) -> Line<'static> {
     words_line(
         "Compacting the context",
-        theme::water(),
+        theme::cocoon(),
         elapsed_secs,
         hints,
         frame,
@@ -175,7 +175,7 @@ mod tests {
     }
 
     /// The sweep is one ink cell flanked by the accent, moving a cell per
-    /// frame; compacting sweeps in water-blue.
+    /// frame; compacting sweeps in cocoon violet.
     #[test]
     fn the_sweep_moves_across_the_verb() {
         let colors =
@@ -202,7 +202,7 @@ mod tests {
         );
         assert_eq!(
             compacting_line(3, &["esc cancel"], 0, 80).spans[2].style.fg,
-            Some(theme::water())
+            Some(theme::cocoon())
         );
     }
 

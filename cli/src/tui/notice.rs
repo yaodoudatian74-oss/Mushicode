@@ -6,9 +6,9 @@
 //! wording lives in one place; the drawing knows nothing of where one came
 //! from.
 
+use mushicode_core::sandbox::Warning;
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
-use sakanacode_core::sandbox::Warning;
 
 use super::theme::{self, glyph};
 use super::{banner, markdown, ui};

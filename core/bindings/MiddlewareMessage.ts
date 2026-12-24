@@ -4,14 +4,14 @@ import type { ToolCall } from "./ToolCall";
 import type { JsonValue } from "./serde_json/JsonValue";
 
 /**
- *A complete conversation message crossing a Sakana Code plugin JSON boundary.
+ *A complete conversation message crossing a Mushi Code plugin JSON boundary.
  *
  * <details><summary>JSON schema</summary>
  *
  * ```json
  *{
  *  "title": "Message",
- *  "description": "A complete conversation message crossing a Sakana Code plugin JSON boundary.",
+ *  "description": "A complete conversation message crossing a Mushi Code plugin JSON boundary.",
  *  "type": "object",
  *  "required": [
  *    "role"

@@ -1,11 +1,11 @@
-//! `sakana doctor` — the effective configuration and auth state, as a
+//! `mushi doctor` — the effective configuration and auth state, as a
 //! preflight check.
 
 use std::io::{self, Write};
 use std::path::Path;
 
 use anyhow::Result;
-use sakanacode_core::providers;
+use mushicode_core::providers;
 
 use crate::cli::PermissionMode;
 use crate::spawn::{self, ClientSettings};
@@ -32,7 +32,7 @@ pub async fn run(
     // Mirror `Client::from_env`'s key resolution: SAKANA_API_KEY first, then the
     // key stored by `login`.
     let has_env_key = providers::active().api_key_from_env().is_some();
-    let has_key = has_env_key || sakanacode_core::credentials::load_api_key().is_some();
+    let has_key = has_env_key || mushicode_core::credentials::load_api_key().is_some();
     let in_git = cwd.ancestors().any(|p| p.join(".git").exists());
 
     // Stop writing after the first error, but finish the preflight checks
@@ -46,7 +46,7 @@ pub async fn run(
         };
     }
 
-    report!("sakana doctor");
+    report!("mushi doctor");
     report!("  version    {}", crate::update::VERSION);
     report!("  install    {}", crate::update::describe());
     report!("  cwd        {}", cwd.display());
@@ -63,7 +63,7 @@ pub async fn run(
                 "found (login)"
             }
         } else {
-            "MISSING — run `sakana login`"
+            "MISSING — run `mushi login`"
         }
     );
     // The same resolution a run performs, so doctor gates on it too.
@@ -95,7 +95,7 @@ pub async fn run(
     if mode != PermissionMode::FullAccess {
         let shell = if cfg!(windows) { "powershell" } else { "bash" };
         let policy = spawn::policy_for(mode, cwd, allow_network);
-        match sakanacode_core::sandbox::backend(&policy, cwd).await {
+        match mushicode_core::sandbox::backend(&policy, cwd).await {
             Ok(backend) => report!("             enforced by {backend}"),
             Err(e) => report!(
                 "             UNAVAILABLE — {e:#}; `{shell}` is refused (--yolo runs it unconfined)"
@@ -117,6 +117,6 @@ pub async fn run(
         Err(e) if e.kind() == io::ErrorKind::BrokenPipe => (),
         result => result?,
     }
-    anyhow::ensure!(has_key, "no API key configured (run `sakana login`)");
+    anyhow::ensure!(has_key, "no API key configured (run `mushi login`)");
     engine_check.map(drop)
 }

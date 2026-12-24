@@ -1,6 +1,6 @@
 //! Session-title middleware.
 //!
-//! A Sakana Code WASM middleware component (`sakanacode:middleware` world) that gives each
+//! A Mushi Code WASM middleware component (`sakanacode:middleware` world) that gives each
 //! session a name taken from what the conversation turned out to be about.
 //!
 //! It is also the worked example for the hidden-comment channel, so it walks

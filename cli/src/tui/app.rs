@@ -28,13 +28,13 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
 
-use sakanacode_core::middleware::ExtCmd;
-use sakanacode_core::model_catalog;
-use sakanacode_core::providers::{self, Quota};
-use sakanacode_core::session::client::Submitter;
-use sakanacode_core::session::store::SessionStore;
+use mushicode_core::middleware::ExtCmd;
+use mushicode_core::model_catalog;
+use mushicode_core::providers::{self, Quota};
+use mushicode_core::session::client::Submitter;
+use mushicode_core::session::store::SessionStore;
 
-use super::fish;
+use super::bug;
 use super::session_picker;
 use super::status::Status;
 use crate::cli::PermissionMode;
@@ -92,9 +92,9 @@ pub struct App {
     /// Animation frame for the running tool's pulse and the working-line
     /// sweep; bumped every tick.
     anim_frame: u64,
-    /// The fish's position (swimming while an operation runs, still idle).
-    swim: fish::Swim,
-    /// Last rendered width; sizes the fish's at-rest roam on the next tick.
+    /// The bug's position (crawling while an operation runs, still idle).
+    crawl: bug::Crawl,
+    /// Last rendered width; sizes the bug's at-rest roam on the next tick.
     last_width: u16,
     /// Active model label for the banner and status line.
     model: String,
@@ -230,7 +230,7 @@ impl App {
             transcript: transcript::Transcript::new(),
             op: op::Operation::Idle(None),
             anim_frame: 0,
-            swim: fish::Swim::default(),
+            crawl: bug::Crawl::default(),
             last_width: 80,
             composer: Composer::new(),
             composer_top: 0,
@@ -394,11 +394,11 @@ impl App {
     }
 
     /// Time tick from the event loop: advances the animation frame and, while
-    /// an operation runs, the swimming fish.
+    /// an operation runs, the crawling bug.
     pub fn on_tick(&mut self) {
         self.anim_frame = self.anim_frame.wrapping_add(1);
-        self.swim
-            .tick(self.op.is_active(), fish::roam_bound(self.last_width));
+        self.crawl
+            .tick(self.op.is_active(), bug::roam_bound(self.last_width));
         if let Some(modal) = &mut self.modal {
             if modal.usage_due(Instant::now()) {
                 self.request = Some(Request::Usage);
@@ -471,13 +471,13 @@ impl App {
             if let Some(id) = self.resumable_session() {
                 let handle = resume_handle(&self.store, id);
                 notes.push(format!(
-                    "Resume this session with:\n  sakana resume {handle}"
+                    "Resume this session with:\n  mushi resume {handle}"
                 ));
             }
         }
         if let Some(crate::update::Status::Installed(version)) = &self.update {
             notes.push(format!(
-                "Sakana Code {version} is installed and runs from the next launch"
+                "Mushi Code {version} is installed and runs from the next launch"
             ));
         }
         notes
@@ -486,7 +486,7 @@ impl App {
     // ───────────────────────── render ─────────────────────────
 }
 
-/// The handle `sakana resume <handle>` takes on the command line: the name
+/// The handle `mushi resume <handle>` takes on the command line: the name
 /// chosen with `/rename` (quoted when whitespace or quotes would split it in
 /// the shell), or the distinguishing half of the session id.
 fn resume_handle(store: &SessionStore, id: &str) -> String {
@@ -525,12 +525,12 @@ pub(crate) mod test_support {
     pub(crate) use super::Request;
     use super::*;
     use crossterm::event::{Event as CtEvent, KeyCode, KeyEvent, KeyModifiers};
-    use sakanacode_core::agent::{AgentState, UiKind};
-    use sakanacode_core::policy::Policy;
-    use sakanacode_core::protocol::{Event, EventMsg};
-    use sakanacode_core::session::client::Conversation;
+    use mushicode_core::agent::{AgentState, UiKind};
+    use mushicode_core::policy::Policy;
+    use mushicode_core::protocol::{Event, EventMsg};
+    use mushicode_core::session::client::Conversation;
 
-    /// Serializes tests that point `SAKANA_HOME` elsewhere and restores it on
+    /// Serializes tests that point `MUSHI_HOME` elsewhere and restores it on
     /// drop: an unguarded `set_var` races every parallel test. Take it BEFORE
     /// the mutation.
     static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -545,7 +545,7 @@ pub(crate) mod test_support {
         // Drop already restored the env, so the state is still consistent.
         let lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         EnvGuard {
-            home: std::env::var("SAKANA_HOME").ok(),
+            home: std::env::var("MUSHI_HOME").ok(),
             _lock: lock,
         }
     }
@@ -553,8 +553,8 @@ pub(crate) mod test_support {
     impl Drop for EnvGuard {
         fn drop(&mut self) {
             match &self.home {
-                Some(home) => std::env::set_var("SAKANA_HOME", home),
-                None => std::env::remove_var("SAKANA_HOME"),
+                Some(home) => std::env::set_var("MUSHI_HOME", home),
+                None => std::env::remove_var("MUSHI_HOME"),
             }
         }
     }
@@ -578,7 +578,7 @@ pub(crate) mod test_support {
     /// the picker lists the transcripts under the app's own cwd.
     pub(crate) fn mk_in(cwd: PathBuf) -> App {
         let client =
-            sakanacode_core::client::LlmClient::new_http("http://127.0.0.1:1", "test-key", "fugu");
+            mushicode_core::client::LlmClient::new_http("http://127.0.0.1:1", "test-key", "fugu");
         let agent_state = AgentState::default_with_client(client)
             .with_ui_kind(&UiKind::Cli)
             .with_cwd(&cwd)

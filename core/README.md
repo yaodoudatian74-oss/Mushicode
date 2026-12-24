@@ -1,9 +1,9 @@
-# sakanacode-core
+# mushicode-core
 
-Frontend-agnostic runtime for Sakana Code. It owns the agent loop, sessions and
+Frontend-agnostic runtime for Mushi Code. It owns the agent loop, sessions and
 transcripts, the model client, built-in and Wasm tools, sandbox policy,
 middleware and engine hooks, credentials, and configuration. Frontends drive it
-in-process through `Conversation::spawn`; the `sakana` CLI is one such frontend
+in-process through `Conversation::spawn`; the `mushi` CLI is one such frontend
 and contains no agent logic of its own.
 
 This file is included as the crate's rustdoc (`src/lib.rs`), so it doubles as
@@ -35,7 +35,7 @@ errors. Linux sandbox tests use bubblewrap when it is installed and fall back
 to Landlock alone otherwise.
 
 The `keychain` feature is off by default. It stores credentials in the OS
-credential store instead of `$SAKANA_HOME/credentials.json`; unsigned macOS
+credential store instead of `$MUSHI_HOME/credentials.json`; unsigned macOS
 builds prompt for the login password after every rebuild, so normal
 development keeps it off and official releases enable it.
 
@@ -45,9 +45,9 @@ One pattern for every frontend: build an `AgentState`, spawn a `Conversation`
 once, submit `Op`s through its `Submitter`, and drain `Event`s.
 
 ```rust,no_run
-use sakanacode_core::agent::AgentState;
-use sakanacode_core::client::LlmClient;
-use sakanacode_core::session::client::Conversation;
+use mushicode_core::agent::AgentState;
+use mushicode_core::client::LlmClient;
+use mushicode_core::session::client::Conversation;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -98,9 +98,9 @@ running turn to stop.
 | `tools::{ToolRegistry, wasm}` | Built-in tools, tool capabilities, and the Wasm tool host. |
 | `middleware` | Middleware host, hook points, and activation configuration. |
 | `engine::EngineBuilder` | Selects the built-in agent loop or a Wasm engine. |
-| `session::store::SessionStore` | SQLite index of sessions across workspaces (`$SAKANA_HOME/sessions.db`). |
-| `project_config` | Global `$SAKANA_HOME/config.toml` and workspace `.sakana/config.toml`. |
-| `credentials` | Credential vault: the OS keychain with the `keychain` feature, otherwise `$SAKANA_HOME/credentials.json`. |
+| `session::store::SessionStore` | SQLite index of sessions across workspaces (`$MUSHI_HOME/sessions.db`). |
+| `project_config` | Global `$MUSHI_HOME/config.toml` and workspace `.mushi/config.toml`. |
+| `credentials` | Credential vault: the OS keychain with the `keychain` feature, otherwise `$MUSHI_HOME/credentials.json`. |
 | `sandbox` | Kernel confinement for the processes tools spawn. |
 | `transcript`, `attachments` | JSONL session transcripts and files kept with a session. |
 
@@ -108,13 +108,13 @@ running turn to stop.
 
 | Variable | Effect |
 | --- | --- |
-| `SAKANA_HOME` | Base directory for config, sessions, and credentials (default `~/.sakana`). |
-| `SAKANA_API_KEY` | API key override; `LlmClient::from_env` otherwise uses the key saved by `sakana login`. |
-| `SAKANA_MODEL` | Default model id. |
-| `SAKANA_REASONING_EFFORT` | Default reasoning effort. |
-| `SAKANA_MAX_RETRIES` | Overrides the default retry budget. |
+| `MUSHI_HOME` | Base directory for config, sessions, and credentials (default `~/.mushi`). |
+| `SAKANA_API_KEY` | API key override; `LlmClient::from_env` otherwise uses the key saved by `mushi login`. |
+| `MUSHI_MODEL` | Default model id. |
+| `MUSHI_REASONING_EFFORT` | Default reasoning effort. |
+| `MUSHI_MAX_RETRIES` | Overrides the default retry budget. |
 
-When building the core, `SAKANA_CODE_BUILD_EMBED_MODULES` (colon-separated
+When building the core, `MUSHI_CODE_BUILD_EMBED_MODULES` (colon-separated
 directories) adds prebuilt components to the embedded set; relative paths
 resolve from the `core/` crate root, and absolute paths are used as they are.
 
@@ -167,6 +167,6 @@ on the tagged `type` field.
 
 ## License
 
-First-party Sakana Code code is licensed under the
-[Apache License, Version 2.0](https://github.com/SakanaAI/SakanaCode/blob/main/LICENSE).
+First-party Mushi Code code is licensed under the
+[Apache License, Version 2.0](https://github.com/yaodoudatian74-oss/Mushicode/blob/main/LICENSE).
 Third-party code and assets keep their own licenses.

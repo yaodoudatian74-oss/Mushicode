@@ -1,6 +1,6 @@
 # AGENTS.md loader middleware
 
-A Sakana Code WASM middleware (Rust) that appends the project's `AGENTS.md` to the
+A Mushi Code WASM middleware (Rust) that appends the project's `AGENTS.md` to the
 base system prompt **before every model call**.
 
 ## What it does
@@ -23,7 +23,7 @@ Build through the manifest-driven CLI from the repository root:
 
 ```sh
 cargo install cargo-component
-sakana module build std_modules/agents_md_loader/manifest.toml
+mushi module build std_modules/agents_md_loader/manifest.toml
 ```
 
 This produces `agents_md_loader.wasm` next to `manifest.toml`.
@@ -31,7 +31,7 @@ This produces `agents_md_loader.wasm` next to `manifest.toml`.
 ## Enable in a project
 
 The middleware is registered by the process. Its project-local switch lives at
-`<project>/.sakana/config.toml`:
+`<project>/.mushi/config.toml`:
 
 ```toml
 [runtime.middleware]

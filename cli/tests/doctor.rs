@@ -7,13 +7,13 @@ fn a_closed_pipe_preserves_the_doctor_exit_status() {
     // Close the reader before spawning so the test doesn't race with `head`.
     let (reader, writer) = io::pipe().unwrap();
     drop(reader);
-    let mut doctor = Command::new(env!("CARGO_BIN_EXE_sakana"));
+    let mut doctor = Command::new(env!("CARGO_BIN_EXE_mushi"));
     doctor
         .arg("doctor")
         .current_dir(home.path())
-        .env("SAKANA_HOME", home.path())
+        .env("MUSHI_HOME", home.path())
         .env("SAKANA_API_KEY", "test")
-        .env_remove("SAKANA_REASONING_EFFORT")
+        .env_remove("MUSHI_REASONING_EFFORT")
         .stdout(writer.try_clone().unwrap())
         .stderr(writer);
 
@@ -23,14 +23,14 @@ fn a_closed_pipe_preserves_the_doctor_exit_status() {
 
     // A fallback warning can reach the closed pipe before the report starts.
     let status = doctor
-        .env("SAKANA_REASONING_EFFORT", "unsupported")
+        .env("MUSHI_REASONING_EFFORT", "unsupported")
         .status()
         .unwrap();
     assert!(status.success(), "{status}");
 
     // Losing stdout must not turn a failed preflight into a success.
     let failed = doctor
-        .env_remove("SAKANA_REASONING_EFFORT")
+        .env_remove("MUSHI_REASONING_EFFORT")
         .args(["--engine", "missing.toml"])
         .stderr(Stdio::piped())
         .output()

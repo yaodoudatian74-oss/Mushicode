@@ -165,7 +165,7 @@ impl MiddlewareHost {
     ) -> Self {
         let mut roots = vec![cwd.to_owned()];
         if let Some(home) = middleware_home_dir() {
-            roots.push(home.join(".sakana"));
+            roots.push(home.join(".mushi"));
             roots.push(home.join(".agents"));
         }
         Self {
@@ -956,15 +956,15 @@ mod tests {
     #[test]
     fn chat_activation_ignores_project_switches() {
         let cwd =
-            std::env::temp_dir().join(format!("sakanacode-chat-middleware-{}", std::process::id()));
-        std::fs::create_dir_all(cwd.join(".sakana")).unwrap();
+            std::env::temp_dir().join(format!("mushicode-chat-middleware-{}", std::process::id()));
+        std::fs::create_dir_all(cwd.join(".mushi")).unwrap();
         std::fs::write(
-            cwd.join(".sakana/config.toml"),
+            cwd.join(".mushi/config.toml"),
             "[runtime.middleware_activation]\nenabled = false\n",
         )
         .unwrap();
 
-        let project_config = MiddlewareActivation::load(&cwd.join(".sakana/config.toml")).unwrap();
+        let project_config = MiddlewareActivation::load(&cwd.join(".mushi/config.toml")).unwrap();
         let project = MiddlewareHost::from_config(LlmClient::new_null(), &cwd, &project_config);
         let chat = MiddlewareHost::from_config(
             LlmClient::new_null(),

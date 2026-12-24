@@ -1,14 +1,14 @@
 //! Startup banner.
 //!
-//! The brand is a school of line-art fish with one in red. We render exactly
-//! that, small: three rows of muted fish swimming one way (`><>`) with a
-//! single bold-red fish among them swimming the other (`<><`), and the
-//! `Sakana Code` name and the version under them. Beside the school, behind
+//! The brand is a swarm of line-art bugs with one in firefly lime. We render exactly
+//! that, small: three rows of muted bugs crawling one way (`8o<`) with a
+//! single bold-lime bug among them crawling the other (`>o8`), and the
+//! `Mushi Code` name and the version under them. Beside the swarm, behind
 //! a thin rule, sit the workspace's recent sessions — or where to start, on a
 //! first run. The model and the folder are NOT here: the status line under
 //! the composer already shows them.
 //!
-//! A narrow terminal stacks the two columns under a single-row school. The
+//! A narrow terminal stacks the two columns under a single-row swarm. The
 //! version is never shortened — a nightly's suffix is what tells builds
 //! apart — so it takes its own row when it does not fit beside the name.
 
@@ -19,19 +19,19 @@ use unicode_width::UnicodeWidthStr;
 use super::theme::{self, glyph};
 use super::ui;
 
-/// Below this width the school collapses to one row and the columns stack.
+/// Below this width the swarm collapses to one row and the columns stack.
 pub(super) const COMPACT_BELOW: usize = 56;
 
-/// Columns the school block occupies, margin included.
-const SCHOOL_W: usize = 24;
+/// Columns the swarm block occupies, margin included.
+const SWARM_W: usize = 24;
 
 /// Widest a session title gets, and the age column after it.
 const TITLE_MAX: usize = 40;
 const AGE_W: usize = 10;
 
-const WORDMARK: &str = "Sakana Code";
+const WORDMARK: &str = "Mushi Code";
 
-/// The name: only the fish carry red, so it is plain bold ink.
+/// The name: only the bugs carry lime, so it is plain bold ink.
 fn name() -> Span<'static> {
     Span::styled(
         WORDMARK,
@@ -60,29 +60,29 @@ pub fn wordmark(version: Option<&str>) -> Line<'static> {
 /// The one-line tagline under the onboarding wordmark.
 pub fn tagline() -> Line<'static> {
     Line::from(Span::styled(
-        "  The intelligence of a school, in your terminal".to_string(),
+        "  The intelligence of a swarm, in your terminal".to_string(),
         Style::default().fg(theme::muted()),
     ))
 }
 
-/// One school row: `fish` muted marks, the one at `red` (if any) swimming the
-/// other way in brand red, `indent` cells in from the margin.
-fn school_row(indent: usize, fish: usize, gap: usize, red: Option<usize>) -> Vec<Span<'static>> {
-    let school = Style::default().fg(theme::dim());
+/// One swarm row: `bug` muted marks, the one at `lone` (if any) crawling the
+/// other way in brand lime, `indent` cells in from the margin.
+fn swarm_row(indent: usize, bug: usize, gap: usize, lone: Option<usize>) -> Vec<Span<'static>> {
+    let swarm = Style::default().fg(theme::dim());
     let mut spans = vec![Span::raw(" ".repeat(2 + indent))];
-    for i in 0..fish {
+    for i in 0..bug {
         if i > 0 {
             spans.push(Span::raw(" ".repeat(gap)));
         }
-        spans.push(if red == Some(i) {
+        spans.push(if lone == Some(i) {
             Span::styled(
-                glyph::FISH_FREE.to_string(),
+                glyph::BUG_LONE.to_string(),
                 Style::default()
                     .fg(theme::brand())
                     .add_modifier(Modifier::BOLD),
             )
         } else {
-            Span::styled(glyph::FISH.to_string(), school)
+            Span::styled(glyph::BUG.to_string(), swarm)
         });
     }
     spans
@@ -114,7 +114,7 @@ fn width_of(spans: &[Span]) -> usize {
     spans.iter().map(|s| s.content.width()).sum()
 }
 
-/// The column beside the school, in at most `room` columns: the workspace's
+/// The column beside the swarm, in at most `room` columns: the workspace's
 /// recent sessions as `(title, age)`, or where to start when there are none.
 fn side_rows(recent: &[(String, String)], room: usize) -> Vec<Vec<Span<'static>>> {
     let dim = Style::default().fg(theme::dim());
@@ -160,14 +160,14 @@ fn side_rows(recent: &[(String, String)], room: usize) -> Vec<Vec<Span<'static>>
     rows
 }
 
-/// The narrow banner: a one-row school beside the name — the red fish
-/// alone when even that is too wide — then the version, on the same row
+/// The narrow banner: a one-row swarm beside the name — the lone bug
+/// by itself when even that is too wide — then the version, on the same row
 /// while it fits, and the side column under them.
 fn stacked(width: usize, version: Option<&str>, recent: &[(String, String)]) -> Vec<Line<'static>> {
-    let mut mark = school_row(0, 4, 1, Some(3));
+    let mut mark = swarm_row(0, 4, 1, Some(3));
     mark.push(Span::raw("   "));
     if width_of(&mark) + WORDMARK.len() > width {
-        mark = school_row(0, 1, 0, Some(0));
+        mark = swarm_row(0, 1, 0, Some(0));
         mark.push(Span::raw(ui::MARGIN));
     }
     mark.push(name());
@@ -190,7 +190,7 @@ fn stacked(width: usize, version: Option<&str>, recent: &[(String, String)]) -> 
     lines
 }
 
-/// The full banner: the school over the name and version on the left, and
+/// The full banner: the swarm over the name and version on the left, and
 /// behind a rule the side column.
 fn two_columns(
     width: usize,
@@ -198,17 +198,17 @@ fn two_columns(
     recent: &[(String, String)],
 ) -> Vec<Line<'static>> {
     let left = [
-        school_row(0, 3, 2, None),
-        school_row(2, 3, 2, Some(1)),
-        school_row(0, 3, 2, None),
+        swarm_row(0, 3, 2, None),
+        swarm_row(2, 3, 2, Some(1)),
+        swarm_row(0, 3, 2, None),
         vec![Span::raw(ui::MARGIN), name()],
         version.map_or_else(Vec::new, |v| vec![Span::raw(ui::MARGIN), version_tag(v)]),
     ];
-    // A version longer than the school widens the column for every row.
+    // A version longer than the swarm widens the column for every row.
     let left_w = left
         .iter()
         .map(|row| width_of(row) + 1)
-        .fold(SCHOOL_W, usize::max);
+        .fold(SWARM_W, usize::max);
 
     let rule = format!("{}  ", glyph::V);
     let mut right = side_rows(recent, width.saturating_sub(left_w + rule.width()));
@@ -263,7 +263,7 @@ mod tests {
 
     fn recent() -> Vec<(String, String)> {
         [
-            ("fix the resize ghost fish", "2h ago"),
+            ("fix the resize ghost bug", "2h ago"),
             ("narrow terminal layout", "1d ago"),
             ("relay door pairing", "3d ago"),
             ("check readme again", "5d ago"),
@@ -290,17 +290,17 @@ mod tests {
     }
 
     #[test]
-    fn the_school_sits_over_the_name_and_version_beside_four_sessions() {
+    fn the_swarm_sits_over_the_name_and_version_beside_four_sessions() {
         let out = rows(96, Some(NIGHTLY), &recent());
         assert_eq!(out[0], "", "starts with a blank line");
         assert_eq!(out.len(), 6);
         assert_eq!(
             out[1],
-            "  ><>  ><>  ><>         │  Recent sessions  ·  /resume"
+            "  8o<  8o<  8o<         │  Recent sessions  ·  /resume"
         );
-        assert!(out[2].starts_with("    ><>  <><  ><>       │  fix the resize ghost fish"));
+        assert!(out[2].starts_with("    8o<  >o8  8o<       │  fix the resize ghost bug"));
         assert!(out[2].ends_with("2h ago"));
-        assert!(out[4].starts_with("  Sakana Code           │  relay door pairing"));
+        assert!(out[4].starts_with("  Mushi Code            │  relay door pairing"));
         assert!(out[5].starts_with("  v0.1.0-nightly.61.1   │  check readme again"));
         // One rule column, top to bottom.
         let rule = out[1].find('│').unwrap();
@@ -308,19 +308,19 @@ mod tests {
     }
 
     #[test]
-    fn one_red_fish_swims_against_the_school() {
+    fn one_lone_bug_crawls_against_the_swarm() {
         let out = render(80, None, &[]);
-        assert_eq!(text(&out).matches("<><").count(), 1);
-        let red = out
+        assert_eq!(text(&out).matches(">o8").count(), 1);
+        let lone = out
             .iter()
             .flat_map(|l| l.spans.iter())
-            .find(|s| s.content == "<><")
-            .expect("the red fish");
-        assert_eq!(red.style.fg, Some(theme::brand()));
-        // Inside the school, not trailing it.
+            .find(|s| s.content == ">o8")
+            .expect("the lone bug");
+        assert_eq!(lone.style.fg, Some(theme::brand()));
+        // Inside the swarm, not trailing it.
         let row = plain(&out[2]);
-        let at = row.find("<><").unwrap();
-        assert!(row[..at].contains("><>") && row[at + 3..].contains("><>"));
+        let at = row.find(">o8").unwrap();
+        assert!(row[..at].contains("8o<") && row[at + 3..].contains("8o<"));
     }
 
     #[test]
@@ -348,25 +348,25 @@ mod tests {
         let out = rows(54, Some(NIGHTLY), &recent());
         assert_eq!(
             out[1],
-            "  ><> ><> ><> <><   Sakana Code  v0.1.0-nightly.61.1"
+            "  8o< 8o< 8o< >o8   Mushi Code  v0.1.0-nightly.61.1"
         );
         assert_eq!(out[2], "");
         assert!(out[3].starts_with("  Recent sessions"));
         assert!(!out.concat().contains('│'));
 
         let out = rows(44, Some(NIGHTLY), &recent());
-        assert_eq!(out[1], "  ><> ><> ><> <><   Sakana Code");
+        assert_eq!(out[1], "  8o< 8o< 8o< >o8   Mushi Code");
         assert_eq!(out[2], "  v0.1.0-nightly.61.1");
-        assert!(out[5].starts_with("  fix the resize ghost fish") && out[5].ends_with("2h ago"));
+        assert!(out[5].starts_with("  fix the resize ghost bug") && out[5].ends_with("2h ago"));
 
         assert_eq!(
             rows(24, Some("0.1.0"), &[])[1..3],
-            ["  <><  Sakana Code", "  v0.1.0"]
+            ["  >o8  Mushi Code", "  v0.1.0"]
         );
     }
 
     /// No banner row is ever wider than the terminal, and a version longer
-    /// than the school widens its column instead of breaking the rule.
+    /// than the swarm widens its column instead of breaking the rule.
     #[test]
     fn no_row_overflows_at_any_width() {
         for sessions in [recent(), Vec::new()] {

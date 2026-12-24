@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use sakanacode_core::protocol::{Event, EventMsg, QueueMessageState};
+use mushicode_core::protocol::{Event, EventMsg, QueueMessageState};
 
 use super::op::{Finish, Operation, TurnState};
 use super::{usage, App, Block, LiveTool};
@@ -1530,7 +1530,7 @@ mod tests {
 
     #[tokio::test]
     async fn exit_notes_print_resume_command_only_when_session_has_turns() {
-        use sakanacode_core::agent::UiKind;
+        use mushicode_core::agent::UiKind;
 
         let mut app = mk();
         assert!(app.take_exit_notes().is_empty());
@@ -1538,7 +1538,7 @@ mod tests {
         app.show_resumed_session("1786500123456-a7c3f10e".to_string());
         assert_eq!(
             app.take_exit_notes(),
-            vec!["Resume this session with:\n  sakana resume a7c3f10e"]
+            vec!["Resume this session with:\n  mushi resume a7c3f10e"]
         );
 
         app.store
@@ -1547,7 +1547,7 @@ mod tests {
         app.store.rename(&app.session_id, "bugfix").unwrap();
         assert_eq!(
             app.take_exit_notes(),
-            vec!["Resume this session with:\n  sakana resume bugfix"]
+            vec!["Resume this session with:\n  mushi resume bugfix"]
         );
 
         app.store
@@ -1555,7 +1555,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             app.take_exit_notes(),
-            vec!["Resume this session with:\n  sakana resume \"the flaky wasm hunt\""]
+            vec!["Resume this session with:\n  mushi resume \"the flaky wasm hunt\""]
         );
 
         // Sign-out (`/logout`) populates exit_notes ahead of shutdown and

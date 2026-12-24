@@ -3,7 +3,7 @@ name = "base_system_prompt"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Sakana Code WASM middleware: render the base system prompt from a MiniJinja template."
+description = "Mushi Code WASM middleware: render the base system prompt from a MiniJinja template."
 publish = false
 
 [lib]

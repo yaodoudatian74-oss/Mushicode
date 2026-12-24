@@ -12,8 +12,8 @@ mod logout;
 mod model;
 mod rename;
 
+use mushicode_core::middleware::ExtCmd;
 use ratatui::text::{Line, Span};
-use sakanacode_core::middleware::ExtCmd;
 
 use super::super::ui;
 use super::modal::{Modal, Panel, StatusInfo};
@@ -194,7 +194,7 @@ pub(super) const COMMANDS: &[SlashCmd] = &[
     SlashCmd {
         name: "exit",
         aliases: &["quit"],
-        desc: "Quit Sakana Code",
+        desc: "Quit Mushi Code",
         needs_idle: false,
         run: exit,
     },
@@ -362,7 +362,7 @@ pub(super) fn is_open(buffer: &str, ext_cmds: &[ExtCmd]) -> bool {
 /// Render the palette rows for `buffer`, highlighting the `selected` match.
 ///
 /// Returns one line per matching command, the selected row marked with the
-/// fish and the only bright, bold one. Empty when the buffer is
+/// bug and the only bright, bold one. Empty when the buffer is
 /// not an open palette. Frameless — the rows sit directly above the composer.
 pub(super) fn render(buffer: &str, selected: usize, ext_cmds: &[ExtCmd]) -> Vec<Line<'static>> {
     if !is_open(buffer, ext_cmds) {
@@ -381,8 +381,8 @@ pub(super) fn render(buffer: &str, selected: usize, ext_cmds: &[ExtCmd]) -> Vec<
         .iter()
         .enumerate()
         .map(|(i, c)| {
-            // A name is one color, slash included — the brand's red is for
-            // the fish, not for words. The selected row is the marked, bold,
+            // A name is one color, slash included — the brand's lime is for
+            // the bug, not for words. The selected row is the marked, bold,
             // bright one — it reads without color — and the rest sink a step.
             let selected = i == sel;
             Line::from(vec![
@@ -571,7 +571,7 @@ mod tests {
         let rows = render("/", 1, &[]);
         assert_eq!(rows.len(), COMMANDS.len());
         let flat: String = rows[1].spans.iter().map(|s| s.content.as_ref()).collect();
-        assert!(flat.contains(ui::MARKER), "selected row carries the fish");
+        assert!(flat.contains(ui::MARKER), "selected row carries the bug");
         assert_eq!(
             selected_name("/", 1, &[]).as_deref(),
             Some(COMMANDS[1].name)
@@ -585,7 +585,7 @@ mod tests {
             .iter()
             .enumerate()
             .all(|(i, row)| bold_name(row) == (i == 1)));
-        // Red is the fish's alone, and only the selected row is bright: its
+        // Lime is the bug's alone, and only the selected row is bright: its
         // name (slash included) and description are ink; every other row
         // sinks a step — a muted name, a dim description.
         let fg = |row: &Line| -> Vec<_> { row.spans.iter().map(|s| s.style.fg).collect() };

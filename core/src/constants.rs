@@ -1,4 +1,4 @@
-//! Tunable constants that define Sakana Code's default behavior.
+//! Tunable constants that define Mushi Code's default behavior.
 //!
 //! Change a value here to adjust a default. Constants tightly coupled to their
 //! implementation stay next to that logic, because changing them alone would
@@ -15,7 +15,7 @@ pub mod llm_api {
 
     /// Default model ID for the CLI client.
     ///
-    /// Used when `SAKANA_MODEL` is not set.
+    /// Used when `MUSHI_MODEL` is not set.
     /// the GUI defaults to the first entry of the model list as a default.
     pub const DEFAULT_MODEL: &str = "fugu-max";
 
@@ -62,14 +62,14 @@ pub mod llm_api {
 
     /// Default number of retries after an initial request fails.
     ///
-    /// `SAKANA_MAX_RETRIES` overrides it.
+    /// `MUSHI_MAX_RETRIES` overrides it.
     pub const DEFAULT_MAX_RETRIES: usize = 10;
 
     /// Maximum delay between retries, before jitter is applied.
     pub const MAX_RETRY_BACKOFF: Duration = Duration::from_secs(32);
 
     /// `User-Agent` sent when the frontend sets no client name.
-    pub const DEFAULT_CLIENT_NAME: &str = "sakana-code";
+    pub const DEFAULT_CLIENT_NAME: &str = "mushi-code";
 }
 
 /// Defaults for agents, turns, and context compaction.
@@ -94,7 +94,7 @@ pub(crate) mod agent {
     /// The `base_system_prompt` middleware replaces it before a model call
     /// when active. This text reaches the model when the middleware is disabled
     /// or produces no replacement. Sub-agents use their caller's prompt.
-    pub const DEFAULT_SYSTEM_PROMPT: &str = "You are SakanaCode, a coding agent. \
+    pub const DEFAULT_SYSTEM_PROMPT: &str = "You are MushiCode, a coding agent. \
 Use the provided tools to inspect and modify the workspace. \
 Keep working until the task is done, then give a short final answer.";
 
@@ -147,7 +147,7 @@ Be concise, structured, and focused on helping the next LLM seamlessly continue 
     /// Default limit on consecutive middleware-initiated turns without real
     /// user input.
     ///
-    /// Override it with `SAKANA_AUTO_CONTINUATION_LIMIT`; `0` removes the limit.
+    /// Override it with `MUSHI_AUTO_CONTINUATION_LIMIT`; `0` removes the limit.
     pub const DEFAULT_AUTO_CONTINUATION_LIMIT: u32 = 50;
 
     /// Globs to the paths that determines repository-specific prompts.
@@ -157,17 +157,17 @@ Be concise, structured, and focused on helping the next LLM seamlessly continue 
         ".agents/skills/*/SKILL.md",
         ".claude/skills/*/SKILL.md",
         ".codex/skills/*/SKILL.md",
-        ".sakana/skills/*/SKILL.md",
+        ".mushi/skills/*/SKILL.md",
     ];
 }
 
 /// Names of files and directories used for persistent state.
 pub(crate) mod path {
-    /// Directory under the workspace that holds Sakana Code's project-local
+    /// Directory under the workspace that holds Mushi Code's project-local
     /// state.
-    pub const SAKANA_DIR: &str = ".sakana";
+    pub const MUSHI_DIR: &str = ".mushi";
 
-    /// Subdirectory of [`SAKANA_DIR`] holding `<id>.jsonl` transcripts.
+    /// Subdirectory of [`MUSHI_DIR`] holding `<id>.jsonl` transcripts.
     pub const SESSIONS_SUBDIR: &str = "sessions";
 
     /// Extension of the `<id>.files` directory that holds a session's attachments.
@@ -175,8 +175,8 @@ pub(crate) mod path {
 
     /// File name of the SQLite session index.
     ///
-    /// This file lives in the global configuration directory (`$SAKANA_HOME`,
-    /// or `~/.sakana` by default), not in the workspace.
+    /// This file lives in the global configuration directory (`$MUSHI_HOME`,
+    /// or `~/.mushi` by default), not in the workspace.
     pub const SESSION_STORE_DB_FILE: &str = "sessions.db";
 
     /// User-edited provider list in the global configuration directory; the
@@ -251,29 +251,29 @@ pub(crate) mod wasm_runtime {
     pub const HTTP_TIMEOUT: Duration = Duration::from_secs(600);
 }
 
-/// Names of environment variables read by Sakana Code.
+/// Names of environment variables read by Mushi Code.
 pub mod envkey {
     /// Environment variable listing extra standard-tool directories,
     /// separated like `PATH`.
     ///
     /// Used for externally built modules during development and tests.
     /// Shipped modules are compiled into the binary (`std_modules::TOOLS`).
-    pub const STD_TOOLS_DIR: &str = "SAKANA_STD_TOOLS_DIR";
+    pub const STD_TOOLS_DIR: &str = "MUSHI_STD_TOOLS_DIR";
 
     /// Environment variable specifying the directory of helper binaries.
     ///
     /// Defaults to the directory of the running executable, where app bundles
     /// place their sidecars. Development builds and tests may override it.
-    pub const SIDECAR_DIR: &str = "SAKANA_SIDECAR_DIR";
+    pub const SIDECAR_DIR: &str = "MUSHI_SIDECAR_DIR";
 
     /// Environment variable overriding the consecutive auto-continuation limit.
-    pub const AUTO_CONTINUATION_LIMIT: &str = "SAKANA_AUTO_CONTINUATION_LIMIT";
+    pub const AUTO_CONTINUATION_LIMIT: &str = "MUSHI_AUTO_CONTINUATION_LIMIT";
 
     /// Environment variable overriding the auto-compaction token limit.
     ///
     /// The override may lower the model's limit but cannot raise it; zero and
     /// invalid values are ignored.
-    pub const AUTO_COMPACT_TOKEN_LIMIT: &str = "SAKANA_AUTO_COMPACT_TOKEN_LIMIT";
+    pub const AUTO_COMPACT_TOKEN_LIMIT: &str = "MUSHI_AUTO_COMPACT_TOKEN_LIMIT";
 }
 
 /// Login-shell variables copied to `bash` tool commands.
@@ -360,7 +360,7 @@ pub(crate) mod tool {
     /// successful tools that do not have a process exit status.
     pub const FAILURE_EXIT_CODE: i32 = 1;
 
-    /// Regex for checking whether the tool name is allowed in Sakana Code.
+    /// Regex for checking whether the tool name is allowed in Mushi Code.
     ///
     /// This is a subset of OpenAI API (responses API) specification where
     /// dot "." is discouraged but allowed.
@@ -527,8 +527,9 @@ pub(crate) mod policy {
         ".config/gcloud",
         ".cargo/credentials",
         ".cargo/credentials.toml",
-        ".sakana/credentials.json",
-        ".sakana/trusted_repos.json",
+        ".mushi/credentials.json",
+        ".sakana/credentials.json", // upstream Sakana Code, when both are installed
+        ".mushi/trusted_repos.json",
         "Library/Keychains",
         // Credentials stored next to common toolchain state: future read
         // exemptions or nearby workspace roots must not expose them.
@@ -557,11 +558,11 @@ pub(crate) mod policy {
         ".git/commondir",     // names the directory git takes hooks and config from
         ".cargo/config",      // extensionless Cargo config is preferred when present
         ".cargo/config.toml", // rustc-wrapper and runner hijacking
-        ".sakana",            // the agent's own config and module manifests
+        ".mushi",             // the agent's own config and module manifests
         ".agents/skills",     // project skills are loaded as agent instructions
     ];
 
-    pub const UNMOVABLE_DIR_SUBPATHS: &[&str] = &[".git", ".cargo", ".sakana"];
+    pub const UNMOVABLE_DIR_SUBPATHS: &[&str] = &[".git", ".cargo", ".mushi"];
 
     /// Maximum number of symlink hops allowed while resolving a path.
     ///

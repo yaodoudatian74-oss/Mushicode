@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use sakanacode_core::transcript::new_session_id;
+use mushicode_core::transcript::new_session_id;
 
 /// Outcome of opening the external editor on a temporary file.
 #[derive(Debug, PartialEq, Eq)]
@@ -50,7 +50,7 @@ impl Drop for TempPromptFile {
 /// Open `editor` on a temporary Markdown file seeded with `seed` and return the
 /// text the editor saved.
 pub fn open_editor_with(editor: &str, seed: &str) -> Outcome {
-    let path = std::env::temp_dir().join(format!("sakana-prompt-{}.md", new_session_id()));
+    let path = std::env::temp_dir().join(format!("mushi-prompt-{}.md", new_session_id()));
     let temp = TempPromptFile(path);
     let initial = if seed.is_empty() || seed.ends_with('\n') {
         seed.to_string()

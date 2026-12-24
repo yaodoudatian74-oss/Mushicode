@@ -63,7 +63,7 @@ pub(super) fn unusable_here() -> io::Result<Option<String>> {
 fn probe() -> io::Result<Option<String>> {
     // A test of the host without `bwrap`, on a host that has it.
     #[cfg(test)]
-    if std::env::var_os("SAKANACODE_TEST_NO_BWRAP").is_some() {
+    if std::env::var_os("MUSHICODE_TEST_NO_BWRAP").is_some() {
         return Ok(Some("is not installed (install bubblewrap)".into()));
     }
 
@@ -258,7 +258,7 @@ fn inherited<I: Iterator<Item = (OsString, OsString)>>(variables: I) -> io::Resu
 pub(super) fn interop_dir() -> io::Result<Option<PathBuf>> {
     // Tests name the folder here, or nothing for a host that is not WSL.
     #[cfg(test)]
-    if let Some(dir) = std::env::var_os("SAKANACODE_TEST_WSL_INTEROP") {
+    if let Some(dir) = std::env::var_os("MUSHICODE_TEST_WSL_INTEROP") {
         return Ok((!dir.is_empty()).then(|| PathBuf::from(dir)));
     }
     let dir = Path::new(WSL_INTEROP_DIR);
@@ -356,7 +356,7 @@ pub(super) fn mounts(
     }
     let traps = held(&policy.protected_paths())?;
     // Nothing writable stays inside a trap, wherever the trap leads: a root
-    // there (`.sakana/sub`, or the workspace itself under `.sakana -> ..`)
+    // there (`.mushi/sub`, or the workspace itself under `.mushi -> ..`)
     // would be writable through it.
     mounts.retain(|mount| {
         !matches!(mount.layer, Layer::Root | Layer::Pin)
@@ -512,7 +512,7 @@ mod tests {
     #[test]
     fn a_trap_linked_out_of_the_writable_roots_is_dropped() {
         let (_dir, ws, outside) = tree();
-        symlink(&outside, ws.join(".sakana")).unwrap();
+        symlink(&outside, ws.join(".mushi")).unwrap();
         let line = line(&Policy::workspace_write([ws]));
         assert!(!line.contains(&*outside.to_string_lossy()), "{line}");
     }
@@ -521,15 +521,15 @@ mod tests {
     #[test]
     fn a_root_inside_a_trap_is_not_bound_writable() {
         let (dir, ws, outside) = tree();
-        let sub = ws.join(".sakana/sub");
+        let sub = ws.join(".mushi/sub");
         std::fs::create_dir_all(sub.join(".cargo")).unwrap();
         let line = line(&Policy::workspace_write([ws.clone(), sub.clone()]));
         let (ws, sub) = (ws.display(), sub.display());
-        assert!(line.contains(&format!("--ro-bind-fd FD {ws}/.sakana ")));
+        assert!(line.contains(&format!("--ro-bind-fd FD {ws}/.mushi ")));
         assert!(!line.contains(&format!("FD {sub}")), "{line}");
 
         let above = dir.path().canonicalize().unwrap();
-        symlink(&above, outside.join(".sakana")).unwrap();
+        symlink(&above, outside.join(".mushi")).unwrap();
         let line = self::line(&Policy::workspace_write([outside]));
         assert!(!line.contains(&format!("--bind-fd FD {}", above.display())));
     }

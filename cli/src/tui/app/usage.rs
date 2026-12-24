@@ -4,9 +4,9 @@
 
 use jiff::tz::TimeZone;
 use jiff::Timestamp;
+use mushicode_core::providers::{BillingMode, Quota, TimedLimit};
 use ratatui::style::{Color, Style};
 use ratatui::text::{Line, Span};
-use sakanacode_core::providers::{BillingMode, Quota, TimedLimit};
 
 use super::super::{markdown, theme};
 use super::modal::{panel_is_aligned, panel_row, PANEL_LABEL_W};
@@ -201,7 +201,7 @@ fn level_color(percent: f64) -> Color {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sakanacode_core::providers::PaygUsage;
+    use mushicode_core::providers::PaygUsage;
 
     fn limit(usage_percent: f64, reset_at: &str) -> TimedLimit {
         TimedLimit {

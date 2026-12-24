@@ -6,8 +6,8 @@
 
 use std::collections::HashMap;
 
-use sakanacode_core::protocol::EventMsg;
-use sakanacode_core::session::client::Conversation;
+use mushicode_core::protocol::EventMsg;
+use mushicode_core::session::client::Conversation;
 use serde_json::{json, Value};
 use tokio::io::{AsyncWriteExt, Stdout};
 

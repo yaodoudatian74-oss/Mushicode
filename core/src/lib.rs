@@ -129,10 +129,10 @@ mod e2e_tests {
     }
 
     fn write_project_config(cwd: &Path, middleware_id: &str) {
-        let sakanacode_dir = cwd.join(".sakana");
-        std::fs::create_dir_all(&sakanacode_dir).unwrap();
+        let mushicode_dir = cwd.join(".mushi");
+        std::fs::create_dir_all(&mushicode_dir).unwrap();
         std::fs::write(
-            sakanacode_dir.join("config.toml"),
+            mushicode_dir.join("config.toml"),
             format!(
                 r#"[runtime.middleware_activation]
 enabled = true
@@ -302,9 +302,9 @@ enabled = true
         init_test_logger();
         let cwd_guard = tempfile::tempdir().unwrap();
         let cwd = cwd_guard.path().to_path_buf();
-        std::fs::create_dir_all(cwd.join(".sakana")).unwrap();
+        std::fs::create_dir_all(cwd.join(".mushi")).unwrap();
         std::fs::write(
-            cwd.join(".sakana/config.toml"),
+            cwd.join(".mushi/config.toml"),
             "[runtime.middleware_activation.modules]\n\"@std/output-limit\" = false\n",
         )
         .unwrap();

@@ -7,9 +7,9 @@
 
 mod app;
 mod banner;
+mod bug;
 mod editor;
 mod edits;
-mod fish;
 mod input;
 mod markdown;
 mod notice;
@@ -31,9 +31,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use anyhow::Result;
-use sakanacode_core::client::LlmClient;
-use sakanacode_core::providers::{self, Quota};
-use sakanacode_core::session::store::SessionStore;
+use mushicode_core::client::LlmClient;
+use mushicode_core::providers::{self, Quota};
+use mushicode_core::session::store::SessionStore;
 use tokio::sync::oneshot;
 
 use crate::cli::PermissionMode;
@@ -43,8 +43,8 @@ use crate::spawn::ClientSettings;
 fn client(settings: &ClientSettings) -> Result<LlmClient> {
     Ok(settings
         .client()?
-        .with_metadata([("client", "Sakana Code")])
-        .with_client_name(&format!("sakana-code-cli/{}", crate::update::VERSION))
+        .with_metadata([("client", "Mushi Code")])
+        .with_client_name(&format!("mushi-code-cli/{}", crate::update::VERSION))
         .with_retry())
 }
 
@@ -54,7 +54,7 @@ fn middleware_notes(cwd: &std::path::Path) -> Vec<String> {
     match crate::module::middleware_health(cwd) {
         crate::module::MiddlewareHealth::Ok => Vec::new(),
         crate::module::MiddlewareHealth::ConfigError(e) => vec![format!(
-            "· .sakana/config.toml unreadable — middleware disabled ({e})"
+            "· .mushi/config.toml unreadable — middleware disabled ({e})"
         )],
         crate::module::MiddlewareHealth::Broken(modules) => vec![format!(
             "· user middleware failed to load — {}",
@@ -70,7 +70,7 @@ pub(crate) fn spawn_model_discovery() -> oneshot::Receiver<Vec<String>> {
     let (models_tx, models_rx) = oneshot::channel();
     let api_key = api_key();
     tokio::spawn(async move {
-        if let Ok(models) = sakanacode_core::model_catalog::refresh(&api_key).await {
+        if let Ok(models) = mushicode_core::model_catalog::refresh(&api_key).await {
             let _ = models_tx.send(models);
         }
     });
@@ -81,7 +81,7 @@ pub(crate) fn spawn_model_discovery() -> oneshot::Receiver<Vec<String>> {
 fn api_key() -> String {
     providers::active()
         .api_key_from_env()
-        .or_else(sakanacode_core::credentials::load_api_key)
+        .or_else(mushicode_core::credentials::load_api_key)
         .unwrap_or_default()
 }
 

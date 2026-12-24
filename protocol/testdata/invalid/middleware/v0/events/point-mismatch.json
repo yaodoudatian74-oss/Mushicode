@@ -10,7 +10,7 @@
     "input": "This payload does not match the envelope point.",
     "history_message_count": 0
   },
-  "runtime": { "cwd": "/work/sakanacode" },
+  "runtime": { "cwd": "/work/mushicode" },
   "limits": { "timeout_ms": 3000, "max_output_bytes": 65536 },
   "state": {}
 }

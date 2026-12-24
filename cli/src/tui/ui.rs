@@ -8,8 +8,8 @@
 //!
 //! The rules, in one place so they cannot drift again:
 //!
-//! - **Selection is a lone fish.** The brand's own statement — one fish
-//!   breaking from the school, the only loud thing on screen — and it looks
+//! - **Selection is a lone bug.** The brand's own statement — one bug
+//!   breaking from the swarm, the only loud thing on screen — and it looks
 //!   identical in every list.
 //! - **Hints read `key verb`,** lowercase, `·` separated: `↑↓ browse`,
 //!   `enter resume`, `esc cancel`. Never `Esc`, never `Enter`, never a verb
@@ -35,10 +35,10 @@ pub(super) const MARGIN: &str = "  ";
 pub(super) const ROW: &str = "    ";
 /// A search field's label, gap included; the caret sits past it.
 pub(super) const FIND: &str = "Find  ";
-/// The selection marker: a fish pointing at the row, its head (`>`) on the
+/// The selection marker: a bug pointing at the row, its head (`>`) on the
 /// right like an arrow.
-pub(super) const MARKER: &str = "><>";
-/// Columns a selection marker occupies, selected or not — margin, fish, gap.
+pub(super) const MARKER: &str = "8o<";
+/// Columns a selection marker occupies, selected or not — margin, bug, gap.
 /// Every list's first content column starts here.
 pub(super) const MARKER_W: usize = 6;
 
@@ -60,7 +60,7 @@ pub(super) fn marker(selected: bool) -> Span<'static> {
 }
 
 /// The style a selected row's own text takes: body ink, bold. The brand's
-/// red is for marks only — the fish of [`marker`] — never for words: red
+/// lime is for marks only — the bug of [`marker`] — never for words: red
 /// text is hard to read on a dark background. The mark and the weight carry
 /// the selection on their own, with or without color, so no unselected row
 /// in a list may be bold.
@@ -290,7 +290,7 @@ mod tests {
         assert_eq!(marker(true).style.fg, Some(theme::brand()));
     }
 
-    /// Red is for the mark only: the selected row's words are ink, bold.
+    /// Lime is for the mark only: the selected row's words are ink, bold.
     #[test]
     fn only_the_marker_is_red() {
         let words = selected_style();

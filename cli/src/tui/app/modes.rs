@@ -60,7 +60,7 @@ mod tests {
     use super::super::test_support::*;
     use super::*;
     use crossterm::event::{Event as CtEvent, KeyCode, KeyEvent, KeyModifiers};
-    use sakanacode_core::protocol::EventMsg;
+    use mushicode_core::protocol::EventMsg;
 
     // ── permission-mode cycling ──
 

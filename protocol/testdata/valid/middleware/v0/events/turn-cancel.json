@@ -12,7 +12,7 @@
     "history_message_count": 3,
     "context_tokens": 768
   },
-  "runtime": { "cwd": "/work/sakanacode", "home": "/home/developer", "is_subagent": false },
+  "runtime": { "cwd": "/work/mushicode", "home": "/home/developer", "is_subagent": false },
   "limits": { "timeout_ms": 3000, "max_output_bytes": 65536 },
   "state": null
 }

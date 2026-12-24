@@ -15,7 +15,7 @@ THIRD_PARTY_LICENSES.*
 
 # Rust build artifacts
 target/
-.sakana-plugin-build-*/
+.mushi-plugin-build-*/
 
 # Editor directories and files
 .vscode/*
@@ -29,5 +29,5 @@ target/
 *.sw?
 
 # agent session artifacts
-.sakana/
+.mushi/
 .serena/

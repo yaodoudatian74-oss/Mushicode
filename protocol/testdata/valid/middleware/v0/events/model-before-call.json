@@ -15,7 +15,7 @@
     "tools": [{ "name": "read_file" }]
   },
   "runtime": {
-    "cwd": "/work/sakanacode",
+    "cwd": "/work/mushicode",
     "home": "/home/developer",
     "active_model": "gpt-example",
     "active_model_metadata": {

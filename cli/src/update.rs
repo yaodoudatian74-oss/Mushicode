@@ -4,15 +4,15 @@
 //! disturbs a live session — it applies on restart.
 //!
 //! ```text
-//! $SAKANA_HOME/cli/versions/<version>/sakana
-//! $SAKANA_HOME/cli/current -> versions/<version>
-//! ~/.local/bin/sakana  -> $SAKANA_HOME/cli/current/sakana
+//! $MUSHI_HOME/cli/versions/<version>/mushi
+//! $MUSHI_HOME/cli/current -> versions/<version>
+//! ~/.local/bin/mushi  -> $MUSHI_HOME/cli/current/mushi
 //! ```
 //!
 //! The CLI release publishes, under the bucket's `cli/` root, a `feeds/<channel>`
 //! file (the latest version, as plain text) and
-//! `v1/<platform>/<version>/sakana.tar.gz`, signed with the GUI updater's
-//! key. Source builds never update themselves.
+//! `v1/<platform>/<version>/mushi.tar.gz`, signed with the
+//! key named at build time. Source builds never update themselves.
 
 use std::fs;
 use std::io::{self, Write};
@@ -25,45 +25,42 @@ use base64::Engine;
 use semver::Version;
 use tokio::sync::mpsc;
 
-use sakanacode_core::providers;
+use mushicode_core::providers;
 
 /// The running version: the stamp CI bakes into release builds, else the
 /// crate version.
-pub const VERSION: &str = match option_env!("SAKANA_RELEASE_VERSION") {
+pub const VERSION: &str = match option_env!("MUSHI_RELEASE_VERSION") {
     Some(version) => version,
     None => env!("CARGO_PKG_VERSION"),
 };
 
 /// Only stamped release builds update; a source build never replaces itself.
-const RELEASE: bool = option_env!("SAKANA_RELEASE_VERSION").is_some();
+///
+/// Mushi Code has no release host of its own yet, so a build also needs one
+/// configured (`MUSHI_CODE_BUILD_UPDATER_BASE_URL`) before it can update.
+const RELEASE: bool = option_env!("MUSHI_RELEASE_VERSION").is_some() && !BASE_URL.is_empty();
 
-const BIN: &str = "sakana";
+const BIN: &str = "mushi";
 const CHANNEL: &str = crate::build_constants::UPDATER_CHANNEL;
 const BASE_URL: &str = crate::build_constants::UPDATER_BASE_URL;
-const INSTALL_HINT: &str = "curl -fsSL https://dl.code.sakana.ai/cli/install.sh | sh";
+const INSTALL_HINT: &str =
+    "cargo install --git https://github.com/yaodoudatian74-oss/Mushicode mushicode --locked";
 /// What `install` adds to a shell profile when `~/.local/bin` is not on PATH.
 const PATH_LINE: &str = r#"export PATH="$HOME/.local/bin:$PATH""#;
 const FISH_PATH_LINE: &str = "fish_add_path --global $HOME/.local/bin";
 
-/// The minisign keys a release may be signed with.
+/// The minisign keys a release may be signed with, baked in at build time.
 ///
-/// The first is the GUI updater's (`plugins.updater.pubkey` in
-/// tauri.conf.json): CI signs both surfaces' releases with it. The second is
-/// the standby key, kept apart from the first so releases can move to it if
-/// the first leaks. A build-time override lets a debug build trust a
-/// throwaway key for local testing; it is baked in, never read at runtime,
-/// and ignored by `--release` builds, so a stray variable in CI cannot change
-/// what a published binary trusts.
-const PUBKEYS: &[&str] = match option_env!("SAKANA_UPDATE_PUBKEY") {
-    Some(key) if cfg!(debug_assertions) => &[key],
-    _ => &[GUI_PUBKEY, STANDBY_PUBKEY],
+/// Empty unless the build names one: Mushi Code publishes no signed releases
+/// yet, and must never trust upstream Sakana Code's keys, or an update would
+/// replace `mushi` with a different program.
+const PUBKEYS: &[&str] = match option_env!("MUSHI_UPDATE_PUBKEY") {
+    Some(key) => &[key],
+    None => &[],
 };
-const GUI_PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM0RDhEOTUyMzFDQjhFMUEKUldRYWpzc3hVdG5ZeE4wRXM5TXJiaXZ5dXl2TFJ5akJYM2RacUw3dm5ubFhjaXJPQnhrNXlYaWoK";
-/// Same key as `updater::STANDBY_PUBKEY` in tauri/src-tauri/src/constants.rs.
-const STANDBY_PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY3MzdDOTkxQkNFRDRERDYKUldUV1RlMjhrY2szOS9ncTNiSjkrT2EyVnNCOU9kczluVktBVmNqN3B5OXZreG5NM1Y4eHlob1MK";
 const _: () = assert!(
-    !RELEASE || !STANDBY_PUBKEY.is_empty(),
-    "a release must trust the standby key: set STANDBY_PUBKEY"
+    !RELEASE || !PUBKEYS.is_empty(),
+    "a release must trust a signing key: set MUSHI_UPDATE_PUBKEY"
 );
 
 /// Versions kept on disk: the current one plus one to roll back to.
@@ -88,7 +85,7 @@ pub enum Status {
     Failed,
 }
 
-/// `sakana update`: install the channel's latest release now.
+/// `mushi update`: install the channel's latest release now.
 pub async fn update() -> Result<()> {
     let root = managed_root()?;
     let client = http()?;
@@ -96,27 +93,27 @@ pub async fn update() -> Result<()> {
         .await
         .context("could not check for updates")?;
     if current_version(&root).is_some_and(|current| current >= latest) {
-        println!("Sakana Code {latest} is up to date");
+        println!("Mushi Code {latest} is up to date");
         return Ok(());
     }
-    eprintln!("Downloading Sakana Code {latest}…");
+    eprintln!("Downloading Mushi Code {latest}…");
     match install_release(&client, &root, &latest, true).await? {
         Outcome::Installed => println!(
-            "Updated Sakana Code to {latest} — sessions already open keep {VERSION} until they restart"
+            "Updated Mushi Code to {latest} — sessions already open keep {VERSION} until they restart"
         ),
         // A sibling process installed it while this one waited for the lock.
-        Outcome::UpToDate | Outcome::Busy => println!("Sakana Code {latest} is up to date"),
+        Outcome::UpToDate | Outcome::Busy => println!("Mushi Code {latest} is up to date"),
     }
     Ok(())
 }
 
-/// `sakana install`: adopt this binary as the managed install, link it
+/// `mushi install`: adopt this binary as the managed install, link it
 /// onto the PATH, and make sure new shells find it — the step install.sh ends
 /// with, and the repair for a broken layout.
 pub fn install() -> Result<()> {
     ensure!(
         RELEASE,
-        "sakana {VERSION} is a source build; only release builds install. Get one with:\n  {INSTALL_HINT}"
+        "mushi {VERSION} is a source build; only release builds install. Put it on PATH with:\n  {INSTALL_HINT}"
     );
     let home = std::env::home_dir().context("no home directory")?;
     let bin_dir = home.join(".local").join("bin");
@@ -126,7 +123,7 @@ pub fn install() -> Result<()> {
         &root()?,
         &bin_dir,
     )?;
-    println!("installed sakana {VERSION} at {}", link.display());
+    println!("installed mushi {VERSION} at {}", link.display());
     let on_path = std::env::var_os("PATH")
         .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir == bin_dir));
     if !on_path {
@@ -138,7 +135,7 @@ pub fn install() -> Result<()> {
                 .map(PathBuf::from)
                 .filter(|dir| dir.is_absolute())
         };
-        let profile = match std::env::var_os("SAKANA_NO_MODIFY_PATH") {
+        let profile = match std::env::var_os("MUSHI_NO_MODIFY_PATH") {
             Some(_) => None,
             None => shell_profile(
                 &std::env::var("SHELL").unwrap_or_default(),
@@ -165,9 +162,9 @@ pub fn install() -> Result<()> {
         println!("  {PATH_LINE}");
     }
     if providers::active().api_key_from_env().is_none()
-        && sakanacode_core::credentials::load_api_key().is_none()
+        && mushicode_core::credentials::load_api_key().is_none()
     {
-        println!("next: sakana login");
+        println!("next: mushi login");
     }
     Ok(())
 }
@@ -196,7 +193,7 @@ fn shell_profile(
         "bash" => (home.join(".bashrc"), PATH_LINE),
         "fish" => {
             let config = config_home.map_or_else(|| home.join(".config"), Path::to_path_buf);
-            (config.join("fish/conf.d/sakana.fish"), FISH_PATH_LINE)
+            (config.join("fish/conf.d/mushi.fish"), FISH_PATH_LINE)
         }
         _ => return None,
     })
@@ -226,7 +223,7 @@ fn append_once(file: &Path, line: &str) -> Result<()> {
         .create(true)
         .append(true)
         .open(file)?;
-    write!(out, "{lead}# Added by sakana install\n{line}\n")?;
+    write!(out, "{lead}# Added by mushi install\n{line}\n")?;
     Ok(())
 }
 
@@ -263,13 +260,13 @@ pub fn describe() -> String {
                 _ => format!("managed · {auto}"),
             }
         }
-        _ => format!("unmanaged ({}) — `sakana install` adopts it", exe.display()),
+        _ => format!("unmanaged ({}) — `mushi install` adopts it", exe.display()),
     }
 }
 
 /// Keep a release build current while the TUI runs: check shortly after
 /// launch, then every few hours, and report each change. The channel closes
-/// at once for source builds and under `SAKANA_DISABLE_AUTOUPDATE`.
+/// at once for source builds and under `MUSHI_DISABLE_AUTOUPDATE`.
 pub fn spawn_background() -> mpsc::Receiver<Status> {
     let (tx, rx) = mpsc::channel(1);
     let (true, Ok(running), Ok(root), Ok(exe)) = (
@@ -315,7 +312,7 @@ async fn check(root: &Path, managed: bool, running: &Version) -> Option<Status> 
         // The TUI sends stderr to its log file, so the reason lands there.
         Some(latest) => install_release(&client, root, latest, false)
             .await
-            .inspect_err(|e| eprintln!("sakana: auto-update to {latest} failed: {e:#}"))
+            .inspect_err(|e| eprintln!("mushi: auto-update to {latest} failed: {e:#}"))
             .is_err(),
         None => false,
     };
@@ -328,12 +325,12 @@ async fn check(root: &Path, managed: bool, running: &Version) -> Option<Status> 
 }
 
 fn auto_update_disabled() -> bool {
-    std::env::var_os("SAKANA_DISABLE_AUTOUPDATE").is_some_and(|v| !v.is_empty() && v != "0")
+    std::env::var_os("MUSHI_DISABLE_AUTOUPDATE").is_some_and(|v| !v.is_empty() && v != "0")
 }
 
-/// `$SAKANA_HOME/cli`: the installed versions and the `current` link.
+/// `$MUSHI_HOME/cli`: the installed versions and the `current` link.
 fn root() -> Result<PathBuf> {
-    Ok(sakanacode_core::project_config::global_config_dir()
+    Ok(mushicode_core::project_config::global_config_dir()
         .context("no home directory")?
         .join("cli"))
 }
@@ -342,8 +339,8 @@ fn root() -> Result<PathBuf> {
 fn managed_root() -> Result<PathBuf> {
     ensure!(
         RELEASE,
-        "sakana {VERSION} is a source build and does not update itself; \
-         rebuild the checkout, or install a release:\n  {INSTALL_HINT}"
+        "mushi {VERSION} is a source build and does not update itself; \
+         rebuild the checkout, or reinstall the latest source:\n  {INSTALL_HINT} --force"
     );
     let root = root()?;
     let exe = std::env::current_exe()?;
@@ -377,7 +374,7 @@ fn platform() -> Result<String> {
     let os = match std::env::consts::OS {
         "macos" => "darwin",
         "linux" => "linux",
-        other => bail!("no sakana releases for {other}"),
+        other => bail!("no mushi releases for {other}"),
     };
     Ok(format!("{os}-{}", std::env::consts::ARCH))
 }
@@ -385,7 +382,7 @@ fn platform() -> Result<String> {
 /// The release host. Overridable for testing against a local feed; the
 /// signature check still pins releases to the embedded key.
 fn base_url() -> String {
-    base_url_or_default(std::env::var("SAKANA_UPDATE_BASE_URL").ok())
+    base_url_or_default(std::env::var("MUSHI_UPDATE_BASE_URL").ok())
 }
 
 fn base_url_or_default(runtime_override: Option<String>) -> String {
@@ -429,7 +426,7 @@ enum Outcome {
     Installed,
     /// `current` already runs this version or a newer one.
     UpToDate,
-    /// Another sakana holds the update lock (only when not waiting).
+    /// Another mushi holds the update lock (only when not waiting).
     Busy,
 }
 
@@ -542,7 +539,7 @@ async fn smoke_test(bin: &Path, version: &Version) -> Result<()> {
     Ok(())
 }
 
-/// The update lock, so concurrent sakanas never install at once. `None`
+/// The update lock, so concurrent mushi processes never install at once. `None`
 /// when another process holds it and `wait` is false.
 fn lock(root: &Path, wait: bool) -> Result<Option<fs::File>> {
     fs::create_dir_all(root)?;
@@ -566,7 +563,7 @@ fn lock(root: &Path, wait: bool) -> Result<Option<fs::File>> {
 /// returns the link.
 fn adopt(exe: &Path, version: &Version, root: &Path, bin_dir: &Path) -> Result<PathBuf> {
     // The launcher's target resolves from `bin_dir`, so a relative
-    // `$SAKANA_HOME` must not reach it.
+    // `$MUSHI_HOME` must not reach it.
     let root = &std::path::absolute(root)?;
     let link = bin_dir.join(BIN);
     // Replace only a link: a real file there is an install this tool does not own.
@@ -680,14 +677,14 @@ mod tests {
             None,
             sk,
             data,
-            Some("timestamp:0\tfile:sakana.tar.gz"),
+            Some("timestamp:0\tfile:mushi.tar.gz"),
             Some("signature from tauri secret key"),
         )
         .unwrap();
         BASE64.encode(signature.to_string())
     }
 
-    /// A release tarball whose `sakana` answers `--version` with `printed`.
+    /// A release tarball whose `mushi` answers `--version` with `printed`.
     fn release(printed: &str) -> Vec<u8> {
         let script = format!("#!/bin/sh\necho '{BIN} {printed}'\n");
         let mut header = tar::Header::new_gnu();
@@ -704,9 +701,9 @@ mod tests {
 
     #[test]
     fn the_runtime_override_wins_over_the_built_in_release_host() {
-        let built_in = option_env!("SAKANA_CODE_BUILD_UPDATER_BASE_URL")
+        let built_in = option_env!("MUSHI_CODE_BUILD_UPDATER_BASE_URL")
             .filter(|url| !url.is_empty())
-            .unwrap_or("https://dl.code.sakana.ai/cli");
+            .unwrap_or("");
         assert_eq!(base_url_or_default(None), built_in.trim_end_matches('/'));
         assert_eq!(
             base_url_or_default(Some("http://127.0.0.1:8000/cli/".to_string())),
@@ -778,7 +775,7 @@ mod tests {
         .await
         .unwrap_err();
         assert!(
-            format!("{err:#}").contains("expected \"sakana 1.2.0\""),
+            format!("{err:#}").contains("expected \"mushi 1.2.0\""),
             "{err:#}"
         );
         assert_eq!(current_version(root.path()), None);
@@ -855,11 +852,11 @@ mod tests {
         assert_eq!(fs::read_to_string(&link).unwrap(), "someone else's");
     }
 
-    /// A relative `$SAKANA_HOME` still yields a launcher that runs: the link
+    /// A relative `$MUSHI_HOME` still yields a launcher that runs: the link
     /// target must not resolve against `bin_dir`.
     #[test]
     fn a_relative_home_still_links_a_working_launcher() {
-        // `SAKANA_HOME=.sakana`: a home under the cwd, spelled relative to it.
+        // `MUSHI_HOME=.mushi`: a home under the cwd, spelled relative to it.
         let cwd_home = tempfile::tempdir_in(".").unwrap();
         let root = Path::new(".")
             .join(cwd_home.path().file_name().unwrap())
@@ -891,13 +888,13 @@ mod tests {
         assert_eq!(profile("/usr/local/bin/bash"), Some(home.join(bash)));
         assert_eq!(
             shell_profile("/opt/homebrew/bin/fish", home, None, None),
-            Some((home.join(".config/fish/conf.d/sakana.fish"), FISH_PATH_LINE))
+            Some((home.join(".config/fish/conf.d/mushi.fish"), FISH_PATH_LINE))
         );
         assert_eq!(
             shell_profile("fish", home, None, Some(Path::new("/cfg")))
                 .unwrap()
                 .0,
-            Path::new("/cfg/fish/conf.d/sakana.fish")
+            Path::new("/cfg/fish/conf.d/mushi.fish")
         );
         assert_eq!(profile("/bin/tcsh"), None);
         assert_eq!(profile(""), None);
@@ -928,15 +925,15 @@ mod tests {
         append_once(&rc, PATH_LINE).unwrap();
         assert_eq!(
             fs::read_to_string(&rc).unwrap(),
-            format!("alias ll='ls -l'\n\n# Added by sakana install\n{PATH_LINE}\n")
+            format!("alias ll='ls -l'\n\n# Added by mushi install\n{PATH_LINE}\n")
         );
 
         // A new file gets no leading blank line; fish's conf.d may not exist yet.
-        let fish = home.path().join(".config/fish/conf.d/sakana.fish");
+        let fish = home.path().join(".config/fish/conf.d/mushi.fish");
         append_once(&fish, FISH_PATH_LINE).unwrap();
         assert_eq!(
             fs::read_to_string(&fish).unwrap(),
-            format!("# Added by sakana install\n{FISH_PATH_LINE}\n")
+            format!("# Added by mushi install\n{FISH_PATH_LINE}\n")
         );
     }
 

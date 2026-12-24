@@ -1,9 +1,9 @@
 //! Skills loader middleware.
 //!
-//! A Sakana Code WASM middleware component (`sakanacode:middleware` world) that runs at
+//! A Mushi Code WASM middleware component (`sakanacode:middleware` world) that runs at
 //! `model.before_call` and `tool.before_execute`.
 //!
-//! 1. `model.before_call` scans the project's and user's `.sakana/skills` and
+//! 1. `model.before_call` scans the project's and user's `.mushi/skills` and
 //!    `.agents/skills` directories for `skill_id/SKILL.md` entries, appends a compact
 //!    *index* to the base system prompt via `model.system.replace`, and injects
 //!    the `read_skill` tool declaration via `model.tool.inject`. Progressive
@@ -47,7 +47,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 /// Skill directories within each home or project root, from lower to higher precedence.
-const SKILLS_DIRS: [&str; 2] = [".sakana/skills", ".agents/skills"];
+const SKILLS_DIRS: [&str; 2] = [".mushi/skills", ".agents/skills"];
 
 /// The file we read inside each skill directory.
 const SKILL_FILE: &str = "SKILL.md";
@@ -64,14 +64,7 @@ The following skills are available. To use a skill, read its full instructions w
 const PREFIX_FOR_EMBEDDED: &str = "builtin:";
 
 const EMBEDDED_SKILLS: &[(&str, &str)] = &[
-    (
-        "sakanacode",
-        include_str!("../embedded-skills/sakanacode.md"),
-    ),
-    (
-        "sakanacode_gui",
-        include_str!("../embedded-skills/sakanacode_gui.md"),
-    ),
+    ("mushicode", include_str!("../embedded-skills/mushicode.md")),
     (
         "middleware_development",
         include_str!("../embedded-skills/middleware_development.md"),
@@ -536,7 +529,7 @@ impl SkillMeta {
 /// Discover skills from both supported directories in the home and project.
 ///
 /// Project skills override user skills; within each scope, `.agents` overrides
-/// `.sakana`. The index is sorted by id for stability.
+/// `.mushi`. The index is sorted by id for stability.
 fn discover_skills(cwd: &str, home: &str, runtime: &MiddlewareContext) -> Vec<SkillMeta> {
     let mut by_id: BTreeMap<String, SkillMeta> = BTreeMap::new();
 
@@ -722,14 +715,14 @@ mod tests {
             SkillMeta {
                 id: "alpha".to_owned(),
                 description: "does alpha".to_owned(),
-                path: Some(".sakana/skills/alpha/SKILL.md".to_owned()),
+                path: Some(".mushi/skills/alpha/SKILL.md".to_owned()),
                 description_localized: BTreeMap::new(),
                 user_invocable: true,
             },
             SkillMeta {
                 id: "beta".to_owned(),
                 description: "does beta".to_owned(),
-                path: Some("/home/u/.sakana/skills/beta/SKILL.md".to_owned()),
+                path: Some("/home/u/.mushi/skills/beta/SKILL.md".to_owned()),
                 description_localized: BTreeMap::new(),
                 user_invocable: true,
             },
@@ -755,11 +748,9 @@ mod tests {
                 .collect::<Vec<_>>()
         };
 
-        assert_eq!(
-            ids("gui"),
-            vec!["builtin:sakanacode", "builtin:sakanacode_gui"]
-        );
-        assert_eq!(ids("cli"), vec!["builtin:sakanacode"]);
+        let everywhere = ["builtin:middleware_development", "builtin:mushicode"];
+        assert_eq!(ids("gui"), everywhere);
+        assert_eq!(ids("cli"), everywhere);
 
         let _ = std::fs::remove_dir_all(cwd.parent().unwrap());
     }
@@ -778,7 +769,7 @@ mod tests {
                 capabilities: Vec::new(),
                 point: protocol::ToolBeforeExecutePayloadPoint::ToolBeforeExecute,
                 // Padded, to pin the trimming shared with file-backed skills.
-                tool_input: r#"{"id":" builtin:sakanacode "}"#.to_owned(),
+                tool_input: r#"{"id":" builtin:mushicode "}"#.to_owned(),
                 tool_name: "read_skill".to_owned(),
             })
             .unwrap(),
@@ -787,7 +778,7 @@ mod tests {
 
         assert_eq!(action["exit_code"], 0);
         assert!(
-            action["result"].as_str().unwrap().contains("# Sakana Code"),
+            action["result"].as_str().unwrap().contains("# Mushi Code"),
             "the embedded body is returned: {action}"
         );
 
@@ -949,7 +940,7 @@ mod tests {
             json!([{ "role": "user", "content": "/background", "is_cmd": true }])
         ));
         assert!(!expanded(
-            json!([{ "role": "user", "content": "/sakanacode", "is_cmd": true }])
+            json!([{ "role": "user", "content": "/mushicode", "is_cmd": true }])
         ));
         // Already read: the call after the tool result must not expand it again.
         assert!(!expanded(json!([
@@ -1146,7 +1137,7 @@ mod tests {
         // Project skill uses a relative path; user skill an absolute one.
         assert_eq!(
             shared.path.as_deref(),
-            Some(".sakana/skills/shared/SKILL.md")
+            Some(".mushi/skills/shared/SKILL.md")
         );
         let useronly = skills.iter().find(|s| s.id == "useronly").unwrap();
         assert_eq!(
@@ -1187,9 +1178,9 @@ mod tests {
         );
         write_skill_in(
             &home,
-            ".sakana/skills",
+            ".mushi/skills",
             "shared",
-            "---\nname: shared\ndescription: home sakana\n---\nhome sakana body",
+            "---\nname: shared\ndescription: home mushi\n---\nhome mushi body",
         );
         write_skill_in(
             &home,
@@ -1199,15 +1190,15 @@ mod tests {
         );
         write_skill_in(
             &home,
-            ".sakana/skills",
+            ".mushi/skills",
             "home_shared",
-            "---\nname: home_shared\ndescription: home sakana\n---\nhome sakana body",
+            "---\nname: home_shared\ndescription: home mushi\n---\nhome mushi body",
         );
         write_skill_in(
             &cwd,
-            ".sakana/skills",
+            ".mushi/skills",
             "shared",
-            "---\nname: shared\ndescription: project sakana\n---\nproject sakana body",
+            "---\nname: shared\ndescription: project mushi\n---\nproject mushi body",
         );
         write_skill_in(
             &cwd,
@@ -1223,9 +1214,9 @@ mod tests {
         );
         write_skill_in(
             &cwd,
-            ".sakana/skills",
+            ".mushi/skills",
             "cross_scope",
-            "---\nname: cross_scope\ndescription: project sakana\n---\nproject body",
+            "---\nname: cross_scope\ndescription: project mushi\n---\nproject body",
         );
 
         let cwd_str = cwd.to_str().unwrap();
@@ -1258,8 +1249,8 @@ mod tests {
             ),
             (
                 "cross_scope",
-                "project sakana",
-                ".sakana/skills/cross_scope/SKILL.md".to_owned(),
+                "project mushi",
+                ".mushi/skills/cross_scope/SKILL.md".to_owned(),
                 "project body",
             ),
         ] {

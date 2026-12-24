@@ -463,8 +463,7 @@ mod tests {
     /// because line boundaries never split a character.
     #[tokio::test]
     async fn read_file_pages_with_offset_and_limit() {
-        let path =
-            std::env::temp_dir().join(format!("sakanacode_read_page_{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("mushicode_read_page_{}", std::process::id()));
         std::fs::write(&path, "l1\nああ\nl3\nl4\nl5\n").unwrap();
 
         let mid = read_page(&path, r#","offset":2,"limit":2"#).await.unwrap();
@@ -489,8 +488,7 @@ mod tests {
     /// page still advances to the following lines.
     #[tokio::test]
     async fn read_file_cuts_long_lines_in_place() {
-        let path =
-            std::env::temp_dir().join(format!("sakanacode_read_long_{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("mushicode_read_long_{}", std::process::id()));
         std::fs::write(&path, format!("short\n{}\nafter", "x".repeat(5000))).unwrap();
 
         let out = read_page(&path, "").await.unwrap();
@@ -511,7 +509,7 @@ mod tests {
     /// whole file.
     #[tokio::test]
     async fn read_file_newline_flood_respects_capture_budget() {
-        let path = std::env::temp_dir().join(format!("sakanacode_read_nl_{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("mushicode_read_nl_{}", std::process::id()));
         std::fs::write(&path, "\n".repeat(2 * CAPTURE_MAX_BYTES)).unwrap();
 
         let out = read_page(&path, r#","limit":10000000"#).await.unwrap();
@@ -526,7 +524,7 @@ mod tests {
     #[tokio::test]
     async fn read_file_window_closes_at_capture_budget() {
         let path =
-            std::env::temp_dir().join(format!("sakanacode_read_budget_{}", std::process::id()));
+            std::env::temp_dir().join(format!("mushicode_read_budget_{}", std::process::id()));
         // 2000 lines x 1000 bytes = ~2MB, twice the retention budget.
         let line = format!("{}\n", "y".repeat(999));
         std::fs::write(&path, line.repeat(2000)).unwrap();
@@ -543,7 +541,7 @@ mod tests {
     /// never silently skips or patches around corrupt bytes.
     #[tokio::test]
     async fn read_file_rejects_non_utf8_content() {
-        let path = std::env::temp_dir().join(format!("sakanacode_read_bin_{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("mushicode_read_bin_{}", std::process::id()));
         std::fs::write(&path, [b'a', b'\n', 0xff, b'\n', b'b']).unwrap();
 
         let err = read_page(&path, "").await.expect_err("must reject");
@@ -574,7 +572,7 @@ mod tests {
     /// A write reports the byte count it sent and lands the bytes on disk.
     #[tokio::test]
     async fn write_file_reports_its_byte_count() {
-        let dir = std::env::temp_dir().join(format!("sakanacode_write_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mushicode_write_{}", std::process::id()));
         drop(std::fs::remove_dir_all(&dir));
         std::fs::create_dir_all(&dir).unwrap();
         let out = write_file(tool_args(
@@ -656,7 +654,7 @@ mod tests {
     #[tokio::test]
     async fn read_and_write_file_round_trip() {
         let dir = std::env::temp_dir();
-        let path = dir.join(format!("sakanacode_test_{}.txt", std::process::id()));
+        let path = dir.join(format!("mushicode_test_{}.txt", std::process::id()));
         let path = path.to_str().unwrap();
 
         let r = write_then_read(&cwd(), path, "hi there").await;
@@ -667,7 +665,7 @@ mod tests {
 
     #[tokio::test]
     async fn relative_paths_resolve_against_cwd() {
-        let dir = std::env::temp_dir().join(format!("sakanacode_cwd_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mushicode_cwd_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let name = "note.txt";
 
@@ -697,7 +695,7 @@ mod tests {
         assert!(err.to_string().contains("denied"), "got: {err}");
 
         // Writing inside the workspace still works.
-        let name = format!("sakanacode_policy_{}.txt", std::process::id());
+        let name = format!("mushicode_policy_{}.txt", std::process::id());
         let ok = write_file(tool_args(
             &format!(r#"{{"path":{name:?},"content":"hi"}}"#),
             &workspace,

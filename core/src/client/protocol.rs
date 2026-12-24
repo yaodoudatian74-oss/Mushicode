@@ -1,6 +1,6 @@
 //! Type definitions for LLM server communication protocol.
 //!
-//! This module is for DTOs for communication between the sakanacode client and
+//! This module is for DTOs for communication between the mushicode client and
 //! an LLM server (typically Fugu). All data types defined in this module is
 //! expected to be serializable to JSON.
 

@@ -1,98 +1,91 @@
-# Sakana Code
-
-<a href="https://sakana.ai/"><img src="https://img.shields.io/badge/by%20sakana.ai-E10600" alt="by sakana.ai" /></a>
-<a href="https://crates.io/crates/sakanacode"><img src="https://img.shields.io/crates/v/sakanacode?label=crates.io%20(cli)" alt="sakanacode on crates.io" /></a>
-<a href="https://crates.io/crates/sakanacode-core"><img src="https://img.shields.io/crates/v/sakanacode-core?label=crates.io%20(core)" alt="sakanacode-core on crates.io" /></a>
-<a href="https://crates.io/crates/sakanacode-sdk"><img src="https://img.shields.io/crates/v/sakanacode-sdk?label=crates.io%20(sdk)" alt="sakanacode-sdk on crates.io" /></a>
-<a href="https://github.com/SakanaAI/SakanaCode/blob/main/LICENSE"><img src="https://img.shields.io/github/license/SakanaAI/SakanaCode" alt="license file" /></a>
+# Mushi Code 🐛
 
 <p align="center">
-  <img src="assets/logo.png" alt="Sakana Code" width="128" />
+  <img src="assets/logo.png" alt="Mushi Code" width="128" />
 </p>
 
 <p align="center">
-  <a href="#install">install</a> · <a href="#documentation">docs</a> · <a href="core/README.md">core/</a> · <a href="cli/README.md">cli/</a> 
+  <b>群れの知能を、ターミナルに。</b><br>
+  The intelligence of a swarm, in your terminal.
 </p>
-
-An open-source coding agent built for extensibility. This repository contains 
-the `sakana` CLI and the `sakanacode-core` Rust library.
 
 <p align="center">
-  <img src="assets/cli.png" alt="Sakana Code terminal with the prompt: Create a realistic, interactive 3D school of fish in Three.js." width="640" />
+  <img src="assets/cli.png" alt="Mushi Code のターミナル画面。虫の群れの中に1匹だけ黄緑の虫がいる" width="640" />
 </p>
 
-## Install
+**Mushi Code（ムシコード）** は、Sakana AI のオープンソース AI コーディングツール
+[Sakana Code](https://github.com/SakanaAI/SakanaCode) 0.2.1 を、まるごと虫版に改造した
+**非公式**のツールです。機能は元のまま、魚を虫に置き換えています。
+Sakana AI が作成・公認・サポートしているものではありません。
 
-### CLI from official releases (macOS, Linux)
+| | 魚（Sakana Code） | 虫（Mushi Code） |
+| --- | --- | --- |
+| コマンド | `sakana` | `mushi` |
+| マーク | `><>` | `8o<`（おなか・頭・触角） |
+| 作業中 | 魚が泳ぐ | 虫が歩く |
+| 色 | 赤 | ホタルの黄緑 |
+| 会話の圧縮中 | 水の青 | 繭（まゆ）の紫 |
+| 設定の保存先 | `~/.sakana` | `~/.mushi` |
 
-```sh
-curl -fsSL https://dl.code.sakana.ai/cli/install.sh | sh
-```
+設定の保存先が別なので、両方を同時に入れても混ざりません。
 
-(This installer requires `curl`, `tar`, `gzip`, `mktemp` and `sha256sum` (or 
-`shasum`) to be installed.)
+## 使い方
 
-Then sign in and start a session:
-
-```sh
-sakana login
-sakana
-```
-
-On a headless or SSH host, `sakana login --manual` accepts a pasted API key;
-setting `SAKANA_API_KEY` skips the login step entirely.
-
-The installer places `sakana` in `~/.local/bin` and adds that directory to
-your shell's PATH. The installed CLI keeps itself up to date; see
-[Updates](cli/README.md#updates). `sakana doctor` reports whether this machine
-can enforce the sandbox (on Linux, Landlock on kernel 6.2+; bubblewrap is used
-for extra protection when available).
-
-### CLI from crates.io
+macOS または Linux と、最新版の [Rust](https://rustup.rs) が必要です（Rust 1.100 で確認。
+古い場合は `rustup update` で更新してください）。
 
 ```sh
-cargo install sakanacode
+cargo install --git https://github.com/yaodoudatian74-oss/Mushicode mushicode --locked
+mushi login     # サインイン
+mushi           # 起動
 ```
 
-### Build CLI from source
+AI の頭脳には Sakana AI の API（Fugu モデル）を使います。Sakana AI のアカウントが必要で、
+利用料は Sakana AI の料金に従います。API キーがある場合は、環境変数 `SAKANA_API_KEY` に
+入れればサインインを省けます。
 
-See [cli/README.md](cli/README.md).
+### 別の AI サービスで動かす（実験的）
 
-### Desktop app from official releases (macOS)
+`~/.mushi/providers.json` を作ると、OpenAI 互換の Responses API を持つ別のサービスにつなげます。
+Groq での例です（バグ修正からテスト実行までの一連の動作を確認済み）。
 
-For official desktop app builds based on this core, see <https://sakana.ai/code>.
+```json
+{"providers": [{
+  "id": "groq", "display_name": "groq",
+  "base_url": "https://api.groq.com/openai/v1",
+  "reasoning_efforts": ["low", "medium", "high"],
+  "env_keys": {"api_key": "GROQ_API_KEY"}
+}]}
+```
 
-## Documentation
+```sh
+export GROQ_API_KEY=あなたのキー
+mushi --model openai/gpt-oss-120b --no-web-search
+```
 
-- **[User Guide (English)](docs/USER_GUIDE.md#2-interactive-cli-sakana-tui) / [ユーザーガイド (日本語)](docs/USER_GUIDE_JA.md#2-対話型-clisakana-tui):** Setup, interactive CLI, headless scripting, permissions, and configuration.
-- **[CLI Reference](cli/README.md):** Commands, slash commands, keybindings, and headless flags.
-- **[Core library](core/README.md):** Rust API, build and test instructions, and TypeScript bindings.
+Groq の無料枠は 1 分あたりの量が少ないため、途中で待ち時間が入ります（自動で再開します）。
 
-## Support & contributing
+詳しくは [ユーザーガイド（日本語）](docs/USER_GUIDE_JA.md) /
+[User Guide (English)](docs/USER_GUIDE.md) をご覧ください。
 
-- **[Support](SUPPORT.md):** Usage questions, bug reports, and where to get help.
-- **Contributing Guide:** [English](CONTRIBUTING.md) | [日本語](CONTRIBUTING_JA.md)
+## 元の Sakana Code との違い
 
-## Product status
+- **自動更新はしません。** 元の更新サーバーにつなぐと `mushi` が `sakana` に
+  置き換わるため、切り離しました。更新は上の `cargo install` に `--force` を付けて実行します。
+- **プラグインはそのまま使えます。** Sakana Code 用プラグインとの互換を保つため、
+  規格の名前（`sakanacode.tool.v0` など）は変えていません。
+- **デスクトップアプリはありません。** 元のアプリはソースが公開されていないためです。
 
-The Sakana Code core library and CLI are experimental software
-from Sakana AI K.K. Features may change, and we do not guarantee support
-response times or a fixed release schedule.
+## 開発
 
-Sakana CodeのコアライブラリおよびCLIは、Sakana AI株式会社による実験的なソフトウェア（Experimental Software）です。機能は予告なく変更される場合があり、サポートの応答時間や一定のリリーススケジュールを保証するものではありません。
+```sh
+cargo test --manifest-path core/Cargo.toml
+cargo test --manifest-path cli/Cargo.toml
+```
 
-## Legal & Policies
+構成と決まりごとは [AGENTS.md](AGENTS.md)、CLI の一覧は [cli/README.md](cli/README.md) にあります。
 
-- **Privacy Policy:** [English](PRIVACY_POLICY.md) | [日本語](PRIVACY_POLICY_JA.md)
-- **Security Policy:** [English](SECURITY.md) | [日本語](SECURITY_JA.md)
+## ライセンス
 
-## License
-
-Copyright 2026 Sakana AI K.K. First-party code in this repository is licensed
-under the [Apache License, Version 2.0](LICENSE). Third-party code and assets
-keep their own licenses.
-
-The copied Wasmtime WIT files retain their
-[upstream license](core/third_party/wasmtime-wasi-http-46.0.1_wit/LICENSE).
-With our official binary build, running `sakana show-third-party-licenses`
-displays the license terms of all dependent software packages.
+[Apache License 2.0](LICENSE)。元のソースの著作権は Sakana AI K.K. にあります。
+変更の内容は [NOTICE](NOTICE) に記載しています。

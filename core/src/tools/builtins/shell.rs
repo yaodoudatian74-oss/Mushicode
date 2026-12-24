@@ -132,7 +132,7 @@ async fn sandboxed_bash(policy: &Policy, workdir: &Path, command: &str) -> anyho
     //       macOS app. We need a proper mechanism for passing runtime information
     //       so we can remove this hack.
     let is_tauri = std::env::var_os("__CFBundleIdentifier").as_deref()
-        == Some(std::ffi::OsStr::new("ai.sakana.sakanacode"));
+        == Some(std::ffi::OsStr::new("mushicode"));
     if is_tauri {
         if let Some(env) = shell_env::get().await {
             env.apply(&mut cmd);
@@ -258,7 +258,7 @@ mod tests {
     #[tokio::test]
     async fn bash_workdir_overrides_session_cwd() {
         let session = std::env::current_dir().unwrap();
-        let sub = std::env::temp_dir().join(format!("sakanacode_wd_{}", std::process::id()));
+        let sub = std::env::temp_dir().join(format!("mushicode_wd_{}", std::process::id()));
         std::fs::create_dir_all(&sub).unwrap();
         // workdir is absolute here; relative would resolve against `session`.
         let args = format!(

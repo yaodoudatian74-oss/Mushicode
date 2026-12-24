@@ -131,7 +131,7 @@ mod tests {
     #[test]
     fn malformed_activation_config_is_an_error_not_a_silent_default() {
         let dir =
-            std::env::temp_dir().join(format!("sakanacode_tool_activation_{}", std::process::id()));
+            std::env::temp_dir().join(format!("mushicode_tool_activation_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("config.toml");
         std::fs::write(&path, "[runtime.tool_activation.modules]\n\"@std/fs\" = \n").unwrap();

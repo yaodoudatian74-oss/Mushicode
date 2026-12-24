@@ -23,7 +23,7 @@ use tokio::sync::OnceCell;
 use crate::sliceutils::between_subslice;
 
 /// Brackets the `env -0` dump; a profile may print its own output too.
-const MARK: &str = "__SAKANACODE_SHELL_ENV__";
+const MARK: &str = "__MUSHICODE_SHELL_ENV__";
 
 /// A profile that never returns must not hang the first tool call.
 const CAPTURE_TIMEOUT: Duration = Duration::from_secs(5);

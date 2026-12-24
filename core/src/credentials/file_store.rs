@@ -1,4 +1,4 @@
-//! `~/.sakana/credentials.json`, owner-only (0600) and on the sandbox
+//! `~/.mushi/credentials.json`, owner-only (0600) and on the sandbox
 //! secret floor ([`crate::policy`]'s `SECRET_SUBPATHS`).
 //!
 //! A single JSON map of qualified name -> blob, replaced atomically on
@@ -84,12 +84,12 @@ mod tests {
     use std::sync::atomic::{AtomicU64, Ordering};
 
     /// A unique per-test vault path under the OS temp dir (no env mutation —
-    /// other tests read `SAKANA_HOME`-derived paths concurrently).
+    /// other tests read `MUSHI_HOME`-derived paths concurrently).
     fn temp_vault() -> PathBuf {
         static N: AtomicU64 = AtomicU64::new(0);
         let n = N.fetch_add(1, Ordering::Relaxed);
         std::env::temp_dir()
-            .join(format!("sakanacode-vault-test-{}-{n}", std::process::id()))
+            .join(format!("mushicode-vault-test-{}-{n}", std::process::id()))
             .join("credentials.json")
     }
 

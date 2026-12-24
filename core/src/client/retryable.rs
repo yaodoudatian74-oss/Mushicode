@@ -15,7 +15,7 @@ use super::{LlmClient, LlmStreamHandler, LlmStreamOutput};
 use crate::constants::llm_api::{DEFAULT_MAX_RETRIES, MAX_RETRY_BACKOFF};
 use crate::retry::{run_with_retry, Schedule, StdSchedule};
 
-/// The standard retry schedule for Sakana Code.
+/// The standard retry schedule for Mushi Code.
 fn retry_schedule(max_retries: usize) -> StdSchedule {
     // Claude Code's schedule: 10 retries from a 500 ms base, doubling to a
     // 32 s cap, each delay stretched by up to 25% jitter (~2m40s–3m20s of
@@ -35,9 +35,9 @@ pub fn fast_retry_schedule(max_retries: usize) -> StdSchedule {
         .with_max_attempts(max_retries)
 }
 
-/// The default policy with `SAKANA_MAX_RETRIES` honored when set.
+/// The default policy with `MUSHI_MAX_RETRIES` honored when set.
 fn from_env() -> StdSchedule {
-    let max_retries = std::env::var("SAKANA_MAX_RETRIES")
+    let max_retries = std::env::var("MUSHI_MAX_RETRIES")
         .ok()
         .and_then(|value| value.parse::<usize>().ok())
         .unwrap_or(DEFAULT_MAX_RETRIES);

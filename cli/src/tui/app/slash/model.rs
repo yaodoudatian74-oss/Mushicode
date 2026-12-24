@@ -1,6 +1,6 @@
 //! `/model` and `/effort` — pick the session's model and reasoning effort.
 
-use sakanacode_core::model_catalog;
+use mushicode_core::model_catalog;
 
 use super::super::modal::{Modal, Panel};
 use super::super::picker::{self, ModelPicker};

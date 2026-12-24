@@ -35,7 +35,7 @@ pub trait Schedule: Sync + Send {
     }
 }
 
-/// Sakana Code's standard retry schedule.
+/// Mushi Code's standard retry schedule.
 ///
 /// Each delay is calculated using the following formula:
 ///

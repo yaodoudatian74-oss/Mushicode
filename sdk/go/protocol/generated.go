@@ -157,7 +157,7 @@ type MediaMeta struct {
 	Width uint64 `json:"width"`
 }
 
-// A complete conversation message crossing a Sakana Code plugin JSON boundary.
+// A complete conversation message crossing a Mushi Code plugin JSON boundary.
 type Message struct {
 	// Files the user attached to this message. The host sends the images among them
 	// to the model.
@@ -210,8 +210,8 @@ type MiddlewareContext struct {
 	// CWD corresponds to the JSON schema field "cwd".
 	CWD string `json:"cwd"`
 
-	// The user's home directory. The host preopens `{home}/.sakana` read-only so a
-	// module can read user-level files (for example, `~/.sakana/skills`). Empty when
+	// The user's home directory. The host preopens `{home}/.mushi` read-only so a
+	// module can read user-level files (for example, `~/.mushi/skills`). Empty when
 	// unknown.
 	Home string `json:"home,omitempty"`
 

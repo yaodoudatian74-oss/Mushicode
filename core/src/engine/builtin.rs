@@ -386,7 +386,7 @@ mod tests {
             .unwrap()
             .as_nanos();
         let cwd =
-            std::env::temp_dir().join(format!("sakanacode_{tag}_{}_{unique}", std::process::id()));
+            std::env::temp_dir().join(format!("mushicode_{tag}_{}_{unique}", std::process::id()));
         std::fs::create_dir_all(&cwd).unwrap();
         cwd
     }

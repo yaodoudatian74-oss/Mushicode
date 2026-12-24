@@ -5,7 +5,7 @@
 //! ([`App::on_core_event`]), so a resumed conversation reads like the one you
 //! left, by the same rules.
 
-use sakanacode_core::protocol::{Event, EventMsg};
+use mushicode_core::protocol::{Event, EventMsg};
 
 use super::op::Operation;
 use super::{App, Block};
@@ -33,9 +33,9 @@ impl App {
     ///   status. A live one is tracked by id until its details arrive.
     /// - There are no timings, so replayed cards show none.
     pub(super) fn replay_session(&mut self) -> usize {
-        let path = sakanacode_core::transcript::session_file_path(&self.cwd, &self.session_id);
+        let path = mushicode_core::transcript::session_file_path(&self.cwd, &self.session_id);
         self.context_tokens = None;
-        let Ok(events) = sakanacode_core::transcript::history_events(&path) else {
+        let Ok(events) = mushicode_core::transcript::history_events(&path) else {
             return 0;
         };
         let first = self.transcript.blocks().len();
@@ -113,7 +113,7 @@ mod tests {
         let (cwd, id) = seed(
             "replay_fold",
             &[
-                message("system", "you are sakanacode"),
+                message("system", "you are mushicode"),
                 message("user", "build it"),
                 calls(
                     "running the build",

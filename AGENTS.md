@@ -1,24 +1,26 @@
 # Project layout
 
-- `core/` — Frontend-agnostic agent library used by the CLI and the
-  closed-source Sakana Code app.
-- `cli/` — `sakana` TUI/headless frontend over `core`; no agent logic.
+- `core/` — Frontend-agnostic agent library used by the CLI.
+- `cli/` — `mushi` TUI/headless frontend over `core`; no agent logic.
 - `sdk/` — Rust and Go plugin SDKs. `sdk/rust` compiles for Wasm targets only;
   do not add implementations for other targets.
 - `protocol/` — v0 JSON Schema contracts for plugins/relay; WIT is in
   `core/wit/`.
-- `std_modules/` — Built-in plugins shipped with Sakana Code; follows Sakana
-  AI's roadmap.
+- `std_modules/` — Built-in plugins shipped with Mushi Code.
 - `test_modules/` — Test-only fixtures; a module that is both belongs in
   `std_modules/`.
 - `docs/` — Documents.
 
 # Background
 
-This is Sakana AI's OSS Sakana Code project. `core` is used to build the
-closed-source GUI product, so keep it frontend-agnostic and preserve public 
-APIs and wire formats. Don't depend on closed-source-only code; everything 
-needed to build/test `core` and `cli` must be here.
+Mushi Code is an unofficial insect-themed fork of Sakana AI's Sakana Code
+0.2.1. Everything the user sees is Mushi (`mushi`, `~/.mushi`, `MUSHI_*`).
+These names stay upstream's on purpose; do not rename them:
+
+- The plugin contract: `sakanacode:*` WIT packages, `sakanacode.*.v0`,
+  `sakanacode-sdk`, `sakanacode_abi`. Renaming breaks existing plugins.
+- The model service: Sakana AI, `api.sakana.ai`, provider id `sakana`,
+  `SAKANA_API_KEY`, `SAKANA_BASE_URL`, `SAKANA_CONSOLE_URL`, `fugu-*` models.
 
 # Build and test
 
@@ -46,22 +48,20 @@ After changing exported Rust types, run
 `cargo test --manifest-path core/Cargo.toml export_bindings`.
 After changing `protocol/`, run `./protocol/check-contracts.sh`.
 
-For CLI development, `SAKANA_API_KEY` skips `sakana login`, and `SAKANA_HOME`
-(default `~/.sakana`) isolates state; use a temp directory. `SAKANA_BASE_URL`,
-`SAKANA_MODEL`, and `SAKANA_REASONING_EFFORT` override defaults.
+For CLI development, `SAKANA_API_KEY` skips `mushi login`, and `MUSHI_HOME`
+(default `~/.mushi`) isolates state; use a temp directory. `SAKANA_BASE_URL`,
+`MUSHI_MODEL`, and `MUSHI_REASONING_EFFORT` override defaults.
 
 # Guidelines
 
-- Follow `CONTRIBUTING.md` / `CONTRIBUTING_JA.md`: confirm scope in an issue
-  first, keep PRs focused, and `git commit -s`. Report security issues via
-  `SECURITY.md`.
+- Keep changes focused.
 - Add features as standalone modules/plugins, not by changing `core` or
   `cli`. Don't add general features to `std_modules/`; use `test_modules/`
   only for test fixtures.
 - Preserve v0 protocol compatibility; don't hand-edit generated files
   (`core/bindings/*.ts`, `sdk/go/protocol/generated.go`).
 - Add tests and run the relevant `cargo test`. Respect `core`'s Clippy lints.
-  Don't commit secrets, `.sakana/`, or build artifacts.
+  Don't commit secrets, `.mushi/`, or build artifacts.
 
 # Rust Style Guides
 

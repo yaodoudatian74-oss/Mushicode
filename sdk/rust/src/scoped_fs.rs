@@ -24,7 +24,7 @@ const PROTECTED_WRITE_SUBPATHS: &[&str] = &[
     ".git/commondir",
     ".cargo/config",
     ".cargo/config.toml",
-    ".sakana",
+    ".mushi",
     ".agents/skills",
 ];
 
@@ -585,7 +585,7 @@ fn temp_sibling(path: &str) -> String {
     let nonce = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.subsec_nanos());
-    format!("{dir}/.{name}.sakana-{nonce:x}.tmp")
+    format!("{dir}/.{name}.mushi-{nonce:x}.tmp")
 }
 
 #[cfg(test)]
@@ -800,7 +800,7 @@ mod tests {
             (r"src\main.rs", true),
             (r".git\config", false),
             (r".cargo\config.toml", false),
-            (r".sakana\config.toml", false),
+            (r".mushi\config.toml", false),
             (r"C:\__sakana_missing__-other\file.txt", false),
             (r"D:\file.txt", false),
         ] {

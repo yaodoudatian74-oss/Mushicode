@@ -297,12 +297,12 @@ mod tests {
     fn first_frame_flushes_then_paints_tail() {
         let mut s = Screen::new();
         let flush = vec![Line::raw("banner line")];
-        let out = draw_str(&mut s, (40, 12), &flush, &["fish row", "status row"], None);
+        let out = draw_str(&mut s, (40, 12), &flush, &["bug row", "status row"], None);
         assert!(out.starts_with("\x1b[?2026h"), "sync begin");
         assert!(out.ends_with("\x1b[?2026l"), "sync end");
         assert!(out.contains("\x1b[0J"), "old tail wiped before flush");
         let flush_at = out.find("banner line").unwrap();
-        let tail_at = out.find("fish row").unwrap();
+        let tail_at = out.find("bug row").unwrap();
         assert!(flush_at < tail_at, "committed lines land ABOVE the tail");
         assert!(out.contains("status row"));
     }
@@ -311,9 +311,9 @@ mod tests {
     #[test]
     fn unchanged_frame_writes_no_rows() {
         let mut s = Screen::new();
-        draw_str(&mut s, (40, 12), &[], &["fish row", "status row"], None);
-        let out = draw_str(&mut s, (40, 12), &[], &["fish row", "status row"], None);
-        assert!(!out.contains("fish row") && !out.contains("status row"));
+        draw_str(&mut s, (40, 12), &[], &["bug row", "status row"], None);
+        let out = draw_str(&mut s, (40, 12), &[], &["bug row", "status row"], None);
+        assert!(!out.contains("bug row") && !out.contains("status row"));
         assert!(!out.contains("\x1b[2K") && !out.contains("\x1b[0J"));
     }
 
@@ -321,10 +321,10 @@ mod tests {
     #[test]
     fn single_row_change_rewrites_only_that_row() {
         let mut s = Screen::new();
-        draw_str(&mut s, (40, 12), &[], &["fish row", "status row"], None);
-        let out = draw_str(&mut s, (40, 12), &[], &["fish ROW2", "status row"], None);
+        draw_str(&mut s, (40, 12), &[], &["bug row", "status row"], None);
+        let out = draw_str(&mut s, (40, 12), &[], &["bug ROW2", "status row"], None);
         assert_eq!(out.matches("\x1b[2K").count(), 1, "one row cleared");
-        assert!(out.contains("fish ROW2"));
+        assert!(out.contains("bug ROW2"));
         assert!(!out.contains("status row"), "unchanged row untouched");
     }
 
@@ -343,10 +343,10 @@ mod tests {
     #[test]
     fn width_change_repaints_everything() {
         let mut s = Screen::new();
-        draw_str(&mut s, (40, 12), &[], &["fish row", "status row"], None);
-        let out = draw_str(&mut s, (39, 12), &[], &["fish row", "status row"], None);
+        draw_str(&mut s, (40, 12), &[], &["bug row", "status row"], None);
+        let out = draw_str(&mut s, (39, 12), &[], &["bug row", "status row"], None);
         assert!(out.contains("\x1b[0J"));
-        assert!(out.contains("fish row") && out.contains("status row"));
+        assert!(out.contains("bug row") && out.contains("status row"));
     }
 
     /// A tail taller than the screen keeps its bottom rows; the top must

@@ -10,18 +10,18 @@
 use std::path::Path;
 
 use anyhow::Result;
-use sakanacode_core::engine::{check_engine_module, ENGINE_MODULE_KIND};
-use sakanacode_core::middleware::{
+use mushicode_core::engine::{check_engine_module, ENGINE_MODULE_KIND};
+use mushicode_core::middleware::{
     check_one_module, registered_middlewares, reload_user_middlewares, MiddlewareInfo,
     ModuleLoadError, ModuleLoadReport,
 };
-use sakanacode_core::project_config::{project_config_path, MiddlewareActivation};
+use mushicode_core::project_config::{project_config_path, MiddlewareActivation};
 
 mod build;
 mod scaffold;
 
 pub(super) const SOURCE_TREE_REQUIRED: &str = concat!(
-    "plugin scaffolding and builds currently run only inside a Sakana Code source checkout; ",
+    "plugin scaffolding and builds currently run only inside a Mushi Code source checkout; ",
     "could not find the protocol schemas, core/wit, and sdk/go/go.mod in any parent directory"
 );
 
@@ -52,7 +52,7 @@ pub fn new_plugin(
 pub enum MiddlewareHealth {
     /// Middleware is off, or the project activation config is readable.
     Ok,
-    /// The project activation config (`.sakana/config.toml`) exists but
+    /// The project activation config (`.mushi/config.toml`) exists but
     /// cannot be read or parsed.
     ConfigError(String),
     /// Installed middleware that is active for this project but cannot load.
@@ -107,7 +107,7 @@ fn active_broken_modules(
 /// one machine-readable array instead.
 ///
 /// # Errors
-/// Exits non-zero when any enabled module is broken — the sakanacode-module CI
+/// Exits non-zero when any enabled module is broken — the mushicode-module CI
 /// gate.
 pub fn list(cwd: &Path, verbose: bool, json: bool) -> Result<()> {
     let paint = Paint::stdout();
@@ -169,7 +169,7 @@ fn render_table(
         },
     );
     if kill_switch_off() {
-        header.push_str(&paint.dim(" · SAKANA_MIDDLEWARE=0 — nothing will load"));
+        header.push_str(&paint.dim(" · MUSHI_MIDDLEWARE=0 — nothing will load"));
     }
     println!("{header}");
 
@@ -343,7 +343,7 @@ impl Row {
 /// Whether the core's middleware kill-switch is set to off.
 fn kill_switch_off() -> bool {
     matches!(
-        std::env::var("SAKANA_MIDDLEWARE").as_deref(),
+        std::env::var("MUSHI_MIDDLEWARE").as_deref(),
         Ok("0") | Ok("off") | Ok("false")
     )
 }
@@ -436,9 +436,9 @@ mod tests {
 
     fn workspace(tag: &str) -> std::path::PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("sakanacode-module-{tag}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("mushicode-module-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(dir.join(".sakana")).unwrap();
+        std::fs::create_dir_all(dir.join(".mushi")).unwrap();
         dir
     }
 
@@ -468,7 +468,7 @@ mod tests {
     fn health_accepts_activation_only_config() {
         let dir = workspace("health");
         std::fs::write(
-            dir.join(".sakana/config.toml"),
+            dir.join(".mushi/config.toml"),
             "[runtime.middleware_activation]\nenabled = false\n[runtime.middleware.modules_activation]\n\"@std/skills-loader\" = false\n",
         )
         .unwrap();

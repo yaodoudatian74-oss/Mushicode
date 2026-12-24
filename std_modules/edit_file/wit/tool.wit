@@ -1,4 +1,4 @@
-// Local copy of the sakanacode tool world (src-core/wit/tool/tool.wit), trimmed
+// Local copy of the mushicode tool world (src-core/wit/tool/tool.wit), trimmed
 // to the plain `tool-module` world: the wasm32-wasip1 adapter supplies the
 // WASI imports, so the wasi-including world is not needed to build this
 // component. Keep the package and world in sync with the host bindgen.

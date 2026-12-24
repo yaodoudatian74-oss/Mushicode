@@ -3,7 +3,7 @@ name = "edit_file"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Sakana Code WASM tool module: the edit_file editing dialect."
+description = "Mushi Code WASM tool module: the edit_file editing dialect."
 publish = false
 
 [lib]

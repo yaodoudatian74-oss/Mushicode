@@ -1,4 +1,4 @@
-//! sakana entrypoint — a THIN surface over sakanacode-core; this crate owns no
+//! mushi entrypoint — a THIN surface over mushicode-core; this crate owns no
 //! agent logic. Current surface:
 //!   (none)             → interactive terminal UI (chat).
 //!   resume [ID]        → reopen a past session; no id opens the picker.
@@ -42,16 +42,16 @@ use std::sync::Arc;
 
 use anyhow::Result;
 
-use sakanacode_core::client::DEFAULT_MODEL;
-use sakanacode_core::project_config::{global_config_path, load_runtime_section};
-use sakanacode_core::session::store::SessionStore;
-use sakanacode_core::{model_catalog, providers};
+use mushicode_core::client::DEFAULT_MODEL;
+use mushicode_core::project_config::{global_config_path, load_runtime_section};
+use mushicode_core::session::store::SessionStore;
+use mushicode_core::{model_catalog, providers};
 
 use cli::{Cli, Command, ModuleCmd};
 
 fn main() -> Result<()> {
     // First: the sandbox may have started this run to become a command.
-    sakanacode_core::sandbox::enter()?;
+    mushicode_core::sandbox::enter()?;
     // Before the runtime below starts its threads.
     tui::program_resume::take_token();
     // Parsed first: `--help` and `--version` exit here and leave no log line.
@@ -82,12 +82,12 @@ async fn run(args: Cli) -> Result<()> {
     let (model, effort, model_named) = resolve_model(
         [
             args.model.clone(),
-            std::env::var("SAKANA_MODEL").ok(),
+            std::env::var("MUSHI_MODEL").ok(),
             saved.model,
         ],
         [
             args.effort.clone().filter(|e| !e.is_empty()),
-            std::env::var("SAKANA_REASONING_EFFORT").ok(),
+            std::env::var("MUSHI_REASONING_EFFORT").ok(),
             saved.reasoning_effort.filter(|e| !e.trim().is_empty()),
         ],
         &model_catalog::model_ids(),
@@ -151,7 +151,7 @@ async fn run(args: Cli) -> Result<()> {
                 );
             }
             let extra =
-                sakanacode_core::login::login(manual || no_browser_flow || no_browser_here).await?;
+                mushicode_core::login::login(manual || no_browser_flow || no_browser_here).await?;
             if let Some(credit) = promotion_credit::PromotionCredit::from_callback(&extra) {
                 eprintln!("{}", credit.grant_message(&jiff::tz::TimeZone::system()));
             }
@@ -230,7 +230,7 @@ async fn run(args: Cli) -> Result<()> {
 /// logged and said once on stderr (`--json` keeps stderr silent).
 fn open_store(json: bool) -> Arc<SessionStore> {
     let store = SessionStore::default_path()
-        .ok_or_else(|| anyhow::anyhow!("no home folder for $SAKANA_HOME"))
+        .ok_or_else(|| anyhow::anyhow!("no home folder for $MUSHI_HOME"))
         .and_then(|path| SessionStore::open(&path))
         .unwrap_or_else(|e| {
             log::warn!("session index unavailable: {e:#}");
@@ -259,7 +259,7 @@ fn resolve_resume(
         let session = sessions::resolve_session(store, cwd, needle).ok_or_else(|| {
             anyhow::anyhow!(
                 "no session in {} matches {needle:?} \
-                 (an ambiguous prefix counts as no match; `sakana resume` lists them)",
+                 (an ambiguous prefix counts as no match; `mushi resume` lists them)",
                 cwd.display()
             )
         })?;
@@ -283,8 +283,8 @@ fn resumable(session: sessions::SessionSummary) -> Result<String> {
     anyhow::ensure!(
         !session.transcript.damaged,
         "session {} has a damaged transcript: a line of \
-         .sakana/sessions/{}.jsonl will not parse, so resuming it would start \
-         over with an empty context. Run `sakana resume` to pick another.",
+         .mushi/sessions/{}.jsonl will not parse, so resuming it would start \
+         over with an empty context. Run `mushi resume` to pick another.",
         session.label(),
         session.transcript.id
     );
@@ -308,7 +308,7 @@ fn no_local_browser(linux: bool, is_set: impl Fn(&str) -> bool) -> bool {
 }
 
 fn logout() -> Result<()> {
-    if sakanacode_core::credentials::delete_api_key()? {
+    if mushicode_core::credentials::delete_api_key()? {
         eprintln!("Logged out. Key removed from this machine.");
         if let Some(console) = providers::active().sakana_console_url() {
             eprintln!("To revoke the key server-side, delete it at {console}/api-keys");
@@ -359,7 +359,7 @@ fn resolve_model(
             let fallback = offered.first().map_or("none", String::as_str);
             let _ = writeln!(
                 std::io::stderr(),
-                "sakana: {model} doesn't take reasoning effort {effort}; using {fallback}"
+                "mushi: {model} doesn't take reasoning effort {effort}; using {fallback}"
             );
         }
         accepted
@@ -434,7 +434,7 @@ mod tests {
     #[test]
     fn the_effort_follows_the_same_order_and_must_suit_the_model() {
         let model = "fugu-ultra";
-        let offered = sakanacode_core::model_catalog::reasoning_efforts(model);
+        let offered = mushicode_core::model_catalog::reasoning_efforts(model);
         let (first, last) = (offered[0].as_str(), offered[offered.len() - 1].as_str());
         let effort = |sources| resolve_model([some(model), None, None], sources, &[]).1;
         assert_eq!(

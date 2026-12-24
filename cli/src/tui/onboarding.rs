@@ -8,17 +8,17 @@
 //! every transition testable without a terminal or a stored key.
 
 use crossterm::event::{Event as CtEvent, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use mushicode_core::credentials::KeyStore;
+use mushicode_core::login;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
-use sakanacode_core::credentials::KeyStore;
-use sakanacode_core::login;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
 use super::banner;
-use super::fish;
+use super::bug;
 use super::session_picker::Context;
 use super::terminal::TerminalGuard;
 use super::theme;
@@ -60,9 +60,9 @@ pub struct SignedIn {
 struct Onboarding {
     screen: Screen,
     error: Option<String>,
-    /// The drifting fish's position; cruised by the run loop's tick.
-    swim: fish::Swim,
-    /// Last rendered width; sizes the fish's roam on the next tick.
+    /// The drifting bug's position; cruised by the run loop's tick.
+    crawl: bug::Crawl,
+    /// Last rendered width; sizes the bug's roam on the next tick.
     last_width: u16,
     /// Where the screen was opened from: Esc on the picker ends the app at
     /// launch (`quit`) and returns to the chat from `/login` (`cancel`).
@@ -76,7 +76,7 @@ impl Onboarding {
         Self {
             screen: Screen::Pick { selected: 0 },
             error: None,
-            swim: fish::Swim::default(),
+            crawl: bug::Crawl::default(),
             last_width: 80,
             context,
         }
@@ -179,19 +179,19 @@ impl Onboarding {
 impl Onboarding {
     fn render(&mut self, f: &mut Frame) {
         self.last_width = f.area().width;
-        // Mirrors the chat banner's shape — fish, wordmark, tagline — so
-        // the first screen and the chat read as one brand; the fish is the
-        // same live one the chat swims, so the hand-off feels continuous.
+        // Mirrors the chat banner's shape — bug, wordmark, tagline — so
+        // the first screen and the chat read as one brand; the bug is the
+        // same live one the chat crawls, so the hand-off feels continuous.
         let mut lines = vec![
             blank(),
-            fish::line(&self.swim, self.last_width),
+            bug::line(&self.crawl, self.last_width),
             blank(),
             banner::wordmark(Some(crate::update::VERSION)),
             banner::tagline(),
             blank(),
-            heading("  Sign in to Sakana Code"),
+            heading("  Sign in to Mushi Code"),
             line(
-                "  Sakana Code talks to the model with your Sakana AI API key",
+                "  Mushi Code talks to the model with your Sakana AI API key",
                 theme::muted(),
             ),
             blank(),
@@ -205,7 +205,7 @@ impl Onboarding {
     }
 
     fn pick_lines(&self, selected: usize, lines: &mut Vec<Line>) {
-        let paste_desc = match sakanacode_core::providers::active().sakana_console_url() {
+        let paste_desc = match mushicode_core::providers::active().sakana_console_url() {
             Some(console) => format!("Create one at {console}/api-keys"),
             None => "Enter an API key for the current provider".to_string(),
         };
@@ -239,7 +239,7 @@ impl Onboarding {
 
     fn manual_lines(&self, input: &str, lines: &mut Vec<Line>) {
         lines.push(heading("  Paste your API key"));
-        if let Some(console) = sakanacode_core::providers::active().sakana_console_url() {
+        if let Some(console) = mushicode_core::providers::active().sakana_console_url() {
             lines.push(line(
                 &format!("  Create one at {console}/api-keys"),
                 theme::dim(),
@@ -334,7 +334,7 @@ pub async fn run(
 ) -> anyhow::Result<Option<SignedIn>> {
     let mut ob = Onboarding::new(context);
     if crate::browser_unavailable()
-        || sakanacode_core::providers::active()
+        || mushicode_core::providers::active()
             .sakana_console_url()
             .is_none()
     {
@@ -343,7 +343,7 @@ pub async fn run(
         ob.screen = Screen::Pick { selected: 1 };
     }
     let mut wait: Option<JoinHandle<anyhow::Result<login::BrowserCallback>>> = None;
-    // Same cadence as the chat's animation; only the fish moves on a tick.
+    // Same cadence as the chat's animation; only the bug moves on a tick.
     let mut tick = tokio::time::interval(std::time::Duration::from_millis(90));
     loop {
         guard.draw(|f| ob.render(f))?;
@@ -354,7 +354,7 @@ pub async fn run(
                 None => return Ok(None), // input thread ended
             },
             _ = tick.tick() => {
-                ob.swim.tick(true, fish::roam_bound(ob.last_width));
+                ob.crawl.tick(true, bug::roam_bound(ob.last_width));
                 None
             }
             res = async { wait.as_mut().expect("guarded by condition").await },
@@ -377,7 +377,7 @@ pub async fn run(
 
         match action {
             Some(Action::StartBrowser) => {
-                match sakanacode_core::providers::active().sakana_console_url() {
+                match mushicode_core::providers::active().sakana_console_url() {
                     Some(console) => match login::BrowserLogin::start(&console).await {
                         Ok(login) => {
                             login::open_browser(&login.url);
@@ -400,7 +400,7 @@ pub async fn run(
             Some(Action::StoreKey {
                 key,
                 promotion_credit,
-            }) => match sakanacode_core::credentials::store_api_key(&key) {
+            }) => match mushicode_core::credentials::store_api_key(&key) {
                 Ok(store) => {
                     return Ok(Some(SignedIn {
                         store,
@@ -511,14 +511,14 @@ mod tests {
 
         let mut ob = Onboarding::new(Context::Launch);
         let s = content(&mut ob);
-        assert!(s.contains("Sign in to Sakana Code"));
-        assert!(s.contains("><>"), "the drifting fish must be on screen");
+        assert!(s.contains("Sign in to Mushi Code"));
+        assert!(s.contains("8o<"), "the drifting bug must be on screen");
         assert!(
-            s.contains("Sakana Code"),
+            s.contains("Mushi Code"),
             "the wordmark must brand the screen"
         );
         assert!(s.contains("Sakana AI API key"));
-        assert!(s.contains("The intelligence of a school"));
+        assert!(s.contains("The intelligence of a swarm"));
         assert!(s.contains("1. Sign in with your browser"));
         assert!(s.contains("2. Paste an API key"));
 
@@ -590,16 +590,16 @@ mod tests {
         );
     }
 
-    /// Advancing the frame moves the fish: the header line differs.
+    /// Advancing the frame moves the bug: the header line differs.
     #[test]
-    fn the_fish_drifts_across_frames() {
+    fn the_bug_drifts_across_frames() {
         use ratatui::backend::TestBackend;
         use ratatui::Terminal;
 
         let header = |ticks: u64| {
             let mut ob = Onboarding::new(Context::Launch);
             for _ in 0..ticks {
-                ob.swim.tick(true, fish::roam_bound(80));
+                ob.crawl.tick(true, bug::roam_bound(80));
             }
             let mut term = Terminal::new(TestBackend::new(80, 8)).unwrap();
             term.draw(|f| ob.render(f)).unwrap();
@@ -608,6 +608,6 @@ mod tests {
                 .map(|x| buf[(x, 1)].symbol().to_owned())
                 .collect::<String>()
         };
-        assert_ne!(header(0), header(4), "the fish must move between ticks");
+        assert_ne!(header(0), header(4), "the bug must move between ticks");
     }
 }

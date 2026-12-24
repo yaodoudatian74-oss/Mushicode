@@ -5,8 +5,8 @@
 //! `slash` module.
 
 use crossterm::event::{Event as CtEvent, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
-use sakanacode_core::session::client::UserInputOptions;
-use sakanacode_core::transcript::new_session_id;
+use mushicode_core::session::client::UserInputOptions;
+use mushicode_core::transcript::new_session_id;
 
 use super::composer::Edit;
 use super::modal::Panel;
@@ -1062,7 +1062,7 @@ mod tests {
     #[tokio::test]
     async fn middleware_slash_commands_appear_in_the_palette_and_start_a_marked_turn() {
         let mut app = mk();
-        app.set_ext_cmds(vec![sakanacode_core::middleware::ExtCmd {
+        app.set_ext_cmds(vec![mushicode_core::middleware::ExtCmd {
             module_id: "@test/commands".to_string(),
             name: "deploy".to_string(),
             descriptions: std::collections::HashMap::from([(
@@ -1185,12 +1185,12 @@ mod tests {
     /// `/model` opens the picker; arrows + Enter walk model → effort → apply.
     #[tokio::test]
     async fn slash_model_picks_model_then_effort_and_requests_respawn() {
-        // The apply writes `$SAKANA_HOME/state.json` — point it at a scratch
-        // dir so the test never touches ~/.sakana.
+        // The apply writes `$MUSHI_HOME/state.json` — point it at a scratch
+        // dir so the test never touches ~/.mushi.
         let _env = env_guard();
         let home =
-            std::env::temp_dir().join(format!("sakanacode-keys-test-home-{}", std::process::id()));
-        std::env::set_var("SAKANA_HOME", &home);
+            std::env::temp_dir().join(format!("mushicode-keys-test-home-{}", std::process::id()));
+        std::env::set_var("MUSHI_HOME", &home);
         let mut app = mk();
         app.composer.set("/model".to_string());
         app.submit();
@@ -1217,7 +1217,7 @@ mod tests {
 
         assert!(app.modal.is_none(), "picker closed on apply");
         assert_eq!(app.model, "fugu-ultra");
-        let offered = sakanacode_core::model_catalog::reasoning_efforts("fugu-ultra");
+        let offered = mushicode_core::model_catalog::reasoning_efforts("fugu-ultra");
         let second = offered[1].as_str();
         assert_eq!(app.effort.as_deref(), Some(second));
         // The respawn builds its client from these.
@@ -1276,11 +1276,11 @@ mod tests {
         app.set_known_models(list(&["other-model"]), Some("fugu"));
         assert_eq!(app.model, "other-model");
         assert!(matches!(app.take_request(), Some(Request::Restart)));
-        let efforts = sakanacode_core::model_catalog::reasoning_efforts("other-model");
+        let efforts = mushicode_core::model_catalog::reasoning_efforts("other-model");
         assert_eq!(app.effort.as_ref(), efforts.first());
 
         // A stale list picked the model: the live list's default replaces it.
-        let default = sakanacode_core::client::DEFAULT_MODEL;
+        let default = mushicode_core::client::DEFAULT_MODEL;
         let mut app = mk();
         app.set_known_models(list(&["fugu", default]), None);
         assert_eq!(app.model, default);
@@ -1290,11 +1290,11 @@ mod tests {
     #[tokio::test]
     async fn live_list_waits_for_a_running_turn() {
         let mut app = mk();
-        app.on_core_event(ev("s", sakanacode_core::protocol::EventMsg::TurnStarted));
+        app.on_core_event(ev("s", mushicode_core::protocol::EventMsg::TurnStarted));
         app.set_known_models(vec!["other-model".to_owned()], None);
         assert_eq!(app.model, "fugu");
         assert!(app.take_request().is_none());
-        app.on_core_event(ev("s", sakanacode_core::protocol::EventMsg::TurnComplete));
+        app.on_core_event(ev("s", mushicode_core::protocol::EventMsg::TurnComplete));
         assert_eq!(app.model, "other-model");
         assert!(matches!(app.take_request(), Some(Request::Restart)));
     }
@@ -1303,7 +1303,7 @@ mod tests {
     /// move waits for it too.
     #[tokio::test]
     async fn live_list_waits_for_a_queued_prompt() {
-        use sakanacode_core::protocol::{EventMsg, QueueMessageState};
+        use mushicode_core::protocol::{EventMsg, QueueMessageState};
         let mut app = mk();
         app.on_core_event(ev("s1", EventMsg::TurnStarted));
         app.steering.push(("m1".to_owned(), "next".to_owned()));
@@ -1361,7 +1361,7 @@ mod tests {
     async fn slash_effort_picks_an_effort_for_the_live_model() {
         let _env = env_guard();
         let home = tempfile::tempdir().unwrap();
-        std::env::set_var("SAKANA_HOME", home.path());
+        std::env::set_var("MUSHI_HOME", home.path());
         let mut app = mk();
         let model = app.model.clone();
         app.composer.set("/effort".to_string());
@@ -1374,7 +1374,7 @@ mod tests {
         app.on_term_event(k(KeyCode::Down));
         app.on_term_event(k(KeyCode::Enter));
 
-        let offered = sakanacode_core::model_catalog::reasoning_efforts(&model);
+        let offered = mushicode_core::model_catalog::reasoning_efforts(&model);
         let second = offered[1].as_str();
         assert!(app.modal.is_none(), "picker closed on apply");
         assert_eq!(app.model, model, "the model is kept");
@@ -1397,9 +1397,9 @@ mod tests {
     async fn slash_effort_with_a_level_applies_it_directly() {
         let _env = env_guard();
         let home = tempfile::tempdir().unwrap();
-        std::env::set_var("SAKANA_HOME", home.path());
+        std::env::set_var("MUSHI_HOME", home.path());
         let mut app = mk();
-        let offered = sakanacode_core::model_catalog::reasoning_efforts(&app.model);
+        let offered = mushicode_core::model_catalog::reasoning_efforts(&app.model);
         let last = offered.last().unwrap().as_str();
         let last_note = |app: &App| match app.transcript.blocks().last() {
             Some(Block::Raw(text)) => text.clone(),
@@ -1436,7 +1436,7 @@ mod tests {
         use crate::sessions::fixture::{message, write};
 
         let cwd = std::env::temp_dir().join(format!(
-            "sakanacode_resume_keys_{tag}_{}",
+            "mushicode_resume_keys_{tag}_{}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&cwd);
@@ -1448,7 +1448,7 @@ mod tests {
                 &cwd,
                 id,
                 &[
-                    message("system", "you are sakanacode"),
+                    message("system", "you are mushicode"),
                     message("user", prompt),
                     message("assistant", reply),
                 ],

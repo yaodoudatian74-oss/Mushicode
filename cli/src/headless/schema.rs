@@ -73,7 +73,7 @@ pub struct Metrics {
 }
 
 impl Metrics {
-    /// The codex `turn.completed` line: their usage fields, plus sakanacode's
+    /// The codex `turn.completed` line: their usage fields, plus mushicode's
     /// `context_tokens` as an extra.
     pub fn turn_completed(&self) -> Value {
         json!({

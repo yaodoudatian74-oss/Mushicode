@@ -13,7 +13,7 @@ trust = "sandboxed-runtime"
 priority = -100
 
 # WASI must be linked so the module can check whether the target exists. The
-# host preopens the project cwd, `~/.sakana` and `~/.agents` read-only; no
+# host preopens the project cwd, `~/.mushi` and `~/.agents` read-only; no
 # write access and no network.
 [links]
 wasi = true
@@ -48,7 +48,7 @@ middleware_actions = ["tool.decision"]
 # host and in every locale: 2 is not-found everywhere, 3 is Windows'
 # path-not-found.
 #
-# Outside the session cwd, `~/.sakana` and `~/.agents` the module cannot tell a
+# Outside the session cwd, `~/.mushi` and `~/.agents` the module cannot tell a
 # missing file from an existing one, so an unknown path there is denied with
 # `unverifiable_message` until a read makes it known.
 #

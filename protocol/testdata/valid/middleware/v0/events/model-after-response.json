@@ -14,7 +14,7 @@
       "response_items": [{ "type": "output_text", "text": "The patch is ready." }]
     }
   },
-  "runtime": { "cwd": "/work/sakanacode", "home": "/home/developer", "is_subagent": false },
+  "runtime": { "cwd": "/work/mushicode", "home": "/home/developer", "is_subagent": false },
   "limits": { "timeout_ms": 3000, "max_output_bytes": 65536 },
   "state": {}
 }

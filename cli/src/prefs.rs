@@ -1,4 +1,4 @@
-//! The persisted `/model` pick, in `$SAKANA_HOME/state.json`.
+//! The persisted `/model` pick, in `$MUSHI_HOME/state.json`.
 //!
 //! Not in `config.toml`: that file is hand-authored, and rewriting it on every
 //! pick would destroy its comments and formatting.
@@ -22,8 +22,8 @@ pub struct ModelPrefs {
 }
 
 fn state_file_path() -> Option<PathBuf> {
-    // The config path helper owns the `$SAKANA_HOME` resolution.
-    let config = sakanacode_core::project_config::global_config_path()?;
+    // The config path helper owns the `$MUSHI_HOME` resolution.
+    let config = mushicode_core::project_config::global_config_path()?;
     Some(config.parent()?.join(STATE_FILE_NAME))
 }
 
@@ -80,7 +80,7 @@ mod tests {
             .unwrap()
             .as_nanos();
         let seq = SEQ.fetch_add(1, Ordering::Relaxed);
-        std::env::temp_dir().join(format!("sakanacode-prefs-test-{nanos}-{seq}/state.json"))
+        std::env::temp_dir().join(format!("mushicode-prefs-test-{nanos}-{seq}/state.json"))
     }
 
     #[test]

@@ -219,7 +219,7 @@ impl Session {
             // Exists but unreadable (corrupt/partial write): log, don't silently drop.
             Err(e) => {
                 eprintln!(
-                    "sakanacode: unreadable transcript {}: {e:#}; starting fresh",
+                    "mushicode: unreadable transcript {}: {e:#}; starting fresh",
                     path.display()
                 );
                 (Vec::new(), Vec::new(), VecDeque::new())
@@ -1702,7 +1702,7 @@ impl Drop for TurnEndGuard {
     }
 }
 
-/// The user's auto-compaction override: the `SAKANA_AUTO_COMPACT_TOKEN_LIMIT`
+/// The user's auto-compaction override: the `MUSHI_AUTO_COMPACT_TOKEN_LIMIT`
 /// env var, then `auto_compact_tokens` in the user config's `[runtime.context]`.
 fn auto_compact_override() -> Option<u64> {
     std::env::var(AUTO_COMPACT_TOKEN_LIMIT_ENV)
@@ -1803,7 +1803,7 @@ pub(crate) fn rebuild_timed(records: Vec<Record>) -> Vec<(u64, Message)> {
             // An empty replacement would wipe history; ignore it (the constructor
             // rejects empties, but a hand-edited log could carry one).
             Record::Compaction { replacement, .. } if replacement.is_empty() => {
-                eprintln!("sakanacode: compaction record has empty replacement; ignoring");
+                eprintln!("mushicode: compaction record has empty replacement; ignoring");
             }
             Record::Compaction {
                 ts, replacement, ..
@@ -3270,7 +3270,7 @@ mod tests {
             mime: "image/png".to_owned(),
             size: 8,
             sha256: "ab".repeat(32),
-            path: Some(".sakana/sessions/s.files/abababab-shot.png".to_owned()),
+            path: Some(".mushi/sessions/s.files/abababab-shot.png".to_owned()),
             data_url: String::new(),
         }
     }

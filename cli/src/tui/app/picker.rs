@@ -2,8 +2,8 @@
 //! shown in the bottom modal. The modal owns the frame and the keys; this
 //! type owns the steps, the selections, and the list rows.
 
+use mushicode_core::model_catalog;
 use ratatui::text::{Line, Span};
-use sakanacode_core::model_catalog;
 
 use super::super::ui;
 

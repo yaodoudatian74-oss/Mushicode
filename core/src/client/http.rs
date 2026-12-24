@@ -69,7 +69,7 @@ impl Client {
         }
     }
 
-    /// Name this frontend in `User-Agent`, e.g. `sakana-code-cli/1.2.3`.
+    /// Name this frontend in `User-Agent`, e.g. `mushi-code-cli/1.2.3`.
     /// A blank or non-header-safe name keeps the current one.
     #[must_use]
     pub fn with_client_name(mut self, name: &str) -> Self {
@@ -327,7 +327,7 @@ mod tests {
     /// so it is `#[ignore]` and never runs in CI. Run against fugu with:
     ///
     /// ```sh
-    /// cargo test -p sakanacode-core input_image_reaches_the_model -- --ignored --nocapture
+    /// cargo test -p mushicode-core input_image_reaches_the_model -- --ignored --nocapture
     /// ```
     ///
     /// Sends a synthetic red PNG and asserts the reply says "red": a pass proves
@@ -336,7 +336,7 @@ mod tests {
     #[ignore = "hits the live Sakana AI API; run with --ignored"]
     async fn input_image_reaches_the_model() {
         let client = crate::client::LlmClient::from_env().expect(
-            "need an API key: run `sakana login` or set SAKANA_API_KEY (model defaults to fugu)",
+            "need an API key: run `mushi login` or set SAKANA_API_KEY (model defaults to fugu)",
         );
 
         let mut user =
@@ -418,7 +418,7 @@ mod tests {
     async fn user_agent_names_the_frontend() {
         for (name, expected) in [
             (None, DEFAULT_CLIENT_NAME),
-            (Some("sakana-code-cli/1.2.3"), "sakana-code-cli/1.2.3"),
+            (Some("mushi-code-cli/1.2.3"), "mushi-code-cli/1.2.3"),
             (Some("  "), DEFAULT_CLIENT_NAME),
             (Some("bad\nname"), DEFAULT_CLIENT_NAME),
         ] {

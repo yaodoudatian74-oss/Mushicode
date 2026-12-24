@@ -1,4 +1,4 @@
-//! Brand palette. The single decisive red (#E10600 — the lone fish) is the
+//! Brand palette. The single decisive firefly lime (#A6E22E — the lone bug) is the
 //! whole personality; everything else is ink and slate, in a dark and a
 //! light palette chosen once at startup ([`init`]). Only foregrounds are
 //! painted; the terminal keeps its own background. ratatui resolves truecolor
@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 use ratatui::style::Color;
 
 /// One color per role. The inks are lifted on dark and deepened on light, so
-/// the brand red stays the only loud color on either.
+/// the brand lime stays the only loud color on either.
 struct Palette {
     brand: Color,
     brand_soft: Color,
@@ -24,12 +24,12 @@ struct Palette {
     success: Color,
     error: Color,
     warn: Color,
-    water: Color,
+    cocoon: Color,
 }
 
 const DARK: Palette = Palette {
-    brand: Color::Rgb(0xE1, 0x06, 0x00),
-    brand_soft: Color::Rgb(0xE0, 0x40, 0x40),
+    brand: Color::Rgb(0xA6, 0xE2, 0x2E),
+    brand_soft: Color::Rgb(0xB9, 0xC8, 0x4A),
     ink: Color::Rgb(0xF4, 0xF3, 0xEE),
     muted: Color::Rgb(0x9A, 0xA0, 0xAA),
     dim: Color::Rgb(0x6B, 0x72, 0x80),
@@ -38,13 +38,14 @@ const DARK: Palette = Palette {
     success: Color::Rgb(0x4F, 0xB4, 0x77),
     error: Color::Rgb(0xFF, 0x51, 0x47),
     warn: Color::Rgb(0xE0, 0xA3, 0x3C),
-    water: Color::Rgb(0x5F, 0x9E, 0xE8),
+    cocoon: Color::Rgb(0xB4, 0x8E, 0xF0),
 };
 
-/// Brand red and the dim slate read on both backgrounds and are shared.
+/// The lime is deepened to leaf green so it reads on white; the dim slate reads
+/// on both backgrounds and is shared.
 const LIGHT: Palette = Palette {
-    brand: DARK.brand,
-    brand_soft: Color::Rgb(0xC9, 0x30, 0x2C),
+    brand: Color::Rgb(0x46, 0x7A, 0x00),
+    brand_soft: Color::Rgb(0x66, 0x72, 0x12),
     ink: Color::Rgb(0x1B, 0x1C, 0x1F),
     muted: Color::Rgb(0x4A, 0x52, 0x61),
     dim: DARK.dim,
@@ -53,7 +54,7 @@ const LIGHT: Palette = Palette {
     success: Color::Rgb(0x1F, 0x7A, 0x45),
     error: Color::Rgb(0xB3, 0x16, 0x0D),
     warn: Color::Rgb(0x94, 0x62, 0x00),
-    water: Color::Rgb(0x1A, 0x6D, 0xBF),
+    cocoon: Color::Rgb(0x75, 0x3F, 0xC4),
 };
 
 /// `NO_COLOR`: every role is the terminal's own foreground, so no screen
@@ -70,13 +71,13 @@ const PLAIN: Palette = Palette {
     success: Color::Reset,
     error: Color::Reset,
     warn: Color::Reset,
-    water: Color::Reset,
+    cocoon: Color::Reset,
 };
 
 static PALETTE: OnceLock<&'static Palette> = OnceLock::new();
 
 /// Choose the palette for this run: none under `NO_COLOR`, else
-/// `SAKANA_THEME` (`dark` / `light`) when set, else the terminal's own
+/// `MUSHI_THEME` (`dark` / `light`) when set, else the terminal's own
 /// background, else dark.
 ///
 /// Call before anything reads the tty: the terminal's reply to the query
@@ -85,7 +86,7 @@ pub fn init() {
     let palette = if no_color() {
         &PLAIN
     } else {
-        match std::env::var("SAKANA_THEME").as_deref() {
+        match std::env::var("MUSHI_THEME").as_deref() {
             Ok("dark") => &DARK,
             Ok("light") => &LIGHT,
             _ => detect(),
@@ -121,11 +122,11 @@ fn palette() -> &'static Palette {
     PALETTE.get().copied().unwrap_or(&DARK)
 }
 
-/// Brand red — the lone fish, the one highlighted thing.
+/// Brand lime — the lone bug, the one highlighted thing.
 pub fn brand() -> Color {
     palette().brand
 }
-/// Softer red for active accents — markdown list markers.
+/// Softer lime for active accents — markdown list markers.
 pub fn brand_soft() -> Color {
     palette().brand_soft
 }
@@ -153,7 +154,7 @@ pub fn link() -> Color {
 pub fn success() -> Color {
     palette().success
 }
-/// Error, a red apart from the brand's.
+/// Error, the only red.
 pub fn error() -> Color {
     palette().error
 }
@@ -161,9 +162,9 @@ pub fn error() -> Color {
 pub fn warn() -> Color {
     palette().warn
 }
-/// Compaction water-blue — the fish swims blue while the context is folding.
-pub fn water() -> Color {
-    palette().water
+/// Compaction cocoon violet — the bug crawls violet while the context is folding.
+pub fn cocoon() -> Color {
+    palette().cocoon
 }
 
 /// Glyph vocabulary shared by the render modules.
@@ -189,10 +190,10 @@ pub mod glyph {
     pub const DOT: &str = "·";
     /// User-message gutter bar.
     pub const GUTTER: &str = "▌";
-    /// Right-swimming school fish.
-    pub const FISH: &str = "><>";
-    /// Left-swimming lone fish.
-    pub const FISH_FREE: &str = "<><";
+    /// Right-crawling swarm bug.
+    pub const BUG: &str = "8o<";
+    /// Left-crawling lone bug.
+    pub const BUG_LONE: &str = ">o8";
 }
 
 // ── tests ─────────────────────────────────────────────────────────────────
@@ -225,10 +226,10 @@ mod tests {
     }
 
     #[test]
-    fn brand_red_pinned_in_both_palettes() {
-        // The lone fish: #E10600.
-        assert_eq!(DARK.brand, Color::Rgb(0xE1, 0x06, 0x00));
-        assert_eq!(LIGHT.brand, DARK.brand);
+    fn brand_lime_pinned_in_both_palettes() {
+        // The lone bug: firefly lime on dark, leaf green on light.
+        assert_eq!(DARK.brand, Color::Rgb(0xA6, 0xE2, 0x2E));
+        assert_eq!(LIGHT.brand, Color::Rgb(0x46, 0x7A, 0x00));
     }
 
     #[test]
@@ -248,14 +249,18 @@ mod tests {
             // The soft accent is neither the loud brand nor an error.
             assert_ne!(p.brand_soft, p.brand);
             assert_ne!(p.brand_soft, p.error);
+            // Lime is a green too, so it must not read as a success mark.
+            assert_ne!(p.brand, p.success);
+            assert_ne!(p.brand_soft, p.success);
+            assert_ne!(p.brand_soft, p.warn);
             // The in-flight amber never reads as settled success/error.
             assert_ne!(p.warn, p.success);
             assert_ne!(p.warn, p.error);
             assert_ne!(p.success, p.error);
-            // The compacting fish reads as a different activity.
-            assert_ne!(p.water, p.brand);
-            assert_ne!(p.water, p.brand_soft);
-            assert_ne!(p.water, p.tool);
+            // The compacting bug reads as a different activity.
+            assert_ne!(p.cocoon, p.brand);
+            assert_ne!(p.cocoon, p.brand_soft);
+            assert_ne!(p.cocoon, p.tool);
         }
     }
 
@@ -275,7 +280,7 @@ mod tests {
                 p.success,
                 p.error,
                 p.warn,
-                p.water,
+                p.cocoon,
             ];
             for role in roles {
                 let ratio = contrast(role, background);
@@ -295,7 +300,7 @@ mod tests {
     }
 
     #[test]
-    fn fish_swim_in_both_directions() {
-        assert_ne!(glyph::FISH, glyph::FISH_FREE);
+    fn bug_crawl_in_both_directions() {
+        assert_ne!(glyph::BUG, glyph::BUG_LONE);
     }
 }

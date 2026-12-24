@@ -1,4 +1,4 @@
-// Sakana Code tool interface used by the Rust host bindgen.
+// Mushi Code tool interface used by the Rust host bindgen.
 //
 // One component may provide several tools: the manifest declares the specs
 // and `invoke` selects one by name. Payloads stay JSON strings so the

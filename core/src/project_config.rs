@@ -1,12 +1,12 @@
-//! Sakana Code runtime config is split by scope.
+//! Mushi Code runtime config is split by scope.
 //!
 //! Middleware implementations are discovered in the OS config directory's
-//! `ai.sakana.sakanacode/wasm_middleware` subdirectory. The user-level
-//! `$SAKANA_HOME/config.toml` (default `~/.sakana/config.toml`) stores
+//! `mushicode/wasm_middleware` subdirectory. The user-level
+//! `$MUSHI_HOME/config.toml` (default `~/.mushi/config.toml`) stores
 //! global settings; `[runtime.middleware]` manifest paths are no longer
 //! loaded.
 //!
-//! A workspace's `<workspace>/.sakana/config.toml` only controls activation.
+//! A workspace's `<workspace>/.mushi/config.toml` only controls activation.
 //! Omitted module ids are enabled, so project configuration is opt-out:
 //!
 //! ```toml
@@ -27,9 +27,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::pathutils::resolve_relative;
 
-/// The per-workspace config path: `<cwd>/.sakana/config.toml`.
+/// The per-workspace config path: `<cwd>/.mushi/config.toml`.
 pub fn project_config_path(cwd: &Path) -> PathBuf {
-    cwd.join(".sakana").join("config.toml")
+    cwd.join(".mushi").join("config.toml")
 }
 
 /// Project-local middleware activation.
@@ -223,7 +223,7 @@ impl ComponentParametersConfig {
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 pub struct ContextConfig {
     /// Context size at which auto-compaction triggers. Unset means "derive
-    /// from the model catalog". Read-only from sakanacode's side: the file is
+    /// from the model catalog". Read-only from mushicode's side: the file is
     /// hand-authored.
     #[serde(default)]
     pub auto_compact_tokens: Option<u64>,
@@ -323,21 +323,21 @@ impl Default for MiddlewareActivation {
     }
 }
 
-/// Get the user-level sakanacode directory.
+/// Get the user-level mushicode directory.
 ///
-/// Uses `$SAKANA_HOME`, defaulting to `~/.sakana`.
+/// Uses `$MUSHI_HOME`, defaulting to `~/.mushi`.
 ///
-/// A crate test that has not redirected `$SAKANA_HOME` gets `None`, so it can
+/// A crate test that has not redirected `$MUSHI_HOME` gets `None`, so it can
 /// never reach the developer's installed middleware or credentials. Setting
 /// the variable is the sanctioned way to opt a test into a scratch directory.
 pub fn global_config_dir() -> Option<PathBuf> {
-    if let Ok(dir) = std::env::var("SAKANA_HOME") {
+    if let Ok(dir) = std::env::var("MUSHI_HOME") {
         return Some(PathBuf::from(dir));
     }
     if cfg!(test) {
         return None;
     }
-    Some(std::env::home_dir()?.join(".sakana"))
+    Some(std::env::home_dir()?.join(".mushi"))
 }
 
 /// The user-level config path, shared by every workspace. Relative manifests in
@@ -352,7 +352,7 @@ pub fn global_config_path() -> Option<PathBuf> {
 /// process-specific temporary root instead of scanning real user installs.
 pub fn wasm_middleware_dir() -> PathBuf {
     let config_dir = if cfg!(test) {
-        std::env::temp_dir().join(format!("sakanacode-core-test-{}", std::process::id()))
+        std::env::temp_dir().join(format!("mushicode-core-test-{}", std::process::id()))
     } else {
         dirs::config_dir().unwrap_or_else(|| {
             dirs::home_dir().unwrap_or_else(|| {
@@ -360,7 +360,7 @@ pub fn wasm_middleware_dir() -> PathBuf {
             })
         })
     };
-    config_dir.join("ai.sakana.sakanacode/wasm_middleware")
+    config_dir.join("mushicode/wasm_middleware")
 }
 
 impl MiddlewareActivation {
@@ -570,9 +570,9 @@ mod tests {
     fn middleware_directory_uses_isolated_config_root_in_tests() {
         let directory = wasm_middleware_dir();
         assert!(directory.starts_with(
-            std::env::temp_dir().join(format!("sakanacode-core-test-{}", std::process::id()))
+            std::env::temp_dir().join(format!("mushicode-core-test-{}", std::process::id()))
         ));
-        assert!(directory.ends_with("ai.sakana.sakanacode/wasm_middleware"));
+        assert!(directory.ends_with("mushicode/wasm_middleware"));
     }
 
     #[test]
@@ -597,7 +597,7 @@ enabled = true
 
     #[test]
     fn save_preserves_other_runtime_sections() {
-        let dir = std::env::temp_dir().join(format!("sakanacode-config-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mushicode-config-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("config.toml");
         std::fs::write(&path, "[runtime.ui_plugins]\nenabled = false\n").unwrap();
@@ -617,7 +617,7 @@ enabled = true
     #[test]
     fn user_middleware_round_trips_installations_and_resolves_relative_paths() {
         let dir = std::env::temp_dir().join(format!(
-            "sakanacode-user-middleware-config-{}",
+            "mushicode-user-middleware-config-{}",
             std::process::id()
         ));
         let path = dir.join("config.toml");
@@ -641,7 +641,7 @@ enabled = true
     #[test]
     fn saving_the_wasm_tool_section_keeps_the_middleware_section() {
         let dir =
-            std::env::temp_dir().join(format!("sakanacode-user-wasm-tools-{}", std::process::id()));
+            std::env::temp_dir().join(format!("mushicode-user-wasm-tools-{}", std::process::id()));
         let path = dir.join("config.toml");
         let _ = std::fs::remove_file(&path);
 
@@ -668,7 +668,7 @@ enabled = true
     #[test]
     fn component_parameters_round_trip_without_touching_siblings() {
         let dir = std::env::temp_dir().join(format!(
-            "sakanacode-component-parameters-{}",
+            "mushicode-component-parameters-{}",
             std::process::id()
         ));
         let path = dir.join("config.toml");

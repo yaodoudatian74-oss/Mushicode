@@ -1,7 +1,7 @@
-# Sakana Code plugin protocols
+# Mushi Code plugin protocols
 
 This directory is the language-neutral source of truth for JSON exchanged
-between Sakana Code and Wasm plugins. Schemas use JSON Schema Draft 2020-12 and are
+between Mushi Code and Wasm plugins. Schemas use JSON Schema Draft 2020-12 and are
 versioned independently for each plugin API.
 
 WIT and JSON Schema have separate responsibilities:

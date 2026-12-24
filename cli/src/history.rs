@@ -1,7 +1,7 @@
 //! The workspace's prompt history — what `Up` walks back through and `Ctrl+R`
 //! searches.
 //!
-//! Per workspace, in `.sakana/history.jsonl` beside the transcripts, because
+//! Per workspace, in `.mushi/history.jsonl` beside the transcripts, because
 //! a prompt is about the project it was typed at. JSON Lines rather than
 //! plain text so a Shift+Enter prompt survives a round trip as ONE entry.
 //!
@@ -42,7 +42,7 @@ impl History {
     /// corrupt file reads as whatever could be recovered: history is a
     /// convenience, and no failure here is worth delaying a session over.
     pub fn load(cwd: &Path) -> Self {
-        let path = cwd.join(".sakana").join("history.jsonl");
+        let path = cwd.join(".mushi").join("history.jsonl");
         let all: Vec<String> = std::fs::read_to_string(&path)
             .unwrap_or_default()
             .lines()
@@ -158,7 +158,7 @@ mod tests {
     use super::*;
 
     fn file(ws: &tempfile::TempDir) -> PathBuf {
-        ws.path().join(".sakana/history.jsonl")
+        ws.path().join(".mushi/history.jsonl")
     }
 
     #[test]
@@ -232,8 +232,8 @@ mod tests {
     #[test]
     fn a_failed_write_is_reported_once() {
         let ws = tempfile::tempdir().unwrap();
-        // A FILE where the `.sakana` directory should be, so create_dir_all fails.
-        std::fs::write(ws.path().join(".sakana"), "").unwrap();
+        // A FILE where the `.mushi` directory should be, so create_dir_all fails.
+        std::fs::write(ws.path().join(".mushi"), "").unwrap();
         let mut h = History::load(ws.path());
         assert!(h.remember("one").is_some());
         assert!(h.remember("two").is_none());

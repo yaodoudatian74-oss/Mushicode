@@ -9,11 +9,11 @@ use std::io::{BufWriter, Write};
 use std::path::Path;
 
 use anyhow::Result;
-use sakanacode_core::attachments;
-use sakanacode_core::protocol::UserInputPayload;
-use sakanacode_core::session::store::{SessionRow, SessionStore};
-pub use sakanacode_core::transcript::PreviewLine;
-use sakanacode_core::transcript::{self, session_file_path, Record, TranscriptSummary};
+use mushicode_core::attachments;
+use mushicode_core::protocol::UserInputPayload;
+use mushicode_core::session::store::{SessionRow, SessionStore};
+pub use mushicode_core::transcript::PreviewLine;
+use mushicode_core::transcript::{self, session_file_path, Record, TranscriptSummary};
 
 /// A session's name, or `None` when it was never named.
 pub fn read_name(store: &SessionStore, id: &str) -> Option<String> {
@@ -221,7 +221,7 @@ pub(crate) mod fixture {
     /// A scratch workspace holding one transcript built from `lines`.
     /// Returns the workspace and the session id written into it.
     pub(crate) fn seed(tag: &str, lines: &[String]) -> (PathBuf, String) {
-        let cwd = std::env::temp_dir().join(format!("sakanacode_tx_{tag}_{}", std::process::id()));
+        let cwd = std::env::temp_dir().join(format!("mushicode_tx_{tag}_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&cwd);
         let id = "0000000009000-ffffffff".to_string();
         write(&cwd, &id, lines);
@@ -230,7 +230,7 @@ pub(crate) mod fixture {
 
     /// Write one transcript into `cwd` under `id`.
     pub(crate) fn write(cwd: &std::path::Path, id: &str, lines: &[String]) {
-        let path = sakanacode_core::transcript::session_file_path(cwd, id);
+        let path = mushicode_core::transcript::session_file_path(cwd, id);
         std::fs::create_dir_all(path.parent().expect("a sessions dir")).unwrap();
         std::fs::write(&path, format!("{}\n", lines.join("\n"))).unwrap();
     }
@@ -292,13 +292,13 @@ pub(crate) mod fixture {
 mod tests {
     use super::*;
     use fixture::{message, message_at};
-    use sakanacode_core::transcript::session_file_path;
+    use mushicode_core::transcript::session_file_path;
 
     /// A scratch workspace of its own, so parallel tests never share a
     /// sessions directory.
     fn tmp_dir(tag: &str) -> std::path::PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("sakanacode_sessions_{tag}_{}", std::process::id()));
+            std::env::temp_dir().join(format!("mushicode_sessions_{tag}_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -313,7 +313,7 @@ mod tests {
     /// The timestamp carries the id's millis, so recency ordering is exact.
     fn seed_session(cwd: &Path, id: &str, turns: &[(&str, &str)]) {
         let ts = transcript::id_millis(id).unwrap_or(1);
-        let mut lines = vec![message("system", "you are sakanacode")];
+        let mut lines = vec![message("system", "you are mushicode")];
         lines.extend(turns.iter().map(|(role, text)| message_at(ts, role, text)));
         fixture::write(cwd, id, &lines);
     }
@@ -398,7 +398,7 @@ mod tests {
             .collect();
         assert_eq!(
             contents,
-            ["you are sakanacode", "fix the flaky test", "found it"]
+            ["you are mushicode", "fix the flaky test", "found it"]
         );
         assert!(
             matches!(&records[3..], [Record::Queue { pending, .. }] if pending.is_empty()),

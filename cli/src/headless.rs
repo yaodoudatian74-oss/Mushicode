@@ -1,4 +1,4 @@
-//! Headless one-shot mode: `sakana exec "<prompt>"` / `-p` runs a single
+//! Headless one-shot mode: `mushi exec "<prompt>"` / `-p` runs a single
 //! turn of the same `Conversation` the TUI uses, then exits — the scripting
 //! and piping surface, following the codex `exec` output contract.
 //!
@@ -18,7 +18,7 @@
 //! surface grows: [`schema`] is the codex output contract, [`event_log`] the
 //! native-event JSONL, and [`drain`] the per-turn event pump.
 //!
-//! [`Policy`]: sakanacode_core::policy::Policy
+//! [`Policy`]: mushicode_core::policy::Policy
 
 mod drain;
 mod event_log;
@@ -31,8 +31,8 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use anyhow::{Context, Result};
-use sakanacode_core::providers;
-use sakanacode_core::session::store::SessionStore;
+use mushicode_core::providers;
+use mushicode_core::session::store::SessionStore;
 use serde_json::json;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
@@ -53,7 +53,7 @@ pub struct Options {
 
 /// Run a single turn and exit. `Error` terminal → exit(1); `TurnAborted` →
 /// exit(130); `TurnComplete` → exit(0). `prompt: None` reads the prompt from
-/// stdin (the `echo "…" | sakana -p` shape).
+/// stdin (the `echo "…" | mushi -p` shape).
 ///
 /// In `--json` mode even pre-flight failures (no key, empty prompt, broken
 /// engine) keep the contract: a `turn.failed` line on stdout, exit 1, stderr
@@ -112,9 +112,9 @@ async fn run_inner(
     let model = client.model.clone();
     let client = client
         .client()?
-        .with_metadata([("client", "Sakana Code (headless)")])
+        .with_metadata([("client", "Mushi Code (headless)")])
         .with_client_name(&format!(
-            "sakana-code-cli-headless/{}",
+            "mushi-code-cli-headless/{}",
             crate::update::VERSION
         ))
         .with_retry();
@@ -135,11 +135,11 @@ async fn run_inner(
 
     // On stderr in either output mode: stdout stays the JSONL stream.
     let policy = spawn::policy_for(mode, &cwd, allow_network);
-    if let Some(warning) = sakanacode_core::sandbox::warning(&policy) {
+    if let Some(warning) = mushicode_core::sandbox::warning(&policy) {
         eprintln!("warning: {warning}");
     }
     if opts.json {
-        // codex `thread.started`, with the sakanacode record paths as extras.
+        // codex `thread.started`, with the mushicode record paths as extras.
         let header = json!({
             "type": "thread.started",
             "thread_id": convo.session_id(),
@@ -152,7 +152,7 @@ async fn run_inner(
         // The codex-style config block: what this run is, before it runs — so
         // a CI log always shows the model, sandbox, and workspace a surprise
         // came from.
-        eprintln!("Sakana Code v{}", crate::update::VERSION);
+        eprintln!("Mushi Code v{}", crate::update::VERSION);
         eprintln!("--------");
         eprintln!("workdir: {}", cwd.display());
         eprintln!("model: {model}");
@@ -169,7 +169,7 @@ async fn run_inner(
         eprintln!("--------");
         eprintln!("user");
         eprintln!("{prompt}");
-        eprintln!("Sakana Code");
+        eprintln!("Mushi Code");
     }
 
     let sub_id = convo.submitter().user_input(prompt);
@@ -280,7 +280,7 @@ mod tests {
     /// `-o` resolves relative paths against the workspace and creates parents.
     #[test]
     fn last_message_lands_relative_to_the_workspace() {
-        let dir = std::env::temp_dir().join(format!("sakanacode-lastmsg-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mushicode-lastmsg-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         write_last_message(&dir, Path::new("out/reply.md"), "pong").unwrap();

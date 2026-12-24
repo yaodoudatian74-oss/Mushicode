@@ -1,6 +1,6 @@
 //! Append-only JSONL transcript.
 //!
-//! One file per session under `<cwd>/.sakana/sessions/<id>.jsonl`. Every
+//! One file per session under `<cwd>/.mushi/sessions/<id>.jsonl`. Every
 //! message the model sees is appended as one line, in order; resume and
 //! replay reconstruct history from this log alone (ARCHITECTURE §6 —
 //! "trajectory == messages").
@@ -20,7 +20,7 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 use crate::client::message::Message;
-use crate::constants::path::{SAKANA_DIR, SESSIONS_SUBDIR};
+use crate::constants::path::{MUSHI_DIR, SESSIONS_SUBDIR};
 use crate::constants::session_store::{PREVIEW_LINES, SUMMARY_CHARS};
 use crate::middleware::audit::MiddlewarePointAudit;
 use crate::protocol::{EventMsg, QueueMessageState, UserInputPayload};
@@ -276,7 +276,7 @@ pub struct Transcript {
 }
 
 impl Transcript {
-    /// Open (creating) the JSONL file for `session_id` under `cwd/.sakana/sessions/`.
+    /// Open (creating) the JSONL file for `session_id` under `cwd/.mushi/sessions/`.
     pub fn open(cwd: &Path, session_id: &str) -> Self {
         let path = session_file_path(cwd, session_id);
         let mut in_use = false;
@@ -288,7 +288,7 @@ impl Transcript {
             }
             // No lock to be had (an odd filesystem): write unlocked, as before.
             Err(std::fs::TryLockError::Error(e)) => {
-                eprintln!("sakanacode: transcript lock {}: {e}", path.display());
+                eprintln!("mushicode: transcript lock {}: {e}", path.display());
                 Some(file)
             }
         });
@@ -312,7 +312,7 @@ impl Transcript {
         let mut line = match serde_json::to_string(record) {
             Ok(line) => line,
             Err(e) => {
-                eprintln!("sakanacode: transcript encode failed: {e}");
+                eprintln!("mushicode: transcript encode failed: {e}");
                 return false;
             }
         };
@@ -322,7 +322,7 @@ impl Transcript {
             match file.write_all(line.as_bytes()) {
                 Ok(()) => true,
                 Err(e) => {
-                    eprintln!("sakanacode: transcript write {}: {e}", self.path.display());
+                    eprintln!("mushicode: transcript write {}: {e}", self.path.display());
                     false
                 }
             }
@@ -335,7 +335,7 @@ impl Transcript {
         self.file.lock().unwrap().as_ref().is_some_and(|file| {
             file.sync_data()
                 .inspect_err(|e| {
-                    eprintln!("sakanacode: transcript sync {}: {e}", self.path.display());
+                    eprintln!("mushicode: transcript sync {}: {e}", self.path.display());
                 })
                 .is_ok()
         })
@@ -349,7 +349,7 @@ impl Transcript {
 
 /// Where `cwd`'s transcripts live.
 pub fn sessions_dir(cwd: &Path) -> PathBuf {
-    cwd.join(SAKANA_DIR).join(SESSIONS_SUBDIR)
+    cwd.join(MUSHI_DIR).join(SESSIONS_SUBDIR)
 }
 
 /// Path of the transcript file for `session_id` under `cwd`.
@@ -720,14 +720,14 @@ pub fn read_messages(path: &Path) -> Result<Vec<Message>> {
 fn init_file(path: &Path) -> Option<File> {
     if let Some(dir) = path.parent() {
         if let Err(e) = std::fs::create_dir_all(dir) {
-            eprintln!("sakanacode: transcript dir {}: {e}", dir.display());
+            eprintln!("mushicode: transcript dir {}: {e}", dir.display());
             return None;
         }
     }
     match OpenOptions::new().create(true).append(true).open(path) {
         Ok(file) => Some(file),
         Err(e) => {
-            eprintln!("sakanacode: transcript open {}: {e}", path.display());
+            eprintln!("mushicode: transcript open {}: {e}", path.display());
             None
         }
     }
@@ -1006,7 +1006,7 @@ mod tests {
 
         // A log that could not be opened has nothing to sync.
         let blocked = cwd.path().join("blocked");
-        std::fs::write(&blocked, "a file where the .sakana dir would go").unwrap();
+        std::fs::write(&blocked, "a file where the .mushi dir would go").unwrap();
         assert!(!Transcript::open(&blocked, "sess-sync").sync());
     }
 
@@ -1159,11 +1159,11 @@ mod tests {
     }
 
     #[test]
-    fn file_lands_under_sakanacode_sessions() {
+    fn file_lands_under_mushicode_sessions() {
         let cwd_guard = tempfile::tempdir().unwrap();
         let cwd = cwd_guard.path().to_path_buf();
         let tx = Transcript::open(&cwd, "abc");
-        assert_eq!(tx.path(), cwd.join(".sakana/sessions/abc.jsonl").as_path());
+        assert_eq!(tx.path(), cwd.join(".mushi/sessions/abc.jsonl").as_path());
         assert!(tx.path().exists());
     }
 

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Mushi Code">
+  <g fill="none" stroke="#6FA800" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <!-- code brackets, held by the antennae -->
+    <path d="M166 26 146 46l20 20M216 26l20 20-20 20M200 22l-16 48"/>
+    <g transform="translate(-14 26) rotate(45 104 152) translate(104 152) scale(.88) translate(-104 -152)">
+      <!-- antennae -->
+      <path d="M94 74C90 58 82 50 70 46M114 74c4-16 12-24 24-28"/>
+      <!-- head -->
+      <path d="M80 94c0-14 10-22 24-22s24 8 24 22"/>
+      <!-- wing cases -->
+      <path d="M66 132c0-24 14-38 38-38s38 14 38 38v36c0 28-16 46-38 46s-38-18-38-46z"/>
+      <path d="M104 94v120M69 124c22 10 48 10 70 0"/>
+      <!-- legs -->
+      <path d="M66 134 42 120M66 160H36M69 186l-24 18M142 134l24-14M142 160h30M139 186l24 18"/>
+    </g>
+  </g>
+</svg>

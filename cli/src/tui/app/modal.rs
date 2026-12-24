@@ -9,10 +9,10 @@
 use std::cell::Cell;
 use std::time::{Duration, Instant};
 
+use mushicode_core::middleware::ExtCmd;
+use mushicode_core::providers::Quota;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use sakanacode_core::middleware::ExtCmd;
-use sakanacode_core::providers::Quota;
 
 use crate::cli::PermissionMode;
 
@@ -368,7 +368,7 @@ fn status_lines(info: &StatusInfo, width: usize) -> Vec<Line<'static>> {
 
     let mut out = Vec::new();
     // The session by the name a person gave it; an unnamed one says so and
-    // keeps its short id, quietly, for `sakana resume <id>`.
+    // keeps its short id, quietly, for `mushi resume <id>`.
     out.extend(match &info.name {
         Some(name) => row("Session", name.clone(), value),
         None => row(
@@ -420,7 +420,7 @@ mod tests {
             effort: None,
             session: "a1b2c3d4".to_string(),
             name: None,
-            workspace: "sakanacode (main)".to_string(),
+            workspace: "mushicode (main)".to_string(),
             mode: PermissionMode::ReadOnly,
             allow_network: true,
             web_search: true,
@@ -495,8 +495,8 @@ mod tests {
     #[test]
     fn an_open_usage_panel_refreshes_and_survives_a_failed_refresh() {
         let payg = |micro_usd| Quota {
-            billing_mode: sakanacode_core::providers::BillingMode::Payg,
-            pay_as_you_go: Some(sakanacode_core::providers::PaygUsage {
+            billing_mode: mushicode_core::providers::BillingMode::Payg,
+            pay_as_you_go: Some(mushicode_core::providers::PaygUsage {
                 available_amount_micro_usd: micro_usd,
             }),
             ..Quota::unknown()
@@ -520,7 +520,7 @@ mod tests {
         // The account moved to invoicing: a real answer with nothing to
         // show replaces the old numbers instead of leaving them up.
         modal.usage_arrived(Quota {
-            billing_mode: sakanacode_core::providers::BillingMode::PostpaidInvoice,
+            billing_mode: mushicode_core::providers::BillingMode::PostpaidInvoice,
             ..payg(4_000_000)
         });
         assert_eq!(
@@ -587,7 +587,7 @@ mod tests {
             effort: Some("xhigh".to_string()),
             session: "a1b2c3d4".to_string(),
             name: None,
-            workspace: "sakanacode (main)".to_string(),
+            workspace: "mushicode (main)".to_string(),
             mode: PermissionMode::ReadOnly,
             allow_network: true,
             web_search: false,
@@ -655,7 +655,7 @@ mod tests {
             effort: None,
             session: "a1b2c3d4".to_string(),
             name: None,
-            workspace: format!("sakanacode ({})", "z".repeat(50)),
+            workspace: format!("mushicode ({})", "z".repeat(50)),
             mode: PermissionMode::ReadOnly,
             allow_network: true,
             web_search: true,
@@ -691,7 +691,7 @@ mod tests {
             effort: None,
             session: "a1b2c3d4".to_string(),
             name: None,
-            workspace: "sakanacode (main)".to_string(),
+            workspace: "mushicode (main)".to_string(),
             mode: PermissionMode::ReadOnly,
             allow_network: true,
             web_search: true,

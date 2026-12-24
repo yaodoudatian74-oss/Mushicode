@@ -3,7 +3,7 @@ name = "session_title"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Sakana Code WASM middleware: name each session from the conversation it holds."
+description = "Mushi Code WASM middleware: name each session from the conversation it holds."
 publish = false
 
 [lib]

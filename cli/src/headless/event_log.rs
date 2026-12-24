@@ -1,11 +1,11 @@
-//! Append-only JSONL log of the NATIVE sakanacode events, beside the transcript.
+//! Append-only JSONL log of the NATIVE mushicode events, beside the transcript.
 //!
 //! Best-effort: a log that cannot be opened or written never fails the run —
 //! the payload and the exit code always win.
 
 use std::path::{Path, PathBuf};
 
-use sakanacode_core::protocol::Event;
+use mushicode_core::protocol::Event;
 
 pub struct EventLog {
     file: Option<std::fs::File>,
@@ -43,12 +43,12 @@ impl EventLog {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sakanacode_core::protocol::EventMsg;
+    use mushicode_core::protocol::EventMsg;
 
     /// The events log keeps the NATIVE event shape, beside the transcript.
     #[test]
     fn the_event_log_sits_beside_the_transcript() {
-        let dir = std::env::temp_dir().join(format!("sakanacode-headless-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mushicode-headless-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let transcript = dir.join("0000000000001-abcd.jsonl");

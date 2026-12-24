@@ -34,7 +34,7 @@ import type { ModelMetadata } from "./ModelMetadata";
  *      "type": "string"
  *    },
  *    "home": {
- *      "description": "The user's home directory. The host preopens `{home}/.sakana` read-only so a module can read user-level files (for example, `~/.sakana/skills`). Empty when unknown.",
+ *      "description": "The user's home directory. The host preopens `{home}/.mushi` read-only so a module can read user-level files (for example, `~/.mushi/skills`). Empty when unknown.",
  *      "default": "",
  *      "type": "string"
  *    },
@@ -71,7 +71,7 @@ active_model_metadata?: ModelMetadata | null,
  */
 compaction_count: bigint, cwd: string, 
 /**
- *The user's home directory. The host preopens `{home}/.sakana` read-only so a module can read user-level files (for example, `~/.sakana/skills`). Empty when unknown.
+ *The user's home directory. The host preopens `{home}/.mushi` read-only so a module can read user-level files (for example, `~/.mushi/skills`). Empty when unknown.
  */
 home: string, is_subagent: boolean, 
 /**

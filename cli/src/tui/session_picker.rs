@@ -1,9 +1,9 @@
 //! The session selector: a full-screen picker for reopening a past session.
 //!
-//! Codex's `/resume` shape, in sakanacode's terms — the chat UI steps aside and the
+//! Codex's `/resume` shape, in mushicode's terms — the chat UI steps aside and the
 //! selector owns the screen, because choosing which conversation to reopen is
 //! its own task, not a dropdown over a conversation you are still reading.
-//! Reached two ways: `sakana resume` opens it before any session starts,
+//! Reached two ways: `mushi resume` opens it before any session starts,
 //! and `/resume` opens it mid-session (the inline surface suspends the way it
 //! does for `/login`). What comes back is a [`Picked`], which the caller turns
 //! into a resume-respawn.
@@ -25,7 +25,7 @@
 //! a summary of it.
 //!
 //! Rows are grouped by elapsed-time bucket, the one structure the data really
-//! has. The brand's red is spent in exactly one place: the lone fish marking
+//! has. The brand's lime is spent in exactly one place: the lone bug marking
 //! the selection — the banner calls it "the one highlighted thing", and here it
 //! has a job.
 
@@ -33,11 +33,11 @@ use std::path::Path;
 
 use crate::sessions::{PreviewLine, SessionSummary};
 use crossterm::event::{Event as CtEvent, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use mushicode_core::session::store::SessionStore;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Widget};
-use sakanacode_core::session::store::SessionStore;
 use tokio::sync::mpsc;
 
 use super::terminal::TerminalGuard;
@@ -88,7 +88,7 @@ enum Hit {
 /// it means "never mind".
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Context {
-    /// `sakana resume`, before any session exists.
+    /// `mushi resume`, before any session exists.
     Launch,
     /// `/resume`, with a session already running.
     InSession,
@@ -293,8 +293,8 @@ impl SessionPicker {
 
     // ── painting ─────────────────────────────────────────────────────────
     //
-    // Colour is rationed to one loud thing. Brand red marks the selection —
-    // the lone fish and the title it sits on — and appears nowhere else, not
+    // Colour is rationed to one loud thing. Brand lime marks the selection —
+    // the lone bug and the title it sits on — and appears nowhere else, not
     // even in the screen's own heading, so where you are is never in
     // question. Ink carries titles, muted ages and quoted replies, dim
     // everything structural. A fifth role would be decoration and does not
@@ -689,7 +689,7 @@ impl SessionPicker {
 }
 
 /// Underline the query wherever it appears in `text`, keeping the row's own
-/// colour. Underline rather than a colour: red belongs to the selection, and a
+/// colour. Underline rather than a colour: lime belongs to the selection, and a
 /// search hit is emphasis, not a second kind of importance.
 fn highlight(text: &str, query: &str, base: Style) -> Vec<Span<'static>> {
     let Some((at, end)) = ui::find_fold(text, query) else {
@@ -764,7 +764,7 @@ fn short_age(now_ms: u64, then_ms: u64) -> String {
 }
 
 /// A session id shortened to its distinguishing half — the random suffix, not
-/// the shared millis prefix — which is also what `sakana resume <id>` takes
+/// the shared millis prefix — which is also what `mushi resume <id>` takes
 /// back. Mirrors the chat's own `/status` abbreviation.
 fn short_session_id(id: &str) -> String {
     match id.rsplit_once('-') {
@@ -884,7 +884,7 @@ fn relative_age(now_ms: u64, then_ms: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sakanacode_core::transcript::TranscriptSummary;
+    use mushicode_core::transcript::TranscriptSummary;
 
     /// A realistic wall clock, so ages of weeks and months can be expressed
     /// as offsets from it without underflowing.
@@ -958,7 +958,7 @@ mod tests {
             !selected.contains("turn"),
             "length belongs to the pane, not the row: {rows:?}"
         );
-        // The unselected row keeps the same columns, minus the fish.
+        // The unselected row keeps the same columns, minus the bug.
         let other = rows
             .iter()
             .find(|r| r.contains("fix the flaky"))
@@ -1304,7 +1304,7 @@ mod tests {
             said("user", "cat readme"),
             said(
                 "assistant",
-                "Here is the top of README.md — the Sakana Code tagline first.",
+                "Here is the top of README.md — the Mushi Code tagline first.",
             ),
         ];
         sessions
@@ -1334,7 +1334,7 @@ mod tests {
             .position(|r| r.contains("cat README.md for me"))
             .expect("the title match");
         assert!(
-            !rows[matched_title + 1].contains("Sakana Code tagline"),
+            !rows[matched_title + 1].contains("Mushi Code tagline"),
             "{rows:?}"
         );
     }

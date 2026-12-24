@@ -9,14 +9,14 @@ use serde_json::Value;
 
 use super::super::notice::Notice;
 use super::super::toolcard::{self, CardStatus, CardView, Detail};
-use super::super::{banner, edits, fish, markdown, theme, ui, working};
+use super::super::{banner, bug, edits, markdown, theme, ui, working};
 use super::op::Operation;
 use super::App;
 
 /// A committed scrollback entry, stored by SOURCE (not painted text) so it can
 /// be re-rendered at any width. Variants grow as event kinds land.
 pub enum Block {
-    /// The startup banner: brand, school, facts line. Stored as a block so it
+    /// The startup banner: brand, swarm, facts line. Stored as a block so it
     /// scrolls away naturally with the transcript.
     Banner,
     /// The user's submitted prompt.
@@ -65,7 +65,7 @@ pub enum Block {
 /// Ids are `<epoch millis>-<random>`, so every session started in the same
 /// stretch of days shares its leading digits — a leading-8 abbreviation names
 /// nothing. The random suffix is the distinguishing half, and it is what
-/// `sakana resume <id>` accepts back.
+/// `mushi resume <id>` accepts back.
 pub(in crate::tui) fn short_id(id: &str) -> String {
     match id.rsplit_once('-') {
         Some((_, suffix)) if !suffix.is_empty() => suffix.to_string(),
@@ -655,7 +655,7 @@ impl App {
 
     /// The live turn's paint: in-flight tool cards, the streamed text
     /// windowed to its last `text_rows` lines (a dim marker carries the
-    /// hidden count), and the reserved two-line region (fish + words).
+    /// hidden count), and the reserved two-line region (bug + words).
     pub(in crate::tui) fn live_lines_capped(
         &self,
         width: u16,
@@ -749,7 +749,7 @@ impl App {
             ]));
         }
         // The live region is ALWAYS two lines above the composer: the
-        // fish's open water on top (coat and pace follow the operation), and
+        // bug's open ground on top (coat and pace follow the operation), and
         // the words line under it — empty at rest. Reserved in every mode, so
         // a turn starting or ending never adds, removes, or shifts a line.
         let elapsed = self
@@ -758,12 +758,12 @@ impl App {
             .map(|t| t.elapsed().as_secs())
             .unwrap_or(0);
         let coat = match &self.op {
-            Operation::Compact(_) => theme::water(),
+            Operation::Compact(_) => theme::cocoon(),
             Operation::Turn(_) => theme::brand(),
             Operation::Idle(_) => theme::brand_soft(),
         };
         out.push(Line::raw(""));
-        out.push(fish::line_in(&self.swim, width, coat));
+        out.push(bug::line_in(&self.crawl, width, coat));
         out.push(match &self.op {
             Operation::Compact(_) => {
                 working::compacting_line(elapsed, &["esc cancel"], self.anim_frame, width as usize)
@@ -920,7 +920,7 @@ mod tests {
     use super::super::op::{Operation, TurnState};
     use super::super::test_support::*;
     use super::*;
-    use sakanacode_core::protocol::EventMsg;
+    use mushicode_core::protocol::EventMsg;
 
     #[test]
     fn short_id_keeps_the_distinguishing_half() {
@@ -1215,7 +1215,7 @@ mod tests {
             100,
             "no streamed column lost: {text:?}"
         );
-        // Only the streamed rows are wrapped; the fish/working lines are
+        // Only the streamed rows are wrapped; the bug/working lines are
         // sized by their own rules.
         assert!(text
             .iter()
@@ -1263,7 +1263,7 @@ mod tests {
         app.commit(Block::Raw("first note".into()));
         let text: String = flat(&app.take_unflushed_lines(80)).join("\n");
         assert!(
-            text.contains("Sakana Code") && text.contains("first note"),
+            text.contains("Mushi Code") && text.contains("first note"),
             "banner + note flush together"
         );
 

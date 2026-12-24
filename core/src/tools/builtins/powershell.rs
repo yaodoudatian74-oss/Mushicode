@@ -162,7 +162,7 @@ mod tests {
     async fn confined_modes_run_sandboxed_or_fail_closed() {
         // Under the real home, like a project (see `sandbox::windows`).
         let ws = tempfile::Builder::new()
-            .prefix("sakanacode_ro_")
+            .prefix("mushicode_ro_")
             .tempdir_in(dirs::home_dir().unwrap())
             .unwrap();
         let args = serde_json::json!({ "command": "Set-Content probe.txt x; exit 3" }).to_string();
@@ -195,7 +195,7 @@ mod tests {
     async fn confined_modes_run_ps1_scripts() {
         // Under the real home, like a project (see `sandbox::windows`).
         let ws = tempfile::Builder::new()
-            .prefix("sakanacode_ps1_")
+            .prefix("mushicode_ps1_")
             .tempdir_in(dirs::home_dir().unwrap())
             .unwrap();
         std::fs::write(ws.path().join("hello.ps1"), "'ps1 ran'").unwrap();

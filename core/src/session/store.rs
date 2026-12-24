@@ -1,6 +1,6 @@
 //! The index of sessions across workspaces.
 //!
-//! SQLite at `$SAKANA_HOME/sessions.db`, shared by every frontend. The
+//! SQLite at `$MUSHI_HOME/sessions.db`, shared by every frontend. The
 //! transcript stays the trajectory; a row is what a list needs, and
 //! [`SessionStore::backfill`] rebuilds rows from transcripts.
 //!
@@ -89,7 +89,7 @@ pub struct SessionStore {
 }
 
 impl SessionStore {
-    /// The default location, `$SAKANA_HOME/sessions.db`; `None` without a home.
+    /// The default location, `$MUSHI_HOME/sessions.db`; `None` without a home.
     pub fn default_path() -> Option<PathBuf> {
         Some(crate::project_config::global_config_dir()?.join(DB_FILE))
     }
@@ -111,7 +111,7 @@ impl SessionStore {
     /// be opened, logged once.
     pub fn open_default() -> Self {
         let opened = Self::default_path()
-            .ok_or_else(|| anyhow::anyhow!("no home folder for $SAKANA_HOME"))
+            .ok_or_else(|| anyhow::anyhow!("no home folder for $MUSHI_HOME"))
             .and_then(|path| Self::open(&path));
         opened.unwrap_or_else(|e| {
             log::warn!("session index unavailable ({e:#}); indexing this run only");

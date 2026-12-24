@@ -1,36 +1,36 @@
-# sakana
+# mushi
 
-The terminal frontend for [sakanacode-core](../core/README.md). The core
+The terminal frontend for [mushicode-core](../core/README.md). The core
 library runs in-process and owns the agent logic.
 
-See the **[CLI user guide](../docs/USER_GUIDE.md#2-interactive-cli-sakana-tui)**
-for a walkthrough or [Support](../SUPPORT.md) for help and bug reports.
+See the **[CLI user guide](../docs/USER_GUIDE.md#1-interactive-cli-mushi-tui)**
+for a walkthrough, and [Issues](https://github.com/yaodoudatian74-oss/Mushicode/issues) for bug reports.
 
 ```bash
-sakana                        # launch the interactive terminal UI (TUI)
-sakana resume                 # pick a past session in this workspace to reopen
-sakana resume --last          # reopen the most recently active session
-sakana resume "flaky hunt"    # reopen a session by its /rename name or short ID
-sakana resume --last --fork   # continue in a copy of a session, leaving the original as it is
-sakana exec "fix the tests"   # run one prompt headlessly and exit
-echo "prompt" | sakana -p     # pipe a prompt in from stdin
-sakana exec … --json          # emit machine-readable JSONL event stream
-sakana exec … -o out.md       # write the final assistant message to a file
-sakana login                  # browser sign-in; stores the key on this machine
-sakana login --manual         # paste a key instead (default over SSH / headless)
-sakana login --browser        # force the browser flow
-sakana logout                 # remove the stored key
-sakana doctor                 # report effective config, auth, and sandbox state
-sakana update                 # install the latest release (release builds)
-sakana module list            # list middleware modules + load status
-sakana module check <path>    # validate one module (middleware or engine)
-sakana module new @me/guard --kind middleware --language go --hooks tool.before_execute
-sakana module build guard/manifest.toml
+mushi                        # launch the interactive terminal UI (TUI)
+mushi resume                 # pick a past session in this workspace to reopen
+mushi resume --last          # reopen the most recently active session
+mushi resume "flaky hunt"    # reopen a session by its /rename name or short ID
+mushi resume --last --fork   # continue in a copy of a session, leaving the original as it is
+mushi exec "fix the tests"   # run one prompt headlessly and exit
+echo "prompt" | mushi -p     # pipe a prompt in from stdin
+mushi exec … --json          # emit machine-readable JSONL event stream
+mushi exec … -o out.md       # write the final assistant message to a file
+mushi login                  # browser sign-in; stores the key on this machine
+mushi login --manual         # paste a key instead (default over SSH / headless)
+mushi login --browser        # force the browser flow
+mushi logout                 # remove the stored key
+mushi doctor                 # report effective config, auth, and sandbox state
+mushi update                 # install the latest release (release builds)
+mushi module list            # list middleware modules + load status
+mushi module check <path>    # validate one module (middleware or engine)
+mushi module new @me/guard --kind middleware --language go --hooks tool.before_execute
+mushi module build guard/manifest.toml
 ```
 
-## Interactive TUI (`sakana` & `sakana resume`)
+## Interactive TUI (`mushi` & `mushi resume`)
 
-Running `sakana` (or `sakana resume`) opens the interactive terminal UI in the
+Running `mushi` (or `mushi resume`) opens the interactive terminal UI in the
 current workspace (`-C` / `--cwd <DIR>` overrides the workspace directory).
 
 ### Slash commands
@@ -54,7 +54,7 @@ Type `/` in the composer to open the command palette (`Up`/`Down` to select,
 | `/rename <name>` | Name this session so `/resume` can find it |
 | `/login` | Sign in and store an API key on this machine |
 | `/logout` | Sign out and remove the stored API key |
-| `/exit` (alias: `/quit`) | Quit Sakana Code |
+| `/exit` (alias: `/quit`) | Quit Mushi Code |
 
 ### Keyboard shortcuts
 
@@ -76,27 +76,27 @@ Type `/` in the composer to open the command palette (`Up`/`Down` to select,
 | `Ctrl+C` | Stop a running turn, clear non-empty input, or press twice on empty input to quit |
 | `Ctrl+D` | Stop a running turn, or quit when the composer is empty |
 
-## Headless & scripting (`sakana exec` / `-p`)
+## Headless & scripting (`mushi exec` / `-p`)
 
-Use `sakana exec [PROMPT]` or `-p` / `--prompt [PROMPT]` for non-interactive
+Use `mushi exec [PROMPT]` or `-p` / `--prompt [PROMPT]` for non-interactive
 automation and shell pipelines. Omit `PROMPT` (or pass `-`) to read the prompt
 from `stdin`:
 
 Headless runs load repository instructions without a trust prompt. Only run
 them on code you trust. For untrusted code, use an isolated CI runner without
 access to sensitive credentials and with restricted network access.
-`--deny-network` limits shell commands, not Sakana Code's own model connection.
+`--deny-network` limits shell commands, not Mushi Code's own model connection.
 
 ```sh
 # Direct prompt
-sakana exec "run cargo test and summarize any failures"
+mushi exec "run cargo test and summarize any failures"
 
 # Stdin pipeline
-echo "review the current git diff for bugs" | sakana -p
-cat prompt.txt | sakana exec -
+echo "review the current git diff for bugs" | mushi -p
+cat prompt.txt | mushi exec -
 
 # Machine-readable JSONL event stream on stdout + save final message
-sakana exec "generate release notes" --json -o RELEASE_NOTES.md
+mushi exec "generate release notes" --json -o RELEASE_NOTES.md
 ```
 
 ### Global & headless flags
@@ -105,8 +105,8 @@ sakana exec "generate release notes" --json -o RELEASE_NOTES.md
 | --- | --- |
 | `-p, --prompt [PROMPT]` | Run one prompt headlessly and exit (shorthand for `exec`) |
 | `-C, --cwd <DIR>` (alias: `--cd`) | Working directory for the session |
-| `--model <NAME>` | Override the model for this run (over `SAKANA_MODEL`) |
-| `--effort <NAME>` | Override reasoning effort (`high`, `xhigh`; over `SAKANA_REASONING_EFFORT`) |
+| `--model <NAME>` | Override the model for this run (over `MUSHI_MODEL`) |
+| `--effort <NAME>` | Override reasoning effort (`high`, `xhigh`; over `MUSHI_REASONING_EFFORT`) |
 | `--permission-mode <MODE>` | Sandbox mode: `read-only`, `workspace-write` (default), or `full-access` |
 | `--yolo` | Shorthand for `--permission-mode full-access` |
 | `--deny-network` | Block network access in sandboxed shell commands |
@@ -116,45 +116,31 @@ sakana exec "generate release notes" --json -o RELEASE_NOTES.md
 
 ## Auth & environment
 
-- Signed macOS release builds use the system Keychain (service `sakanacode`).
-  Linux builds and default source builds use `$SAKANA_HOME/credentials.json`
-  (owner-only, plain text; `SAKANA_HOME` defaults to `~/.sakana`).
-- Env: `SAKANA_API_KEY`, `SAKANA_MODEL`, and `SAKANA_REASONING_EFFORT` override the defaults.
+- Builds with the `keychain` feature use the system Keychain (service
+  `mushicode`). Default builds use `$MUSHI_HOME/credentials.json`
+  (owner-only, plain text; `MUSHI_HOME` defaults to `~/.mushi`).
+- Env: `SAKANA_API_KEY`, `MUSHI_MODEL`, and `MUSHI_REASONING_EFFORT` override the defaults.
 - Theme: the terminal UI asks the terminal for its background and paints a
-  dark or a light palette to match; `SAKANA_THEME=dark` or `light` forces one.
+  dark or a light palette to match; `MUSHI_THEME=dark` or `light` forces one.
 - Web search: the provider's `web_search` tool is on by default. Switch it
   off for one run with `--no-web-search`, or persistently with
-  `[runtime.client] web_search = false` in `$SAKANA_HOME/config.toml`.
+  `[runtime.client] web_search = false` in `$MUSHI_HOME/config.toml`.
   `doctor` reports the effective setting.
-- Configuration reference: see [Configuration Reference (`config.toml`)](../docs/USER_GUIDE.md#4-configuration-reference-configtoml) for supported keys, types, precedence, and working examples.
+- Configuration reference: see [Configuration Reference (`config.toml`)](../docs/USER_GUIDE.md#3-configuration-reference-configtoml) for supported keys, types, precedence, and working examples.
 - `doctor` exits non-zero when no key is configured, so it works as a
   preflight check in scripts.
 
-## Updates
-
-Install Sakana Code CLI with our auto-installer:
+## Install & updates
 
 ```bash
-curl -fsSL https://dl.code.sakana.ai/cli/install.sh | sh
+cargo install --git https://github.com/yaodoudatian74-oss/Mushicode mushicode --locked
 ```
 
-Each version lives in `$SAKANA_HOME/cli/versions/<version>`; `current` points
-at the one `~/.local/bin/sakana` runs. The terminal UI checks for a new
-release channel shortly after launch and every six hours, installs it in the 
-background, and shows
-`✓ updated to <version> · restart to apply` at the bottom right. Open sessions
-keep their version; the next launch runs the new one.
-
-- `sakana update` installs the latest release now.
-- `SAKANA_DISABLE_AUTOUPDATE=1` stops the background install.
-- `sakana install` adopts the running release binary and repairs the link.
-  When `~/.local/bin` is not on your PATH, it adds one line to your shell's
-  profile (`.zshrc`, bash's login profile on macOS or `.bashrc`, or fish's
-  `conf.d`); `SAKANA_NO_MODIFY_PATH=1` skips that.
-- `doctor` reports the install line.
-- `sakana show-third-party-licenses` pages the dependency license texts the
-  release binary embeds (in `less`); source builds do not carry the command.
-- Source builds (`cargo build`) never update themselves.
+Rerun it with `--force` to update. Mushi Code has no release server, so it
+never downloads or replaces itself: `mushi update` and `mushi install` only
+work in a build stamped with `MUSHI_RELEASE_VERSION`, an update host
+(`MUSHI_CODE_BUILD_UPDATER_BASE_URL`) and a signing key
+(`MUSHI_UPDATE_PUBKEY`) of your own.
 
 ## Build
 

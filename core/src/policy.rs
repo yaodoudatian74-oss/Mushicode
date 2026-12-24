@@ -622,8 +622,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn locate_write_denies_protected_subpath_via_symlink() {
-        let root =
-            std::env::temp_dir().join(format!("sakanacode_protected_{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("mushicode_protected_{}", std::process::id()));
         let ws = root.join("ws");
         std::fs::create_dir_all(ws.join(".git/hooks")).unwrap();
         let hook = ws.join(".git/hooks/pre-commit");
@@ -854,21 +853,21 @@ mod tests {
             (".cargo/config.toml", ".Cargo/config.toml", ".cargo"),
             (".cargo/config.toml", ".cargo/CONFIG.TOML", ".cargo"),
             (".cargo/config.toml", ".Cargo/Config.toml", ""),
-            (".sakana/config.toml", ".SAKANA/config.toml", ".sakana"),
-            (".sakana/config.toml", ".SAKANA/config.toml", ""),
+            (".mushi/config.toml", ".MUSHI/config.toml", ".mushi"),
+            (".mushi/config.toml", ".MUSHI/config.toml", ""),
             // LONG S, KELVIN SIGN and the `fi` ligature: lowercasing alone
             // leaves them apart from `s`, `k` and `fi`.
-            (".sakana/config.toml", ".\u{17f}akana/config.toml", ""),
+            (".mushi/config.toml", ".mu\u{17f}hi/config.toml", ""),
             (
-                ".sakana/config.toml",
-                ".sa\u{212a}ana/config.toml",
-                ".sakana",
+                ".agents/skills/x.md",
+                ".agents/s\u{212a}ills/x.md",
+                ".agents",
             ),
             (".cargo/config.toml", ".cargo/con\u{fb01}g.toml", ".cargo"),
             // ZERO WIDTH NON-JOINER and the BOM, which HFS+ skips in a name.
             (".git/config", ".g\u{200c}it/config", ".git"),
             (".cargo/config.toml", ".c\u{200c}argo/config.toml", ".cargo"),
-            (".sakana/config.toml", ".sakana\u{feff}/config.toml", ""),
+            (".mushi/config.toml", ".mushi\u{feff}/config.toml", ""),
         ];
         for (trap, spelled, beforehand) in cases {
             for trap_exists in [false, true] {
@@ -900,7 +899,7 @@ mod tests {
     fn symlinked_trap_files_are_protected_at_both_ends() {
         let base = tempfile::tempdir().unwrap();
         let ws = base.path().join("ws");
-        for (link, real) in [(".sakana", "real"), (".cargo", "build")] {
+        for (link, real) in [(".mushi", "real"), (".cargo", "build")] {
             std::fs::create_dir_all(ws.join(real)).unwrap();
             std::os::unix::fs::symlink(real, ws.join(link)).unwrap();
         }
@@ -909,7 +908,7 @@ mod tests {
 
         for path in [
             "real/config.toml",
-            ".SAKANA/config.toml",
+            ".MUSHI/config.toml",
             "build/config.toml",
             "build/Config.toml",
             ".CARGO/config.toml",
@@ -919,7 +918,7 @@ mod tests {
                 "{path}"
             );
         }
-        assert!(denied(policy.confined_remove(&ws.join(".SAKANA"))));
+        assert!(denied(policy.confined_remove(&ws.join(".MUSHI"))));
         assert_eq!(tree(&ws), before);
         for path in ["notes.txt", "build/notes.toml"] {
             policy.confined_write(&ws.join(path), b"fine").unwrap();
@@ -1149,7 +1148,7 @@ mod tests {
             "/work/space/.git/config",
             "/work/space/.git/commondir",
             "/work/space/.cargo/config.toml",
-            "/work/space/.sakana/config.toml",
+            "/work/space/.mushi/config.toml",
         ] {
             assert!(!p.check_write(Path::new(trap)), "{trap}");
         }
@@ -1161,7 +1160,7 @@ mod tests {
             "/work/space/.git/hooks",
             "/work/space/.git/config",
             "/work/space/.git/commondir",
-            "/work/space/.sakana",
+            "/work/space/.mushi",
         ] {
             assert!(protected.contains(&PathBuf::from(trap)), "{trap}");
         }
@@ -1219,7 +1218,7 @@ mod tests {
         let p = ws();
         assert_eq!(p.hidden(home()), None);
         let secrets = p.secret_paths(home());
-        for secret in [".aws", ".cargo/credentials", ".sakana/credentials.json"] {
+        for secret in [".aws", ".cargo/credentials", ".mushi/credentials.json"] {
             assert!(secrets.contains(&Path::new(HOME).join(secret)), "{secret}");
         }
     }

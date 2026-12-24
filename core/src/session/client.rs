@@ -1,7 +1,7 @@
-//! Frontend interface for `sakanacode-core`.
+//! Frontend interface for `mushicode-core`.
 //!
 //! The module exposes [`Conversation`] that is a front-end interface of
-//! Sakana Code's chat sessions.
+//! Mushi Code's chat sessions.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};

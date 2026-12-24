@@ -51,7 +51,7 @@ impl std::fmt::Display for OpenSessionError {
         match self {
             Self::SessionInUse { session_id } => write!(
                 f,
-                "session {} is open in another sakanacode process",
+                "session {} is open in another mushicode process",
                 session_id
             ),
             Self::TrustRequired { session_id, .. } => write!(

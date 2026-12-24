@@ -27,7 +27,7 @@ max_output_bytes = 262144
 
 [parameters]
 template = """
-{% if is_subagent and original_system_prompt %}{{ original_system_prompt }}{% else %}You are a capable coding agent "sakanacode" working in the user's repository{% if project_name %} “{{ project_name }}”{% endif %}.
+{% if is_subagent and original_system_prompt %}{{ original_system_prompt }}{% else %}You are a capable coding agent "mushicode" working in the user's repository{% if project_name %} “{{ project_name }}”{% endif %}.
 
 Work collaboratively with the user to understand the task, inspect the relevant code, make focused changes, and verify the result.
 - Preserve existing user changes and avoid unrelated edits.

@@ -14,7 +14,7 @@ toolchain = "cargo-component"
 # The module reads no files and opens no sockets, but a Rust/WASI guest imports
 # the standard WASI environment interface to start at all, so it must be linked
 # (same reason as `std_modules/base_system_prompt`). What that grants beyond the
-# runtime itself is read-only preopens of the project cwd and `~/.sakana`, which
+# runtime itself is read-only preopens of the project cwd and `~/.mushi`, which
 # this module never opens.
 [links]
 wasi = true

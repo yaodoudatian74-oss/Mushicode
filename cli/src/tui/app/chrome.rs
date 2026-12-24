@@ -202,12 +202,12 @@ impl App {
                 "ctrl+c again to quit"
             } else {
                 [
-                    "Ask Sakana Code  ·  enter send  ·  ctrl+c quit",
-                    "Ask Sakana Code  ·  enter send",
+                    "Ask Mushi Code  ·  enter send  ·  ctrl+c quit",
+                    "Ask Mushi Code  ·  enter send",
                 ]
                 .into_iter()
                 .find(|hint| 2 + ui::cols(hint) <= area.width as usize)
-                .unwrap_or("Ask Sakana Code")
+                .unwrap_or("Ask Mushi Code")
             };
             Paragraph::new(Line::from(vec![
                 caret,
@@ -307,7 +307,7 @@ fn update_notice(status: &Status, short: bool) -> Line<'static> {
             )];
             if !short {
                 spans.push(Span::styled(
-                    format!(" {dot} sakana update"),
+                    format!(" {dot} mushi update"),
                     Style::default().fg(theme::dim()),
                 ));
             }
@@ -447,7 +447,7 @@ mod tests {
         assert_eq!(
             rows(wide),
             (
-                "› Ask Sakana Code  ·  enter send  ·  ctrl+c quit".into(),
+                "› Ask Mushi Code  ·  enter send  ·  ctrl+c quit".into(),
                 full_status.clone()
             )
         );
@@ -464,13 +464,13 @@ mod tests {
             "then the hint goes: {status:?}"
         );
         let (hint, status) = rows(44);
-        assert_eq!(hint, "› Ask Sakana Code  ·  enter send");
+        assert_eq!(hint, "› Ask Mushi Code  ·  enter send");
         assert!(
             status.contains('…') && status.ends_with("71afa2 · workspace-write"),
             "{status:?}"
         );
         let (hint, status) = rows(30);
-        assert_eq!(hint, "› Ask Sakana Code");
+        assert_eq!(hint, "› Ask Mushi Code");
         assert!(
             !status.contains("71afa2") && status.ends_with("· workspace-write"),
             "{status:?}"
@@ -538,11 +538,11 @@ mod tests {
             busy_lines.len(),
             "turn boundaries must not change the live footprint"
         );
-        // Idle: fish line present, words line blank. Busy: words fill in.
+        // Idle: bug line present, words line blank. Busy: words fill in.
         let flat = |l: &ratatui::text::Line| -> String {
             l.spans.iter().map(|s| s.content.clone()).collect()
         };
-        assert!(flat(&idle_lines[idle_lines.len() - 2]).contains("><>"));
+        assert!(flat(&idle_lines[idle_lines.len() - 2]).contains("8o<"));
         assert!(flat(idle_lines.last().unwrap()).trim().is_empty());
         assert!(flat(busy_lines.last().unwrap()).contains("esc interrupt"));
 

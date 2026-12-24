@@ -2006,6 +2006,90 @@ dependencies = [
 ]
 
 [[package]]
+name = "mushicode"
+version = "0.2.1"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "clap",
+ "crossterm",
+ "fern",
+ "flate2",
+ "jiff",
+ "libc",
+ "log",
+ "minisign",
+ "minisign-verify",
+ "mushicode-core",
+ "ratatui",
+ "reqwest",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tar",
+ "tempfile",
+ "terminal-colorsaurus",
+ "tokio",
+ "toml 0.8.23",
+ "unicode-segmentation",
+ "unicode-width 0.2.0",
+]
+
+[[package]]
+name = "mushicode-core"
+version = "0.2.1"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "cap-fs-ext",
+ "cap-std",
+ "dirs",
+ "either",
+ "file-format",
+ "futures",
+ "glob",
+ "http",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "image",
+ "indexmap",
+ "jiff",
+ "keyring",
+ "landlock",
+ "libc",
+ "log",
+ "mxc-sdk",
+ "open",
+ "path-clean",
+ "percent-encoding",
+ "rand 0.8.6",
+ "regex",
+ "reqwest",
+ "rusqlite",
+ "rusqlite_migration",
+ "rustls",
+ "rustls-native-certs",
+ "seccompiler",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+ "tokio-rustls",
+ "tokio-util",
+ "toml 0.8.23",
+ "ts-rs",
+ "typify",
+ "wasmtime",
+ "wasmtime-wasi",
+ "wasmtime-wasi-http",
+ "webpki-roots",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "mxc-sdk"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2819,90 +2903,6 @@ name = "ryu"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
-
-[[package]]
-name = "sakanacode"
-version = "0.2.1"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "clap",
- "crossterm",
- "fern",
- "flate2",
- "jiff",
- "libc",
- "log",
- "minisign",
- "minisign-verify",
- "ratatui",
- "reqwest",
- "sakanacode-core",
- "semver",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tar",
- "tempfile",
- "terminal-colorsaurus",
- "tokio",
- "toml 0.8.23",
- "unicode-segmentation",
- "unicode-width 0.2.0",
-]
-
-[[package]]
-name = "sakanacode-core"
-version = "0.2.1"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "cap-fs-ext",
- "cap-std",
- "dirs",
- "either",
- "file-format",
- "futures",
- "glob",
- "http",
- "http-body-util",
- "hyper",
- "hyper-util",
- "image",
- "indexmap",
- "jiff",
- "keyring",
- "landlock",
- "libc",
- "log",
- "mxc-sdk",
- "open",
- "path-clean",
- "percent-encoding",
- "rand 0.8.6",
- "regex",
- "reqwest",
- "rusqlite",
- "rusqlite_migration",
- "rustls",
- "rustls-native-certs",
- "seccompiler",
- "semver",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tokio",
- "tokio-rustls",
- "tokio-util",
- "toml 0.8.23",
- "ts-rs",
- "typify",
- "wasmtime",
- "wasmtime-wasi",
- "wasmtime-wasi-http",
- "webpki-roots",
- "windows-sys 0.61.2",
-]
 
 [[package]]
 name = "salsa20"

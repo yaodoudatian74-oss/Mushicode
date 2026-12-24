@@ -309,7 +309,7 @@ fn atomic_temp_options(_replacing: bool) -> OpenOptions {
 /// still has a temp sibling.
 fn temp_sibling_rel(rel: &Path) -> PathBuf {
     let nonce: u64 = rand::random();
-    let tmp = format!(".sakana-{nonce:x}.tmp");
+    let tmp = format!(".mushi-{nonce:x}.tmp");
     match rel.parent() {
         Some(parent) if !parent.as_os_str().is_empty() => parent.join(tmp),
         _ => PathBuf::from(tmp),
@@ -386,16 +386,16 @@ mod tests {
             (r"C:\", r"C:\"),
             (r"C:\..\..", r"C:\"),
             (
-                r"C:\__sakana_missing__\nested\..\file.txt",
-                r"C:\__sakana_missing__\file.txt",
+                r"C:\__mushi_missing__\nested\..\file.txt",
+                r"C:\__mushi_missing__\file.txt",
             ),
             (
-                "C:/__sakana_missing__/nested/../file.txt",
-                r"C:\__sakana_missing__\file.txt",
+                "C:/__mushi_missing__/nested/../file.txt",
+                r"C:\__mushi_missing__\file.txt",
             ),
             (
-                r"\\?\C:\__sakana_missing__\nested\..\file.txt",
-                r"\\?\C:\__sakana_missing__\file.txt",
+                r"\\?\C:\__mushi_missing__\nested\..\file.txt",
+                r"\\?\C:\__mushi_missing__\file.txt",
             ),
             (r"\\server\share\", r"\\server\share\"),
             (r"\\?\UNC\server\share\", r"\\?\UNC\server\share\"),

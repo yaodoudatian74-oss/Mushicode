@@ -9,7 +9,7 @@
 //! - `keychain` feature on: the OS credential store (`keychain.rs`). Only the
 //!   signed macOS release builds enable it — an unstable ad-hoc signature
 //!   makes the keychain ask for the login password on every rebuild.
-//! - off: `~/.sakana/credentials.json` (`file_store.rs`).
+//! - off: `~/.mushi/credentials.json` (`file_store.rs`).
 
 #[cfg(not(feature = "keychain"))]
 mod file_store;
@@ -85,13 +85,13 @@ fn validate(what: &str, part: &str, allow_separator: bool) -> Result<()> {
     Ok(())
 }
 
-// ---- The system (sakana) API key ---------------------------------------
+// ---- The system (mushi) API key ---------------------------------------
 // One well-known tenant of the vault: namespace `system`, key `api_key`.
 
 const SYSTEM_NAMESPACE: &str = "system";
 const SYSTEM_KEY: &str = "api_key";
 
-/// API key saved by a previous `sakana login`.
+/// API key saved by a previous `mushi login`.
 pub fn load_api_key() -> Option<String> {
     get(SYSTEM_NAMESPACE, SYSTEM_KEY)
 }

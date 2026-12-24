@@ -92,7 +92,7 @@ fn pipe_to_command(program: &str, args: &[&str], text: &str) -> Result<(), Strin
 #[cfg(test)]
 mod tests {
     use crossterm::event::KeyCode;
-    use sakanacode_core::protocol::EventMsg;
+    use mushicode_core::protocol::EventMsg;
 
     use super::super::super::test_support::{ev, k, mk, turn_id, typ};
     use super::super::super::Block;

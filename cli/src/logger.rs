@@ -1,4 +1,4 @@
-//! The CLI's log file, `$SAKANA_HOME/cli-log.txt`: `log` records from this
+//! The CLI's log file, `$MUSHI_HOME/cli-log.txt`: `log` records from this
 //! crate and the core, panics with a backtrace, and stderr while the TUI owns
 //! the screen. One file a user can send when a run goes wrong.
 
@@ -10,7 +10,7 @@ use crate::update::VERSION;
 
 /// `None` without a home folder.
 pub fn path() -> Option<PathBuf> {
-    Some(sakanacode_core::project_config::global_config_dir()?.join("cli-log.txt"))
+    Some(mushicode_core::project_config::global_config_dir()?.join("cli-log.txt"))
 }
 
 /// Start logging. Best-effort: a run that cannot open the file logs nothing.
@@ -24,7 +24,7 @@ pub fn init() {
         let _ = dispatch.apply();
     }
     log::info!(
-        "sakana {VERSION} on {} {}",
+        "mushi {VERSION} on {} {}",
         std::env::consts::OS,
         std::env::consts::ARCH
     );
@@ -63,7 +63,7 @@ fn keep_panics(path: PathBuf) {
             // A closed stderr must not cause a second panic in this hook.
             let _ = writeln!(
                 std::io::stderr(),
-                "sakana: crash details saved to {}",
+                "mushi: crash details saved to {}",
                 path.display()
             );
         }
@@ -79,7 +79,7 @@ fn record_panic(path: &Path, panic: &dyn Display) -> std::io::Result<()> {
         .open(path)?;
     writeln!(
         file,
-        "[{}][panic][ERROR] sakana {VERSION}: {panic}\n{}",
+        "[{}][panic][ERROR] mushi {VERSION}: {panic}\n{}",
         now(),
         std::backtrace::Backtrace::force_capture()
     )
@@ -98,7 +98,7 @@ mod tests {
             logger.log(
                 &log::Record::builder()
                     .level(level)
-                    .target("sakanacode_core::session")
+                    .target("mushicode_core::session")
                     .args(format_args!("{message}"))
                     .build(),
             );
@@ -109,7 +109,7 @@ mod tests {
 
         let log = std::fs::read_to_string(&path).unwrap();
         let (stamp, rest) = log.trim_end().split_at("[2026-01-01][00:00:00]".len());
-        assert_eq!(rest, "[sakanacode_core::session][WARN] llm call failed");
+        assert_eq!(rest, "[mushicode_core::session][WARN] llm call failed");
         assert!(stamp.starts_with("[20") && stamp.ends_with(']'), "{stamp}");
     }
 
@@ -124,7 +124,7 @@ mod tests {
         let mut lines = log.lines();
         assert_eq!(lines.next(), Some("earlier line"));
         let panic = lines.next().unwrap();
-        assert!(panic.contains("[panic][ERROR] sakana "), "{panic}");
+        assert!(panic.contains("[panic][ERROR] mushi "), "{panic}");
         assert!(panic.ends_with(": index out of bounds"), "{panic}");
         assert!(
             log.contains("a_panic_is_appended_with_its_backtrace"),

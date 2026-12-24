@@ -414,7 +414,7 @@ mod tests {
     use super::super::test_support::*;
     use super::*;
     use crossterm::event::{KeyCode, KeyModifiers};
-    use sakanacode_core::protocol::EventMsg;
+    use mushicode_core::protocol::EventMsg;
 
     fn screen(app: &mut App, w: u16, h: u16) -> Vec<String> {
         let area = Rect::new(0, 0, w, h);
@@ -488,8 +488,8 @@ mod tests {
             "the other call is its row: {text}"
         );
         assert!(
-            text.contains("><> ○ Ran"),
-            "the fish marks the running call: {text}"
+            text.contains("8o< ○ Ran"),
+            "the bug marks the running call: {text}"
         );
         assert_eq!(
             text.matches("--flag").count(),
@@ -513,7 +513,7 @@ mod tests {
         end(&mut app, "c2", "warning: one");
         begin(&mut app, "c3", "git diff --stat");
         let text = screen(&mut app, 80, 24).join("\n");
-        assert!(text.contains("><> ○ Ran"), "on the newest: {text}");
+        assert!(text.contains("8o< ○ Ran"), "on the newest: {text}");
         assert!(text.contains("git diff --stat"), "{text}");
 
         app.on_term_event(k(KeyCode::Up));
@@ -531,7 +531,7 @@ mod tests {
 
         app.on_term_event(k(KeyCode::End));
         let text = screen(&mut app, 80, 24).join("\n");
-        assert!(text.contains("><> ○ Ran"), "back on the newest: {text}");
+        assert!(text.contains("8o< ○ Ran"), "back on the newest: {text}");
     }
 
     /// Enter folds the open call; the keys stay in the view, out of the
@@ -631,7 +631,7 @@ mod tests {
         end(&mut app, "b", "fast");
         let text = screen(&mut app, 80, 24).join("\n");
         assert!(
-            text.contains("><> ○ Ran"),
+            text.contains("8o< ○ Ran"),
             "still on the running call: {text}"
         );
         let (slow, fast) = (
@@ -713,7 +713,7 @@ mod tests {
         app.on_term_event(k(KeyCode::Home));
         let rows = screen(&mut app, 80, 24);
         assert_eq!(rows[3], "  ▌ prompt 1", "{rows:#?}");
-        assert!(rows[4].starts_with("  ><> ● Ran"), "{rows:#?}");
+        assert!(rows[4].starts_with("  8o< ● Ran"), "{rows:#?}");
         assert_eq!(rows[5].trim(), "echo 1", "{rows:#?}");
         assert!(rows.iter().any(|r| r.ends_with("│ out 1")), "{rows:#?}");
         assert!(rows.iter().any(|r| r.ends_with("▌ prompt 2")), "{rows:#?}");
