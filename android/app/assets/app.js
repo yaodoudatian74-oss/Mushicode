@@ -288,11 +288,13 @@ function act(next) {
 const spot = Object.assign({ right: true, down: 0.55 },
   JSON.parse(localStorage.getItem("pet") || "{}"));
 const clamp = (value, max) => Math.min(Math.max(value, 0), max);
+// The picture has an empty margin, which may hang off the side of the screen.
+const EDGE = 12;
 const room = () => [innerWidth - pet.offsetWidth, innerHeight - pet.offsetHeight];
 const moveTo = (x, y) => { pet.style.left = `${x}px`; pet.style.top = `${y}px`; };
 const settle = () => {
   const [width, height] = room();
-  moveTo(spot.right ? width : 0, spot.down * height);
+  moveTo(spot.right ? width + EDGE : -EDGE, spot.down * height);
 };
 let drag = null;
 pet.addEventListener("pointerdown", (event) => {
