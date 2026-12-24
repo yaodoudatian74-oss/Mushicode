@@ -70,3 +70,7 @@ body.chat #keys button:not(.in-chat) { display: none; }
 .msg .link { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: #7cc7ff; text-decoration: underline; text-align: left; overflow-wrap: anywhere; }
 header button { flex: none; padding: 0 12px; }
 header #project { flex: 1; }
+/* Five buttons share a phone's width: the project's name comes first. */
+header { gap: 5px; }
+header button { padding: 0 9px; font-size: 14px; }
+header .bug { display: none; }
