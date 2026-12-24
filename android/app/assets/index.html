@@ -34,7 +34,12 @@
 
 <footer>
   <nav id="keys"></nav>
+  <div id="attachment" hidden>
+    <span id="attachment-name"></span>
+    <button type="button" id="attachment-drop" aria-label="添付をやめる">✕</button>
+  </div>
   <form id="composer">
+    <button type="button" id="attach" aria-label="画像を添付">📷</button>
     <textarea id="text" rows="1" placeholder="作りたいものを日本語で入力" autocapitalize="off"></textarea>
     <button class="primary" id="send" aria-label="送信">送信</button>
   </form>
@@ -58,6 +63,16 @@
   <button class="close">閉じる</button>
 </section>
 
+<section class="panel" id="panel-undo" hidden>
+  <h1>1つ前に戻す</h1>
+  <p>この作品のファイルを、ファイルが変わる前の依頼の時点に戻します。会話の内容は残ります。そのあと取り込んだファイルも、なくなります。</p>
+  <div class="list">
+    <button class="primary" id="undo">1つ前に戻す</button>
+    <button id="redo">戻したのを取り消す</button>
+  </div>
+  <button class="close">閉じる</button>
+</section>
+
 <section class="panel" id="panel-settings" hidden>
   <h1>設定</h1>
   <form id="settings">
@@ -65,6 +80,8 @@
       <legend>AI サービス</legend>
       <label class="pick"><input type="radio" name="provider" value="groq">
         <span><b>Groq</b><small>無料枠あり。混み合うと待ち時間が入ります</small></span></label>
+      <label class="pick"><input type="radio" name="provider" value="nvidia">
+        <span><b>NVIDIA（無料枠）</b><small>コーディング向けの Nemotron。回数に制限があります</small></span></label>
       <label class="pick"><input type="radio" name="provider" value="sakana">
         <span><b>Sakana AI</b><small>元の Sakana Code と同じ接続先。利用料がかかります</small></span></label>
       <label class="pick"><input type="radio" name="provider" value="custom">
@@ -78,6 +95,8 @@
     <label>API キー<input id="key" type="password" autocomplete="off"></label>
     <p id="key-help"></p>
     <label>モデル名<input id="model" autocapitalize="off" autocomplete="off"></label>
+    <label class="pick"><input type="checkbox" id="long">
+      <span><b>最大1Mのコンテキストを使う</b><small>モデルが約100万トークンまで扱える場合だけオンにします。NVIDIA の標準モデルは自動で 1M です。Groq の無料モデルは約13万までです。</small></span></label>
     <label class="pick"><input type="checkbox" id="commands">
       <span><b>AI にコマンドの実行を許可する</b><small>AI が動かせる範囲はこのアプリの中だけで、写真や他のアプリには届きません。ただし API キーと作品はアプリの中にあるため、信頼できない指示やファイルを扱うときはオフにしてください。オフでも作品のファイルは作れます。</small></span></label>
     <button class="primary">保存して起動</button>

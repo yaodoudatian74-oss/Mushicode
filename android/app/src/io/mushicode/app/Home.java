@@ -16,6 +16,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
 import java.util.TreeMap;
@@ -27,6 +28,10 @@ import org.json.JSONObject;
 final class Home {
     static final String FIRST_PROJECT = "はじめての作品";
     private static final String KEY_ENV = "MUSHI_APP_API_KEY";
+    private static final String NVIDIA_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b";
+    private static final int LONG_WINDOW = 1_000_000;
+    /** SHA-256 of the guide earlier versions wrote; an untouched one is replaced. */
+    private static final String OLD_GUIDE = "2ecaada2ceab45790893a093d39390402fec7409a2242a5d28f285d3dea85c70";
 
     private final Context context;
     private final SharedPreferences prefs;
@@ -42,6 +47,10 @@ final class Home {
 
     String get(String name, String fallback) {
         return prefs.getString(name, fallback);
+    }
+
+    boolean longContext() {
+        return prefs.getBoolean("long", false);
     }
 
     /** Whether setup was finished, which needs a key. */
@@ -60,6 +69,7 @@ final class Home {
                 .putString("key", key)
                 .putString("model", form.optString("model").trim())
                 .putString("url", url)
+                .putBoolean("long", form.optBoolean("long"))
                 .putString("commands", form.optBoolean("commands", true) ? "on" : "off")
                 .commit();
     }
@@ -93,13 +103,17 @@ final class Home {
     }
 
     private void createProject(File dir) throws IOException {
-        if (dir.isDirectory()) return;
-        if (!dir.mkdirs()) throw new IOException("フォルダを作れませんでした");
+        File file = new File(dir, "AGENTS.md");
+        if (dir.isDirectory()) {
+            if (!file.isFile() || !OLD_GUIDE.equals(sha256(file))) return;
+        } else if (!dir.mkdirs()) {
+            throw new IOException("フォルダを作れませんでした");
+        }
         byte[] guide;
         try (InputStream in = context.getAssets().open("AGENTS.md")) {
             guide = readAll(in);
         }
-        write(new File(dir, "AGENTS.md"), guide);
+        write(file, guide);
         trust(dir, guide);
     }
 
@@ -111,9 +125,7 @@ final class Home {
         File file = new File(home, ".mushi/trusted_repos.json");
         try {
             StringBuilder entry = new StringBuilder(dir.getCanonicalPath()).append('\t');
-            for (byte b : MessageDigest.getInstance("SHA-256").digest(guide)) {
-                entry.append(String.format("%02x", b));
-            }
+            entry.append(hex(guide));
             JSONArray trusted = new JSONArray();
             if (file.exists()) {
                 try (InputStream in = new FileInputStream(file)) {
@@ -122,9 +134,54 @@ final class Home {
             }
             write(file, trusted.put(entry.toString()).toString()
                     .getBytes(StandardCharsets.UTF_8));
-        } catch (JSONException | NoSuchAlgorithmException e) {
+        } catch (JSONException e) {
             throw new IOException(e);
         }
+    }
+
+    private static String sha256(File file) throws IOException {
+        try (InputStream in = new FileInputStream(file)) {
+            return hex(readAll(in));
+        }
+    }
+
+    private static String hex(byte[] content) throws IOException {
+        try {
+            StringBuilder hex = new StringBuilder();
+            for (byte b : MessageDigest.getInstance("SHA-256").digest(content)) {
+                hex.append(String.format("%02x", b));
+            }
+            return hex.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IOException(e);
+        }
+    }
+
+    /** The name of the open project's top file holding exactly this text, or null. */
+    String findFile(String text) throws IOException {
+        byte[] wanted = text.getBytes(StandardCharsets.UTF_8);
+        File[] files = project().listFiles(File::isFile);
+        for (File file : files == null ? new File[0] : files) {
+            if (file.length() != wanted.length) continue;
+            try (InputStream in = new FileInputStream(file)) {
+                if (Arrays.equals(readAll(in), wanted)) return file.getName();
+            }
+        }
+        return null;
+    }
+
+    /** Saves a reply's code block as a new file and returns its name. */
+    String saveCode(String kind, String text) throws IOException {
+        String found = findFile(text);
+        if (found != null) return found;
+        String extension = kind.matches("[A-Za-z0-9]{1,8}") ? kind.toLowerCase(Locale.ROOT) : "txt";
+        if (extension.equals("javascript")) extension = "js";
+        if (extension.equals("python")) extension = "py";
+        String stem = extension.equals("html") ? "index" : "code";
+        File file = new File(project(), stem + "." + extension);
+        for (int n = 2; file.exists(); n++) file = new File(project(), stem + "-" + n + "." + extension);
+        write(file, text.getBytes(StandardCharsets.UTF_8));
+        return file.getName();
     }
 
     private static byte[] readAll(InputStream in) throws IOException {
@@ -220,14 +277,25 @@ final class Home {
             file.delete();
         } else {
             boolean groq = provider.equals("groq");
+            boolean nvidia = provider.equals("nvidia");
+            if (groq && model.isEmpty()) model = "openai/gpt-oss-120b";
+            if (nvidia && model.isEmpty()) model = NVIDIA_MODEL;
             try {
                 JSONObject entry = new JSONObject()
                         .put("id", provider)
                         .put("display_name", provider)
                         .put("base_url",
-                                groq ? "https://api.groq.com/openai/v1" : get("url", ""))
+                                groq ? "https://api.groq.com/openai/v1"
+                                        : nvidia ? "https://integrate.api.nvidia.com/v1"
+                                        : get("url", ""))
                         .put("reasoning_efforts", new JSONArray(List.of("low", "medium", "high")))
                         .put("env_keys", new JSONObject().put("api_key", KEY_ENV));
+                // NVIDIA does not report model sizes, so `mushi` would assume less.
+                boolean long1m = model.equals(NVIDIA_MODEL) || prefs.getBoolean("long", false);
+                if (long1m && !model.isEmpty()) {
+                    entry.put("model_override", new JSONObject().put(model,
+                            new JSONObject().put("context_window", LONG_WINDOW)));
+                }
                 write(file, new JSONObject().put("providers", new JSONArray().put(entry))
                         .toString(2).getBytes(StandardCharsets.UTF_8));
             } catch (JSONException impossible) {
@@ -235,7 +303,6 @@ final class Home {
             }
             env.put(KEY_ENV, get("key", ""));
             argv.add("--no-web-search");
-            if (groq && model.isEmpty()) model = "openai/gpt-oss-120b";
         }
         if (!model.isEmpty()) argv.addAll(List.of("--model", model));
     }

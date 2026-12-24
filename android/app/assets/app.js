@@ -89,9 +89,9 @@ const zoom = (by) => {
   fit.fit();
 };
 // The keys that mean something without the terminal in sight.
-const IN_CHAT = ["■ 止める・閉じる", "新しい会話"];
+const IN_CHAT = ["■ 止める・閉じる", "↩ 戻す", "新しい会話"];
 const KEYS = [
-  ["■ 止める・閉じる", "\x1b"], ["↑", "\x1b[A"], ["↓", "\x1b[B"], ["決定", "\r"],
+  ["■ 止める・閉じる", "\x1b"], ["↩ 戻す", () => askUndo()], ["↑", "\x1b[A"], ["↓", "\x1b[B"], ["決定", "\r"],
   ["コピー", () => submit("/copy")], ["←", "\x1b[D"], ["→", "\x1b[C"], ["Tab", "\t"],
   ["モード", "\x1b[Z"], ["新しい会話", () => { forget(); submit("/clear"); }],
   ["会話の履歴", () => submit("/resume")], ["詳細", "\x0f"], ["文字−", () => zoom(-1)],
@@ -134,10 +134,36 @@ $("composer").addEventListener("submit", (event) => {
   // A command answers in the terminal's own screens.
   if (/^\/(clear|new)$/.test(text)) forget();
   else if (text.startsWith("/")) show(false);
-  submit(text);
+  const command = text.startsWith("/");
+  // Words added to running work belong to the request already kept.
+  if (!command && work !== "working" && (text || picture)) Android.checkpoint();
+  submit(command || !picture ? text
+    : `${text}\n（添付画像: ${picture} — read_image で見てから対応してください）`);
+  if (!command) attach("");
   $("text").value = "";
   grow();
 });
+
+// ---- Pictures and stepping back --------------------------------------------
+
+let picture = "";
+const attach = (path) => {
+  picture = path;
+  $("attachment").hidden = !path;
+  // The Groq default reads text only.
+  const blind = state.provider === "groq" && !state.model.includes("qwen");
+  $("attachment-name").textContent = !path ? "" : blind
+    ? "📷 添付しました。今のモデルは画像が見えません。設定のモデル名を qwen/qwen3.8-27b にしてください"
+    : "📷 画像を添付しました";
+};
+$("attach").addEventListener("click", () => Android.pickImage());
+$("attachment-drop").addEventListener("click", () => attach(""));
+function askUndo() {
+  if (work === "working") return ui.toast("作業を止めてから戻してください");
+  open("panel-undo");
+}
+$("undo").addEventListener("click", () => { Android.undo(false); shut(); });
+$("redo").addEventListener("click", () => { Android.undo(true); shut(); });
 
 // ---- Chat -----------------------------------------------------------------
 
@@ -172,19 +198,48 @@ const say = (role, text) => {
   fill(bubble, text);
   $("chat").append(bubble);
 };
+// What `mushi`'s own status line says it is doing, in Japanese.
+const progress = () => {
+  const { buffer } = term;
+  let screen = "";
+  for (let i = 0; i < term.rows; i++) {
+    const line = buffer.active.getLine(buffer.active.baseY + i);
+    if (line) screen += `${line.translateToString(true)}\n`;
+  }
+  // The newest status line is the lowest one.
+  const found = [...screen.matchAll(/^\s*([A-Z][^\n(]*?)…\s+\((?:(\d+)m )?(\d+)s\b/gm)].pop();
+  if (!found) return "考え中…";
+  const [, what, minutes = 0, seconds] = found;
+  const time = `${Number(minutes) * 60 + Number(seconds)}秒`;
+  const retry = /Reconnecting (\d+\/\d+)/.exec(what);
+  if (retry) return `AIサービスが混み合っています。つなぎ直し中 ${retry[1]}（${time}）`;
+  if (/^Running/.test(what)) return `コマンドを実行中…（${time}）`;
+  if (/^(Editing|Writing|Applying)/.test(what)) return `ファイルを書いています…（${time}）`;
+  if (/^Reading/.test(what)) return `読み込み中…（${time}）`;
+  return `考え中…（${time}）`;
+};
 const draw = () => {
   const chat = $("chat");
   // Stays put when the reader has scrolled up.
   const atEnd = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80;
   chat.textContent = "";
   if (!messages.length) say("note", "作りたいものや聞きたいことを、下の欄に書いてください。");
-  for (const { role, text } of messages) say(role, role === "tool" ? `🔧 ${text}` : text);
-  if (work === "working") say("note", "考え中…");
+  for (const { role, text } of messages) {
+    // `mushi` records a picture it read as a message of its own.
+    if (text === "(image from the previous tool call)") continue;
+    const shown = text.replace(/（添付画像: [^）]*）/, "📷 添付画像");
+    say(role, role === "tool" ? `🔧 ${shown}` : shown);
+  }
+  if (work === "working") {
+    say("note", progress());
+    $("chat").lastChild.id = "progress";
+  }
   if (work === "error") say("note", "エラーになりました。上の「端末」で内容を確認してください。");
   if (atEnd) chat.scrollTop = chat.scrollHeight;
 };
 const refresh = () => {
   if (!chatting || !state.configured) return;
+  if (work === "working" && $("progress")) $("progress").textContent = progress();
   const found = Android.chat(cleared, seen);
   if (!found) return;
   const { mark, items } = JSON.parse(found);
@@ -254,10 +309,36 @@ $("new-project").addEventListener("submit", (event) => {
   $("new-name").value = "";
 });
 
-$("works").addEventListener("click", () => {
+// The code blocks of the replies, newest first: a model sometimes writes its
+// work into the reply and saves no file.
+const replyCode = () => {
+  const found = Android.chat(cleared, "");
+  const items = found ? JSON.parse(found).items : [];
+  return items.filter((item) => item.role === "assistant").flatMap(({ text }) =>
+    [...text.matchAll(/^```([\w+-]*)[^\n]*\n([\s\S]*?)^```/gm)]
+      .map(([, kind, body]) => ({ kind: kind || (/<html|<!doctype/i.test(body) ? "html" : "txt"), body })))
+    .reverse();
+};
+let listed = "";
+const listFiles = () => {
+  const files = JSON.parse(Android.files());
+  const unsaved = replyCode().filter(({ body }) => !Android.findFile(body));
+  const now = JSON.stringify([files, unsaved, work]);
+  if (now === listed) return;
+  listed = now;
   const list = $("file-list");
   list.textContent = "";
-  const files = JSON.parse(Android.files());
+  const note = (text) => {
+    const line = document.createElement("p");
+    line.textContent = text;
+    list.append(line);
+  };
+  if (work === "working") note("いま作っています。ファイルができると、ここに増えます。");
+  for (const { kind, body } of unsaved) {
+    const lines = body.trimEnd().split("\n").length;
+    row(list, [`💾 返事のコードを保存（${kind}・${lines} 行）`,
+      () => { Android.saveCode(kind, body); listed = ""; listFiles(); }, true]);
+  }
   const isPage = ({ path }) => /\.html?$/i.test(path);
   const size = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);
   for (const file of [...files.filter(isPage), ...files.filter((f) => !isPage(f))]) {
@@ -267,11 +348,21 @@ $("works").addEventListener("click", () => {
         : [`${file.path}（${size(file.size)}）`, share],
       ["送る", share]);
   }
+  if (!unsaved.length && !files.some((f) => f.path !== "AGENTS.md")) {
+    note("まだ作ったファイルはありません。できていないときは「ファイルに保存して」と送ってください。");
+  }
+};
+// Files appear while the list is open.
+setInterval(() => { if (!$("panel-files").hidden) listFiles(); }, 1500);
+$("works").addEventListener("click", () => {
+  listed = "";
   open("panel-files");
+  listFiles();
 });
 
 const PROVIDERS = {
   groq: { model: "openai/gpt-oss-120b", keys: "https://console.groq.com/keys" },
+  nvidia: { model: "nvidia/nemotron-3.5-super-vl-120b-a12b", keys: "https://build.nvidia.com" },
   sakana: { model: "サービスの標準", keys: "https://console.sakana.ai/api-keys" },
   custom: { model: "必ず入力してください" },
 };
@@ -300,6 +391,7 @@ const openSettings = () => {
   $("model").value = state.model;
   $("key").value = "";
   $("commands").checked = state.commands;
+  $("long").checked = state.long;
   document.querySelector("#panel-settings .close").hidden = !state.configured;
   describe();
   open("panel-settings");
@@ -315,12 +407,14 @@ $("settings").addEventListener("submit", (event) => {
   event.preventDefault();
   Android.save(JSON.stringify({
     provider: chosen(), key: $("key").value, url: $("url").value,
-    model: $("model").value, commands: $("commands").checked,
+    model: $("model").value, commands: $("commands").checked, long: $("long").checked,
   }));
 });
 
 $("login").addEventListener("click", () => {
-  Android.login(JSON.stringify({ model: $("model").value, commands: $("commands").checked }));
+  Android.login(JSON.stringify({
+    model: $("model").value, commands: $("commands").checked, long: $("long").checked,
+  }));
 });
 
 // ---- Called by MainActivity -----------------------------------------------
@@ -438,11 +532,15 @@ const ui = window.ui = {
     state = JSON.parse(Android.state());
     act("idle");
     wear("idle");
+    attach("");
     seen = "";
     cleared = "0";
     messages = [];
     term.reset();
     begin();
+  },
+  attached(path) {
+    attach(path);
   },
   loginPage(url) {
     const link = document.createElement("a");

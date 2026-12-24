@@ -29,6 +29,7 @@ import org.json.JSONObject;
 /** The one screen: {@code assets/index.html} around the running session. */
 public final class MainActivity extends Activity implements Session.Listener, Login.Screen {
     private static final int MAX_LISTED_FILES = 500;
+    private static final int PICK_IMAGE = 1;
 
     private WebView web;
     private Home home;
@@ -77,6 +78,21 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
         if (Login.screen == this) Login.screen = null;
         web.destroy();
         super.onDestroy();
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        if (request != PICK_IMAGE || result != RESULT_OK || data == null) return;
+        Uri picture = data.getData();
+        File project = home.project();
+        // A large photo takes a moment to shrink.
+        new Thread(() -> {
+            try {
+                call("attached", Attachment.save(getContentResolver(), picture, project));
+            } catch (IOException | RuntimeException e) {
+                tell("画像を読み込めませんでした");
+            }
+        }).start();
     }
 
     /** Back closes a panel first, then leaves the session running behind. */
@@ -163,6 +179,7 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
                     .put("hasKey", !home.get("key", "").isEmpty())
                     .put("model", home.get("model", ""))
                     .put("url", home.get("url", ""))
+                    .put("long", home.longContext())
                     .put("commands", home.get("commands", "on").equals("on"))
                     .put("project", home.project().getName())
                     .put("projects", new JSONArray(home.projectNames()))
@@ -251,6 +268,46 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
         }
 
         @JavascriptInterface
+        public void pickImage() {
+            runOnUiThread(() -> {
+                Intent pick = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
+                        .addCategory(Intent.CATEGORY_OPENABLE);
+                try {
+                    startActivityForResult(pick, PICK_IMAGE);
+                } catch (android.content.ActivityNotFoundException none) {
+                    tell("画像を選ぶアプリが見つかりません");
+                }
+            });
+        }
+
+        /** Keeps the project as it is, before a request changes it. */
+        @JavascriptInterface
+        public void checkpoint() {
+            try {
+                if (!new Undo(getFilesDir(), home.project()).checkpoint()) {
+                    tell("作品が大きいため、戻すための控えは作れません");
+                }
+            } catch (IOException e) {
+                tell("戻すための控えを作れませんでした");
+            }
+        }
+
+        /** Steps the project back, or forward again with {@code again}. */
+        @JavascriptInterface
+        public void undo(boolean again) {
+            runOnUiThread(() -> {
+                Undo undo = new Undo(getFilesDir(), home.project());
+                try {
+                    boolean done = again ? undo.redo() : undo.undo();
+                    tell(done ? (again ? "元に戻すのをやめました" : "1つ前の状態に戻しました")
+                            : "戻せる状態がありません");
+                } catch (IOException e) {
+                    tell("戻せませんでした: " + e.getMessage());
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void openProject(String name) {
             runOnUiThread(() -> {
                 try {
@@ -289,6 +346,26 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
                         .put("size", file.length()));
             }
             return found.toString();
+        }
+
+        /** The file already holding this code, or "". */
+        @JavascriptInterface
+        public String findFile(String text) {
+            try {
+                String name = home.findFile(text);
+                return name == null ? "" : name;
+            } catch (IOException e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public void saveCode(String kind, String text) {
+            try {
+                tell("保存しました: " + home.saveCode(kind, text));
+            } catch (IOException e) {
+                tell("保存できませんでした: " + e.getMessage());
+            }
         }
 
         @JavascriptInterface

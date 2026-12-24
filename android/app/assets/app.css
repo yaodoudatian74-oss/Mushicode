@@ -74,3 +74,8 @@ header #project { flex: 1; }
 header { gap: 5px; }
 header button { padding: 0 9px; font-size: 14px; }
 header .bug { display: none; }
+
+#attach { flex: none; padding: 0 10px; }
+#attachment { display: flex; gap: 8px; align-items: center; padding: 6px 10px 0; color: var(--muted); font-size: 13px; }
+#attachment span { flex: 1; }
+.list > #undo, .list > #redo { display: block; width: 100%; margin-bottom: 10px; }
