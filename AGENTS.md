@@ -12,6 +12,8 @@
 - `test_modules/` — Test-only fixtures; a module that is both belongs in
   `std_modules/`.
 - `docs/` — Documents.
+- `white-dog-life/` — A separate Android game, unrelated to Mushi Code; see its
+  README.
 
 # Background
 

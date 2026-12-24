@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WHITE DOG LIFE</string>
+    <color name="icon_bg">#7FB3D9</color>
+    <style name="Game" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/boot</item>
+    </style>
+    <color name="boot">#1C2A22</color>
+</resources>
