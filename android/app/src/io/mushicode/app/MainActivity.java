@@ -232,6 +232,24 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
             });
         }
 
+        /** The conversation for the chat screen; see {@link Chat#read}. */
+        @JavascriptInterface
+        public String chat(String cleared, String seen) {
+            Session session = SessionService.current;
+            long since = session == null ? 0 : session.startedAt;
+            return Chat.read(home.project(), Math.max(since, Long.parseLong(cleared)), seen);
+        }
+
+        /** Opens the built-in browser, at {@code url} when it is a web address. */
+        @JavascriptInterface
+        public void browse(String url) {
+            Intent open = new Intent(MainActivity.this, BrowserActivity.class);
+            if (url.startsWith("https://") || url.startsWith("http://")) {
+                open.putExtra(BrowserActivity.URL, url);
+            }
+            runOnUiThread(() -> startActivity(open));
+        }
+
         @JavascriptInterface
         public void openProject(String name) {
             runOnUiThread(() -> {

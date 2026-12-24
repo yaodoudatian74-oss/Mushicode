@@ -88,16 +88,19 @@ const zoom = (by) => {
   localStorage.fontSize = term.options.fontSize;
   fit.fit();
 };
+// The keys that mean something without the terminal in sight.
+const IN_CHAT = ["■ 止める・閉じる", "新しい会話"];
 const KEYS = [
   ["■ 止める・閉じる", "\x1b"], ["↑", "\x1b[A"], ["↓", "\x1b[B"], ["決定", "\r"],
   ["コピー", () => submit("/copy")], ["←", "\x1b[D"], ["→", "\x1b[C"], ["Tab", "\t"],
-  ["モード", "\x1b[Z"], ["新しい会話", () => submit("/clear")],
+  ["モード", "\x1b[Z"], ["新しい会話", () => { forget(); submit("/clear"); }],
   ["会話の履歴", () => submit("/resume")], ["詳細", "\x0f"], ["文字−", () => zoom(-1)],
   ["文字＋", () => zoom(1)],
 ];
 for (const [label, action] of KEYS) {
   const button = document.createElement("button");
   button.textContent = label;
+  button.classList.toggle("in-chat", IN_CHAT.includes(label));
   // Keeps the keyboard as it is.
   button.addEventListener("pointerdown", (event) => event.preventDefault());
   button.addEventListener("click", () => {
@@ -127,10 +130,85 @@ $("send").addEventListener("pointerdown", (event) => event.preventDefault());
 $("composer").addEventListener("submit", (event) => {
   event.preventDefault();
   // Control characters would act as keys.
-  submit($("text").value.replace(/[\x00-\x09\x0b-\x1f\x7f]/g, " ").trim());
+  const text = $("text").value.replace(/[\x00-\x09\x0b-\x1f\x7f]/g, " ").trim();
+  // A command answers in the terminal's own screens.
+  if (/^\/(clear|new)$/.test(text)) forget();
+  else if (text.startsWith("/")) show(false);
+  submit(text);
   $("text").value = "";
   grow();
 });
+
+// ---- Chat -----------------------------------------------------------------
+
+// The terminal keeps running underneath; this screen shows its conversation
+// as messages.
+let chatting = localStorage.getItem("view") !== "terminal";
+let seen = "";
+let cleared = "0";
+let messages = [];
+// Text with its ``` blocks set apart and web addresses made tappable.
+const fill = (bubble, text) => {
+  text.replace(/<!--[\s\S]*?-->/g, "").trim().split(/^```.*$\n?/m).forEach((part, i) => {
+    if (i % 2) {
+      const code = document.createElement("pre");
+      code.textContent = part;
+      bubble.append(code);
+      return;
+    }
+    part.split(/(https?:\/\/[A-Za-z0-9._~:/?#@!$&'*+,;=%-]+)/).forEach((piece, j) => {
+      if (!(j % 2)) return bubble.append(piece);
+      const link = document.createElement("button");
+      link.className = "link";
+      link.textContent = piece;
+      link.addEventListener("click", () => Android.browse(piece));
+      bubble.append(link);
+    });
+  });
+};
+const say = (role, text) => {
+  const bubble = document.createElement("div");
+  bubble.className = `msg ${role}`;
+  fill(bubble, text);
+  $("chat").append(bubble);
+};
+const draw = () => {
+  const chat = $("chat");
+  // Stays put when the reader has scrolled up.
+  const atEnd = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80;
+  chat.textContent = "";
+  if (!messages.length) say("note", "作りたいものや聞きたいことを、下の欄に書いてください。");
+  for (const { role, text } of messages) say(role, role === "tool" ? `🔧 ${text}` : text);
+  if (work === "working") say("note", "考え中…");
+  if (work === "error") say("note", "エラーになりました。上の「端末」で内容を確認してください。");
+  if (atEnd) chat.scrollTop = chat.scrollHeight;
+};
+const refresh = () => {
+  if (!chatting || !state.configured) return;
+  const found = Android.chat(cleared, seen);
+  if (!found) return;
+  const { mark, items } = JSON.parse(found);
+  seen = mark;
+  messages = items;
+  draw();
+};
+const forget = () => {
+  cleared = String(Date.now());
+  seen = "";
+  messages = [];
+  draw();
+};
+const show = (chat) => {
+  chatting = chat;
+  localStorage.setItem("view", chat ? "chat" : "terminal");
+  document.body.classList.toggle("chat", chat);
+  $("view").textContent = chat ? "端末" : "チャット";
+  seen = "";
+  refresh();
+};
+$("view").addEventListener("click", () => show(!chatting));
+$("web").addEventListener("click", () => Android.browse(""));
+setInterval(refresh, 1000);
 
 // ---- Panels ---------------------------------------------------------------
 
@@ -270,6 +348,7 @@ function act(next) {
   const was = work;
   work = next;
   // Typing after a finished turn reports "idle"; the sign stays its time out.
+  if (chatting) draw();
   if (was === "done" && next === "idle") return;
   clearTimeout(petTimer);
   if (next === "working") {
@@ -359,6 +438,9 @@ const ui = window.ui = {
     state = JSON.parse(Android.state());
     act("idle");
     wear("idle");
+    seen = "";
+    cleared = "0";
+    messages = [];
     term.reset();
     begin();
   },
@@ -393,4 +475,5 @@ function begin() {
   setTimeout(() => { state = JSON.parse(Android.state()); }, 500);
 }
 $("again").addEventListener("click", () => ui.restart());
+show(chatting);
 begin();

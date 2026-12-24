@@ -55,3 +55,18 @@ legend { padding: 0 0 4px; }
 #pet[data-scene="work"] { clip-path: inset(30% 0 0 0); }
 #pet.hop { animation: hop .6s ease-out; }
 @keyframes hop { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-90px); } 60% { transform: translateY(0); } 78% { transform: translateY(-28px); } }
+
+/* The chat lies over the terminal, which keeps its size underneath. */
+#stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#chat { display: none; position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow-y: auto; padding: 8px 10px; background: var(--night); }
+body.chat #chat { display: flex; flex-direction: column; }
+body.chat #keys button:not(.in-chat) { display: none; }
+.msg { flex: none; max-width: 88%; margin: 0 0 10px; padding: 10px 14px; border-radius: 18px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.msg.user { align-self: flex-end; background: var(--lime); color: #14200a; border-bottom-right-radius: 4px; }
+.msg.assistant { align-self: flex-start; background: var(--raised); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.msg.tool, .msg.note { align-self: flex-start; padding: 0 6px; color: var(--muted); font-size: 13px; }
+.msg.note { align-self: center; text-align: center; }
+.msg pre { margin: 6px 0; padding: 8px; overflow-x: auto; white-space: pre; background: #000; border-radius: 8px; font-size: 13px; }
+.msg .link { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: #7cc7ff; text-decoration: underline; text-align: left; overflow-wrap: anywhere; }
+header button { flex: none; padding: 0 12px; }
+header #project { flex: 1; }

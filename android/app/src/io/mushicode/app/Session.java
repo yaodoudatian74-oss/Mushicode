@@ -31,6 +31,9 @@ final class Session {
     /** Output kept for a screen that is created again. */
     private static final int HISTORY_MAX = 1 << 20;
 
+    /** When it began; file times are whole seconds on some devices. */
+    final long startedAt = System.currentTimeMillis() / 1000 * 1000;
+
     private final int fd;
     private final int pid;
     private final ParcelFileDescriptor master;

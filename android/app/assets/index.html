@@ -10,11 +10,16 @@
 <body>
 <header>
   <button id="project" aria-label="作品を切り替える"><span class="bug">8o&lt;</span><span id="project-name"></span><span>▾</span></button>
-  <button id="works">▶ 作品</button>
+  <button id="view">端末</button>
+  <button id="web" aria-label="ブラウザ">🌐</button>
+  <button id="works">▶</button>
   <button id="gear" aria-label="設定">⚙</button>
 </header>
 
-<main id="screen"></main>
+<div id="stage">
+  <main id="screen"></main>
+  <div id="chat" aria-live="polite"></div>
+</div>
 
 <div id="ended" hidden>
   <p id="ended-text"></p>
