@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mushi Code</title>
+<link rel="stylesheet" href="xterm/xterm.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <button id="project" aria-label="作品を切り替える"><span class="bug">8o&lt;</span><span id="project-name"></span><span>▾</span></button>
+  <button id="works">▶ 作品</button>
+  <button id="gear" aria-label="設定">⚙</button>
+</header>
+
+<main id="screen"></main>
+
+<div id="ended" hidden>
+  <p id="ended-text"></p>
+  <button class="primary" id="again">もう一度起動する</button>
+</div>
+
+<div id="trust" hidden>
+  <p>この作品の指示ファイル（AGENTS.md など）が、前に確認したときから変わっています。AI はこの指示に従います。中身に心当たりがありますか？</p>
+  <button class="primary" id="trust-yes">はい、信頼する</button>
+  <button id="trust-no">いいえ</button>
+</div>
+
+<footer>
+  <nav id="keys"></nav>
+  <form id="composer">
+    <textarea id="text" rows="1" placeholder="作りたいものを日本語で入力" autocapitalize="off"></textarea>
+    <button class="primary" id="send" aria-label="送信">送信</button>
+  </form>
+</footer>
+
+<section class="panel" id="panel-projects" hidden>
+  <h1>作品の切り替え</h1>
+  <p>作品ごとにフォルダと会話が分かれます。切り替えると、動いている作業は止まります。</p>
+  <div class="list" id="project-list"></div>
+  <form id="new-project">
+    <label>新しい作品<input id="new-name" maxlength="60" placeholder="例：カブトムシのゲーム" required></label>
+    <button class="primary">作る</button>
+  </form>
+  <button class="close">閉じる</button>
+</section>
+
+<section class="panel" id="panel-files" hidden>
+  <h1>作品のファイル</h1>
+  <p>スマホの「ファイル」アプリにも「Mushi Code」として表示され、コピーや取り込みができます。</p>
+  <div class="list" id="file-list"></div>
+  <button class="close">閉じる</button>
+</section>
+
+<section class="panel" id="panel-settings" hidden>
+  <h1>設定</h1>
+  <form id="settings">
+    <fieldset>
+      <legend>AI サービス</legend>
+      <label class="pick"><input type="radio" name="provider" value="groq">
+        <span><b>Groq</b><small>無料枠あり。混み合うと待ち時間が入ります</small></span></label>
+      <label class="pick"><input type="radio" name="provider" value="sakana">
+        <span><b>Sakana AI</b><small>元の Sakana Code と同じ接続先。利用料がかかります</small></span></label>
+      <label class="pick"><input type="radio" name="provider" value="custom">
+        <span><b>その他</b><small>OpenAI 互換の Responses API を持つサービス</small></span></label>
+    </fieldset>
+    <label id="url-row">接続先の URL<input id="url" type="url" placeholder="https://example.com/v1"></label>
+    <label>API キー<input id="key" type="password" autocomplete="off"></label>
+    <p id="key-help"></p>
+    <label>モデル名<input id="model" autocapitalize="off" autocomplete="off"></label>
+    <label class="pick"><input type="checkbox" id="commands">
+      <span><b>AI にコマンドの実行を許可する</b><small>AI が動かせる範囲はこのアプリの中だけで、写真や他のアプリには届きません。ただし API キーと作品はアプリの中にあるため、信頼できない指示やファイルを扱うときはオフにしてください。オフでも作品のファイルは作れます。</small></span></label>
+    <button class="primary">保存して起動</button>
+  </form>
+  <button class="close">閉じる</button>
+</section>
+
+<div id="toast" role="status" hidden></div>
+
+<script>
+// xterm.js needs this one method that a 2020 WebView (before 86) lacks.
+Element.prototype.replaceChildren = Element.prototype.replaceChildren || function (...nodes) {
+  this.textContent = "";
+  this.append(...nodes);
+};
+</script>
+<script src="xterm/xterm.js"></script>
+<script src="xterm/addon-fit.js"></script>
+<script src="xterm/addon-unicode11.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

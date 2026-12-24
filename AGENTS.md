@@ -2,6 +2,8 @@
 
 - `core/` — Frontend-agnostic agent library used by the CLI.
 - `cli/` — `mushi` TUI/headless frontend over `core`; no agent logic.
+- `android/` — Android app that runs `mushi` behind a touch screen; no agent
+  logic. Built by `android/build.sh`.
 - `sdk/` — Rust and Go plugin SDKs. `sdk/rust` compiles for Wasm targets only;
   do not add implementations for other targets.
 - `protocol/` — v0 JSON Schema contracts for plugins/relay; WIT is in

@@ -1,0 +1,295 @@
+// The touch screen around the terminal. `Android` is the bridge in MainActivity.
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+let state = JSON.parse(Android.state());
+
+// ---- Terminal -------------------------------------------------------------
+
+const term = new Terminal({
+  allowProposedApi: true, // for the Unicode 11 widths
+  fontSize: Number(localStorage.fontSize) || 13,
+  fontFamily: "monospace",
+  scrollback: 5000,
+  cursorInactiveStyle: "bar",
+  theme: { background: "#101410", foreground: "#f4f3ee", cursor: "#a6e22e" },
+});
+const fit = new FitAddon.FitAddon();
+term.loadAddon(fit);
+term.loadAddon(new Unicode11Addon.Unicode11Addon());
+term.unicode.activeVersion = "11";
+term.open($("screen"));
+// Text comes from the box below, where Japanese keyboards work as usual; the
+// terminal's own hidden field must never raise the keyboard.
+term.textarea.readOnly = true;
+term.textarea.inputMode = "none";
+term.textarea.tabIndex = -1;
+// Answers to the program's questions (colors, cursor position) come here.
+term.onData((data) => Android.write(data));
+term.onResize(({ cols, rows }) => Android.resize(cols, rows));
+// `/copy` hands its text over in this sequence.
+term.parser.registerOscHandler(52, (data) => {
+  const encoded = data.slice(data.indexOf(";") + 1);
+  if (encoded === "?") return true; // never hand the clipboard to a program
+  try {
+    Android.copy(new TextDecoder().decode(Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0))));
+    ui.toast("コピーしました");
+  } catch {
+    ui.toast("コピーできませんでした");
+  }
+  return true;
+});
+new ResizeObserver(() => fit.fit()).observe($("screen"));
+
+// A finger drags the text itself, and lets go of it with some speed.
+{
+  let y = 0, speed = 0, rest = 0, moving = 0;
+  const rowHeight = () => $("screen").clientHeight / term.rows;
+  const drag = (pixels) => {
+    rest += pixels / rowHeight();
+    const lines = Math.trunc(rest);
+    rest -= lines;
+    if (!lines) return;
+    if (term.buffer.active.type === "alternate") {
+      // Full-screen views have no history: move their selection instead.
+      Android.write((lines > 0 ? "\x1b[B" : "\x1b[A").repeat(Math.abs(lines)));
+    } else {
+      term.scrollLines(lines);
+    }
+  };
+  const glide = () => {
+    speed *= 0.95;
+    drag(speed);
+    moving = Math.abs(speed) > 0.5 ? requestAnimationFrame(glide) : 0;
+  };
+  const on = (type, handler) => $("screen").addEventListener(type, (event) => {
+    event.stopPropagation();
+    if (event.cancelable) event.preventDefault();
+    handler(event);
+  }, { capture: true, passive: false });
+  on("touchstart", (event) => {
+    cancelAnimationFrame(moving);
+    [y, speed, rest] = [event.touches[0].clientY, 0, 0];
+    $("text").blur();
+  });
+  on("touchmove", (event) => {
+    const now = event.touches[0].clientY;
+    speed = y - now;
+    drag(speed);
+    y = now;
+  });
+  on("touchend", () => { if (term.buffer.active.type !== "alternate") glide(); });
+}
+
+// ---- Keys and text --------------------------------------------------------
+
+const zoom = (by) => {
+  term.options.fontSize = Math.min(24, Math.max(8, term.options.fontSize + by));
+  localStorage.fontSize = term.options.fontSize;
+  fit.fit();
+};
+const KEYS = [
+  ["■ 止める・閉じる", "\x1b"], ["↑", "\x1b[A"], ["↓", "\x1b[B"], ["決定", "\r"],
+  ["コピー", () => submit("/copy")], ["←", "\x1b[D"], ["→", "\x1b[C"], ["Tab", "\t"],
+  ["モード", "\x1b[Z"], ["新しい会話", () => submit("/clear")],
+  ["会話の履歴", () => submit("/resume")], ["詳細", "\x0f"], ["文字−", () => zoom(-1)],
+  ["文字＋", () => zoom(1)],
+];
+for (const [label, action] of KEYS) {
+  const button = document.createElement("button");
+  button.textContent = label;
+  // Keeps the keyboard as it is.
+  button.addEventListener("pointerdown", (event) => event.preventDefault());
+  button.addEventListener("click", () => {
+    if (typeof action === "string") press(action);
+    else action();
+  });
+  $("keys").append(button);
+}
+
+function press(keys) {
+  term.scrollToBottom();
+  Android.write(keys);
+}
+
+// Sent as a paste: `mushi` takes quick keys for a paste as well, and then the
+// Enter behind them for its last line, which would leave the text unsent.
+function submit(text) {
+  press(text ? `\x1b[200~${text}\x1b[201~\r` : "\r");
+}
+
+const grow = () => {
+  $("text").style.height = "auto";
+  $("text").style.height = `${$("text").scrollHeight + 2}px`;
+};
+$("text").addEventListener("input", grow);
+$("send").addEventListener("pointerdown", (event) => event.preventDefault());
+$("composer").addEventListener("submit", (event) => {
+  event.preventDefault();
+  // Control characters would act as keys.
+  submit($("text").value.replace(/[\x00-\x09\x0b-\x1f\x7f]/g, " ").trim());
+  $("text").value = "";
+  grow();
+});
+
+// ---- Panels ---------------------------------------------------------------
+
+const panels = [...document.querySelectorAll(".panel")];
+const open = (id) => {
+  panels.forEach((panel) => { panel.hidden = panel.id !== id; });
+  $("text").blur();
+};
+const shut = () => {
+  // Nothing runs before setup, so its screen stays.
+  if (state.configured) panels.forEach((panel) => { panel.hidden = true; });
+};
+document.querySelectorAll(".close").forEach((button) => button.addEventListener("click", shut));
+
+const row = (list, ...buttons) => {
+  const line = document.createElement("div");
+  line.className = "row";
+  for (const [label, action, now] of buttons) {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.classList.toggle("now", !!now);
+    button.addEventListener("click", action);
+    line.append(button);
+  }
+  list.append(line);
+};
+
+$("project").addEventListener("click", () => {
+  $("project-list").textContent = "";
+  for (const name of state.projects) {
+    const now = name === state.project;
+    row($("project-list"), [name, () => (now ? shut() : Android.openProject(name)), now]);
+  }
+  open("panel-projects");
+});
+$("new-project").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (state.projects.includes($("new-name").value.trim())) {
+    ui.toast("同じ名前の作品があります");
+    return;
+  }
+  Android.openProject($("new-name").value);
+  $("new-name").value = "";
+});
+
+$("works").addEventListener("click", () => {
+  const list = $("file-list");
+  list.textContent = "";
+  const files = JSON.parse(Android.files());
+  const isPage = ({ path }) => /\.html?$/i.test(path);
+  const size = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);
+  for (const file of [...files.filter(isPage), ...files.filter((f) => !isPage(f))]) {
+    const share = () => Android.share(file.path);
+    row(list,
+      isPage(file) ? [`▶ ${file.path}`, () => Android.preview(file.path), true]
+        : [`${file.path}（${size(file.size)}）`, share],
+      ["送る", share]);
+  }
+  open("panel-files");
+});
+
+const PROVIDERS = {
+  groq: { model: "openai/gpt-oss-120b", keys: "https://console.groq.com/keys" },
+  sakana: { model: "サービスの標準", keys: "https://console.sakana.ai/api-keys" },
+  custom: { model: "必ず入力してください" },
+};
+const chosen = () => $("settings").elements.provider.value;
+const describe = () => {
+  const provider = PROVIDERS[chosen()];
+  const custom = chosen() === "custom";
+  const saved = state.hasKey && chosen() === state.provider;
+  $("url-row").hidden = !custom;
+  $("url").required = $("model").required = custom;
+  $("model").placeholder = provider.model;
+  $("key").placeholder = saved ? "保存済み（変えるときだけ入力）" : "サービスのサイトで発行したキー";
+  $("key").required = !saved;
+  $("key-help").textContent = "";
+  if (provider.keys) {
+    const link = document.createElement("a");
+    link.href = provider.keys;
+    link.textContent = "API キーを発行するページを開く";
+    $("key-help").append(link);
+  }
+};
+const openSettings = () => {
+  $("settings").elements.provider.value = state.provider;
+  $("url").value = state.url;
+  $("model").value = state.model;
+  $("key").value = "";
+  $("commands").checked = state.commands;
+  document.querySelector("#panel-settings .close").hidden = !state.configured;
+  describe();
+  open("panel-settings");
+};
+$("gear").addEventListener("click", openSettings);
+$("settings").addEventListener("change", (event) => {
+  if (event.target.name !== "provider") return;
+  // Another service has other models.
+  $("model").value = chosen() === state.provider ? state.model : "";
+  describe();
+});
+$("settings").addEventListener("submit", (event) => {
+  event.preventDefault();
+  Android.save(JSON.stringify({
+    provider: chosen(), key: $("key").value, url: $("url").value,
+    model: $("model").value, commands: $("commands").checked,
+  }));
+});
+
+// ---- Called by MainActivity -----------------------------------------------
+
+// `mushi` asks this one question in plain text, before its own screen starts.
+function askTrust() {
+  const { baseY, cursorY } = term.buffer.active;
+  // The question may wrap, and the cursor waits on the line after it.
+  const line = [2, 1, 0].map((up) => term.buffer.active.getLine(baseY + cursorY - up))
+    .map((row) => (row ? row.translateToString(true) : "")).join("");
+  $("trust").hidden = !/\?\s*\[y\/N\]$/.test(line);
+}
+$("trust-yes").addEventListener("click", () => press("y\r"));
+$("trust-no").addEventListener("click", () => press("n\r"));
+
+let toastTimer = 0;
+const ui = window.ui = {
+  output(base64) {
+    term.write(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)), askTrust);
+  },
+  exited(code) {
+    $("ended-text").textContent = code === 0 ? "Mushi Code を終了しました。"
+      : `Mushi Code が止まりました（コード ${code}）。`;
+    $("ended").hidden = false;
+  },
+  restart() {
+    state = JSON.parse(Android.state());
+    term.reset();
+    begin();
+  },
+  toast(message) {
+    $("toast").textContent = message;
+    $("toast").hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $("toast").hidden = true; }, 3000);
+  },
+  back() {
+    const shown = panels.some((panel) => !panel.hidden) && state.configured;
+    shut();
+    return shown;
+  },
+};
+
+function begin() {
+  $("project-name").textContent = state.project;
+  $("ended").hidden = $("trust").hidden = true;
+  if (!state.configured) return openSettings();
+  shut();
+  fit.fit();
+  Android.start(term.cols, term.rows);
+  // The first start creates the first project.
+  setTimeout(() => { state = JSON.parse(Android.state()); }, 500);
+}
+$("again").addEventListener("click", () => ui.restart());
+begin();

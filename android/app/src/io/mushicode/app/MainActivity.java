@@ -1,0 +1,278 @@
+package io.mushicode.app;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.DocumentsContract;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** The one screen: {@code assets/index.html} around the running session. */
+public final class MainActivity extends Activity implements Session.Listener {
+    private static final int MAX_LISTED_FILES = 500;
+
+    private WebView web;
+    private Home home;
+    /** Set while a delivery is queued, so a burst of output becomes one update. */
+    private final AtomicBoolean delivering = new AtomicBoolean();
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        home = new Home(this);
+        WebView.setWebContentsDebuggingEnabled(
+                (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)
+                        != 0);
+        web = new WebView(this);
+        web.setBackgroundColor(0xFF101410);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        web.getSettings().setTextZoom(100);
+        web.setWebViewClient(new WebViewClient() {
+            // This page holds the bridge, so nothing else may ever load in it.
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                openInBrowser(request.getUrl());
+                return true;
+            }
+
+            // Android may take the page's memory; the session is not in it.
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                recreate();
+                return true;
+            }
+        });
+        web.addJavascriptInterface(new Bridge(), "Android");
+        setContentView(web);
+        web.loadUrl("file:///android_asset/index.html");
+        if (Build.VERSION.SDK_INT >= 33) {
+            requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 0);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (SessionService.current != null) SessionService.current.detach(this);
+        web.destroy();
+        super.onDestroy();
+    }
+
+    /** Back closes a panel first, then leaves the session running behind. */
+    @Override
+    public void onBackPressed() {
+        web.evaluateJavascript("ui.back()", handled -> {
+            if (!"true".equals(handled)) moveTaskToBack(true);
+        });
+    }
+
+    private void openInBrowser(Uri uri) {
+        String scheme = uri.getScheme();
+        if (!"https".equals(scheme) && !"http".equals(scheme)) return;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+        } catch (android.content.ActivityNotFoundException none) {
+            tell("ブラウザが見つかりません");
+        }
+    }
+
+    private void tell(String message) {
+        call("toast", message);
+    }
+
+    private void call(String function, Object argument) {
+        String json = argument instanceof String ? JSONObject.quote((String) argument)
+                : String.valueOf(argument);
+        runOnUiThread(() -> web.evaluateJavascript("ui." + function + "(" + json + ")", null));
+    }
+
+    @Override
+    public void onOutput() {
+        if (delivering.compareAndSet(false, true)) runOnUiThread(this::deliver);
+    }
+
+    private void deliver() {
+        delivering.set(false);
+        Session session = SessionService.current;
+        if (session == null) return;
+        byte[] output = session.takeOutput();
+        if (output.length > 0) {
+            web.evaluateJavascript(
+                    "ui.output('" + Base64.encodeToString(output, Base64.NO_WRAP) + "')", null);
+        }
+    }
+
+    @Override
+    public void onExit(int code) {
+        runOnUiThread(() -> {
+            Session session = SessionService.current;
+            if (session == null || session.running()) return;
+            deliver();
+            SessionService.current = null;
+            SessionService.end(this);
+            call("exited", code);
+        });
+    }
+
+    /** Ends the session to start another, for which the service stays. */
+    private void stopSession() {
+        if (SessionService.current != null) SessionService.current.stop();
+        SessionService.current = null;
+    }
+
+    /** What {@code index.html} may ask for. Called on a WebView thread. */
+    private final class Bridge {
+        @JavascriptInterface
+        public String state() throws JSONException {
+            return new JSONObject()
+                    .put("configured", home.configured())
+                    .put("provider", home.get("provider", "groq"))
+                    .put("hasKey", !home.get("key", "").isEmpty())
+                    .put("model", home.get("model", ""))
+                    .put("url", home.get("url", ""))
+                    .put("commands", home.get("commands", "on").equals("on"))
+                    .put("project", home.project().getName())
+                    .put("projects", new JSONArray(home.projectNames()))
+                    .toString();
+        }
+
+        /** Shows the running session, or starts one, on a screen of this size. */
+        @JavascriptInterface
+        public void start(int cols, int rows) {
+            runOnUiThread(() -> {
+                Session session = SessionService.current;
+                try {
+                    if (session == null) {
+                        session = home.start(cols, rows);
+                        SessionService.current = session;
+                        SessionService.begin(MainActivity.this);
+                    }
+                    session.attach(MainActivity.this);
+                    session.resize(cols, rows);
+                    onOutput();
+                    // It may have ended before anyone listened.
+                    if (!session.running()) onExit(session.exitCode());
+                } catch (IOException e) {
+                    SessionService.end(MainActivity.this);
+                    tell("起動できませんでした: " + e.getMessage());
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void write(String text) {
+            runOnUiThread(() -> {
+                if (SessionService.current != null) SessionService.current.write(text);
+            });
+        }
+
+        @JavascriptInterface
+        public void resize(int cols, int rows) {
+            runOnUiThread(() -> {
+                if (SessionService.current != null) SessionService.current.resize(cols, rows);
+            });
+        }
+
+        @JavascriptInterface
+        public void save(String form) {
+            runOnUiThread(() -> {
+                try {
+                    home.save(new JSONObject(form));
+                    stopSession();
+                    call("restart", null);
+                } catch (JSONException e) {
+                    tell("保存できませんでした");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openProject(String name) {
+            runOnUiThread(() -> {
+                try {
+                    home.openProject(name);
+                    stopSession();
+                    call("restart", null);
+                } catch (IOException e) {
+                    tell(e.getMessage());
+                }
+            });
+        }
+
+        /** The project's files, newest first, without hidden ones. */
+        @JavascriptInterface
+        public String files() throws JSONException {
+            File root = home.project();
+            JSONArray found = new JSONArray();
+            Deque<File> folders = new ArrayDeque<>();
+            java.util.List<File> files = new java.util.ArrayList<>();
+            folders.add(root);
+            while (!folders.isEmpty() && files.size() < MAX_LISTED_FILES) {
+                File[] children = folders.remove().listFiles();
+                if (children == null) continue;
+                Arrays.sort(children);
+                for (File child : children) {
+                    if (child.getName().startsWith(".")
+                            || java.nio.file.Files.isSymbolicLink(child.toPath())) continue;
+                    if (child.isDirectory()) folders.add(child);
+                    else files.add(child);
+                }
+            }
+            files.sort(Comparator.comparingLong(File::lastModified).reversed());
+            for (File file : files) {
+                found.put(new JSONObject()
+                        .put("path", file.getPath().substring(root.getPath().length() + 1))
+                        .put("size", file.length()));
+            }
+            return found.toString();
+        }
+
+        @JavascriptInterface
+        public void preview(String path) {
+            runOnUiThread(() -> startActivity(new Intent(MainActivity.this, PreviewActivity.class)
+                    .putExtra(PreviewActivity.PROJECT, home.project().getName())
+                    .putExtra(PreviewActivity.PATH, path)));
+        }
+
+        /** Hands one file to another app. */
+        @JavascriptInterface
+        public void share(String path) {
+            File file = Home.inside(home.project(), path);
+            if (file == null) return;
+            Uri uri = DocumentsContract.buildDocumentUri(ProjectsProvider.AUTHORITY,
+                    home.project().getName() + "/" + path);
+            Intent send = new Intent(Intent.ACTION_SEND)
+                    .setType(ProjectsProvider.mimeType(file))
+                    .putExtra(Intent.EXTRA_STREAM, uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            send.setClipData(ClipData.newRawUri(null, uri));
+            runOnUiThread(() -> startActivity(Intent.createChooser(send, file.getName())
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)));
+        }
+
+        @JavascriptInterface
+        public void copy(String text) {
+            runOnUiThread(() -> getSystemService(ClipboardManager.class)
+                    .setPrimaryClip(ClipData.newPlainText("Mushi Code", text)));
+        }
+    }
+}

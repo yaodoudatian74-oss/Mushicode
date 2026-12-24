@@ -1,0 +1,51 @@
+# Mushi Code for Android
+
+Android スマホで `mushi` を使うためのアプリです。`cli/` の `mushi` をそのまま中に入れ、
+指で操作できる画面を付けています。エージェントの処理はここにはありません。
+
+- Android 8.0 以上、64 ビット（arm64）の端末で動きます。iPhone では動きません。
+- AI との通信にはインターネットと、AI サービスの API キーが必要です。
+
+## 使い方
+
+1. APK を端末で開いてインストールします（「不明なアプリ」の許可を求められます）。
+2. 初回の設定画面で AI サービスを選び、API キーを入れます。
+3. 下の欄に作りたいものを書いて「送信」を押します。
+4. できた Web ページやゲームは「▶ 作品」から動かせます。
+
+ファイルは Android の「ファイル」アプリに「Mushi Code」として出るので、取り出しや取り込みが
+できます。**アプリを削除すると作品も消えます。** 大事なものは先にコピーしてください。
+
+## できること・できないこと
+
+- 使えるコマンドは Android 標準のもの（`sh`、`ls`、`grep`、`sed` など）だけです。
+  Python、Node.js、git は入っていません。
+- 「AI にコマンドの実行を許可する」がオンのとき、`mushi` は `full-access` で動きます。
+  Android ではアプリの中に別のサンドボックスを作れず、制限付きのモードはコマンドをすべて
+  断るためです。届く範囲は Android がこのアプリの中だけに限りますが、アプリの中にある
+  API キーと作品は読めます。オフにすると `workspace-write` になり、コマンドは動かず、
+  ファイルの作成と編集だけができます。
+- API キーはアプリ専用の領域に、暗号化せずに保存されます。他のアプリからは読めず、
+  バックアップの対象にもなりません。
+- 自動更新はありません。新しい APK を上から入れると、作品と設定は残ります
+  （同じ鍵で署名した APK に限ります）。
+
+## Building
+
+`android/build.sh` needs only the Android SDK's own tools and Rust; its header
+lists them. There is no Gradle project and no third-party Android library.
+
+```sh
+rustup target add aarch64-linux-android
+ANDROID_HOME=/path/to/sdk android/build.sh     # android/build/mushicode-<version>.apk
+```
+
+Build the `std_modules/` first if their `.wasm` files are missing (see
+`core/README.md`).
+
+| Path | What it is |
+| --- | --- |
+| `app/src/` | The activity, the session and its service, the preview, the Files-app provider |
+| `app/cpp/pty.c` | Starts `mushi` on a pseudo-terminal |
+| `app/assets/` | The touch screen (`index.html`, `app.css`, `app.js`) and the guide put in each new project (`AGENTS.md`) |
+| `app/assets/xterm/` | [xterm.js](https://xtermjs.org) 5.5.0 with its fit (0.10.0) and unicode11 (0.8.0) addons, unmodified apart from the removed source map links (6.0 needs a 2021 WebView); MIT, see `LICENSE` there |

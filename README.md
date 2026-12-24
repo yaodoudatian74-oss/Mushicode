@@ -44,6 +44,11 @@ AI の頭脳には Sakana AI の API（Fugu モデル）を使います。Sakana
 利用料は Sakana AI の料金に従います。API キーがある場合は、環境変数 `SAKANA_API_KEY` に
 入れればサインインを省けます。
 
+### Android スマホで使う
+
+[android/](android/README.md) に、`mushi` をそのまま入れた Android アプリがあります。
+日本語の入力欄と操作ボタンが付き、作った Web ゲームをその場で動かせます。iPhone では動きません。
+
 ### 別の AI サービスで動かす（実験的）
 
 `~/.mushi/providers.json` を作ると、OpenAI 互換の Responses API を持つ別のサービスにつなげます。
