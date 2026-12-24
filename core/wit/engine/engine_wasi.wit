@@ -1,0 +1,8 @@
+package sakanacode:engine@0.1.0;
+
+/// Engine component with WASI CLI and HTTP capabilities.
+world engine-module-wasi {
+    include engine-module;
+    include wasi:cli/imports@0.2.12;
+    include wasi:http/imports@0.2.12;
+}

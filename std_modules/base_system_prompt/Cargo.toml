@@ -1,0 +1,36 @@
+[package]
+name = "base_system_prompt"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Sakana Code WASM middleware: render the base system prompt from a MiniJinja template."
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+minijinja = { version = "=2.21.0", default-features = false, features = [
+    "builtins",
+    "macros",
+    "serde",
+    "std_collections",
+] }
+serde = { version = "1", features = ["derive"] }
+jiff = { version = "0.2", default-features = false, features = ["std"] }
+serde_json = "1"
+wit-bindgen-rt = { version = "0.44", features = ["bitflags"] }
+sakanacode-sdk = { path = "../../sdk/rust", version = "0.2.0" }
+
+[package.metadata.component]
+package = "sakanacode:base-system-prompt"
+
+[package.metadata.component.target]
+path = "../../core/wit/middleware/middleware.wit"
+world = "middleware-module"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+codegen-units = 1

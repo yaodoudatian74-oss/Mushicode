@@ -1,0 +1,21 @@
+name = "@probe/valid"
+version = "0.1.0"
+description = "Valid control module — should load cleanly (status: Ready)."
+kind = "middleware.wasm_module"
+api_version = "1.0.0"
+source = "./counter.wasm"
+trust = "sandboxed-runtime"
+
+[contributes]
+hooks = ["model.before_call"]
+
+[permissions]
+middleware_actions = ["model.system.append"]
+
+[limits]
+timeout_ms = 1000
+memory_mb = 16
+max_output_bytes = 4096
+
+[parameters]
+prefix_prompt = "probe: "

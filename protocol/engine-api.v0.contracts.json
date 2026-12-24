@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EngineContracts",
+  "description": "Validation contracts for the engine boundary JSON. Each contract references a DTO in engine-api.v0.json and is the entry point used to validate protocol/testdata against the engine API.",
+  "$defs": {
+    "submission": {
+      "$ref": "engine-api.v0.json#/$defs/EngineSubmission"
+    },
+    "llm-result": {
+      "$ref": "engine-api.v0.json#/$defs/EngineLlmResult"
+    },
+    "tool-call": {
+      "$ref": "engine-api.v0.json#/$defs/EngineToolCall"
+    },
+    "compaction-params": {
+      "$ref": "engine-api.v0.json#/$defs/CompactionParams"
+    }
+  }
+}

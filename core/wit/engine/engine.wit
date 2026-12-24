@@ -1,0 +1,76 @@
+// Sakana Code engine interface
+//
+// An engine module is a Wasm component implementing agentic loops.
+
+package sakanacode:engine@0.1.0;
+
+interface host {
+    /// Writes a log message to the host.
+    ///
+    /// # Parameters
+    /// - `level`: The severity or category of the log message.
+    /// - `message`: The message to log.
+    log: func(level: string, message: string);
+
+    /// Returns parameters represented as json.
+    parameters: func() -> string;
+
+    /// Checks if the current session is active (busy).
+    is-session-active: func() -> bool;
+
+    /// Releases the completed foreground task and returns the next queued
+    /// submission as JSON, or an empty string when the queue is empty.
+    finish-active-task: func() -> string;
+
+    /// Cancels the in-flight turn, if any.
+    cancel-active-session: func();
+
+    /// Notifies a queued item is submitted
+    notify-submitted: func(submission-id: string, client-message-id: string);
+
+    /// Opens the mailbox and notifies middleware that a turn has started.
+    notify-turn-started: func(submission-id: string, input: string);
+
+    /// Notifies a turn has been completed.
+    notify-turn-completed: func(submission-id: string);
+
+    /// Notifies a turn has been aborted.
+    notify-turn-aborted: func(submission-id: string);
+
+    /// Appends `message-json` (a JSON `Message`, or empty to add nothing) to the
+    /// conversation, then calls the LLM and returns its reply as JSON.
+    call-llm: func(submission-id: string, message-json: string) -> string;
+
+    /// Calls tool with adding response to the context.
+    call-tool: func(submission-id: string, tool: string) -> string;
+
+    /// Queues received input.
+    queue-input: func(submission-json: string) -> bool;
+
+    /// Moves a queued input to the steering mailbox.
+    start-steering: func(submission-id: string, client-message-id: string);
+
+    /// Drains all mailbox messages into the conversation history.
+    drain-mailbox: func(submission-id: string) -> bool;
+
+    /// Closes an empty mailbox. Returns false when mail is waiting.
+    try-close-mailbox: func() -> bool;
+
+    /// Spawns a concurrent task
+    spawn: func(submission-id: string, func-name: string, params-json: string);
+
+    /// Spawns the builtin compaction task
+    spawn-builtin-compaction: func(submission-id: string, params-json: string);
+}
+
+// Rust cargo-component guests target this exact file. Keep WASI includes in
+// engine_wasi.wit so this target never needs external WIT dependencies.
+world engine-module {
+    import host;
+
+    /// Handles one frontend submission. Returns false to stop the host-owned
+    /// event loop.
+    export handle-submission: func(submission-json: string) -> bool;
+    export invoke-single-turn: func(submission-json: string);
+    export invoke-sub-task: func(func-name: string, params-json: string);
+}

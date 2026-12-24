@@ -1,0 +1,11 @@
+name = "@probe/malformed"
+version = "0.1.0"
+kind = "middleware.wasm_module"
+api_version = "1.0.0"
+source = "./x.wasm"
+trust = "sandboxed-runtime"
+
+# Intentionally broken: this table header is never closed, so the TOML fails to
+# parse. Expected: status Invalid, stage=manifest, code=manifest.parse.
+[contributes
+hooks = ["model.before_call"]

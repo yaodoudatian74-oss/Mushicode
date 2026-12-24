@@ -1,0 +1,15 @@
+{
+  "id": "submission-1",
+  "type": "user_input",
+  "text": "Review this patch.",
+  "attachments": [
+    {
+      "name": "diff.png",
+      "mime": "image/png",
+      "size": 2048,
+      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "path": ".sakana/sessions/session-1.files/9f86d081-diff.png"
+    }
+  ],
+  "client_message_id": "message-1"
+}

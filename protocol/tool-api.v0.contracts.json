@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ToolContracts",
+  "description": "Validation contracts for the tool boundary JSON. Each contract references a DTO in tool-api.v0.json and is the entry point used to validate protocol/testdata against the tool API.",
+  "$defs": {
+    "response": {
+      "$ref": "tool-api.v0.json#/$defs/ToolWasmModuleResponse"
+    }
+  }
+}

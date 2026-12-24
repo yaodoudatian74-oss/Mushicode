@@ -1,0 +1,15 @@
+name = "@probe/wrong-kind"
+version = "0.1.0"
+description = "Declares a module kind that is not a middleware module."
+# Intentionally wrong: Core only accepts "middleware.wasm_module".
+# Expected: status Invalid, stage=manifest, code=manifest.wrong_kind.
+kind = "tool.wasm_module"
+api_version = "1.0.0"
+source = "./x.wasm"
+trust = "sandboxed-runtime"
+
+[contributes]
+hooks = ["model.before_call"]
+
+[permissions]
+middleware_actions = ["model.system.append"]

@@ -1,0 +1,45 @@
+{
+  "providers": [
+    {
+      "id": "sakana",
+      "display_name": "sakana.ai",
+      "base_url": "https://api.sakana.ai/v1",
+      "reasoning_efforts": ["high", "xhigh"],
+      "env_keys": {
+        "base_url": "SAKANA_BASE_URL",
+        "api_key": "SAKANA_API_KEY",
+        "sakana_console_url": "SAKANA_CONSOLE_URL"
+      },
+      "model_override": {
+        "fugu-max": {
+          "is_preferred": true
+        },
+        "fugu": {
+          "disabled": true
+        },
+        "fugu-ultra": {
+          "disabled": true
+        },
+        "fugu-cyber": {
+          "disabled": true
+        },
+        "fugu-cyber-oss": {
+          "disabled": true
+        }
+      },
+      "model_list": {
+        "method": "models_api",
+        "extra_headers": [
+          ["X-Sakana-Include-Model-Metadata", "true"]
+        ]
+      },
+      "login": {
+        "method": "sakana",
+        "console_url": "https://console.sakana.ai"
+      },
+      "quota": {
+        "method": "sakana"
+      }
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+name = "@std/agents-md-loader"
+version = "0.1.0"
+description = "Reads AGENTS.md from the project cwd and appends it to the base system prompt before each model call."
+kind = "middleware.wasm_module"
+api_version = "1.0.0"
+source = "./agents_md_loader.wasm"
+trust = "sandboxed-runtime"
+
+[build]
+toolchain = "cargo-component"
+
+# WASI must be linked so the module can read AGENTS.md. The host preopens the
+# project cwd read-only; no network or write access is granted.
+[links]
+wasi = true
+
+[contributes]
+hooks = ["model.before_call"]
+
+[permissions]
+middleware_actions = ["model.system.replace"]
+
+[limits]
+timeout_ms = 2000
+memory_mb = 32
+# Large enough to carry a sizable AGENTS.md back to the host in one response.
+max_output_bytes = 262144

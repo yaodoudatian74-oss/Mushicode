@@ -1,0 +1,57 @@
+[package]
+name = "sakanacode"
+version = "0.2.1"
+edition = "2021"
+description = "Sakana Code CLI; highly extensible coding agent."
+license = "Apache-2.0"
+repository = "https://github.com/SakanaAI/SakanaCode"
+readme = "README.md"
+keywords = ["ai", "llm", "agent", "cli"]
+categories = ["artificial-intelligence", "development-tools", "command-line-utilities"]
+
+
+# Even for debug build (e.g. for tests) dependency crates are compiled in release mode.
+[profile.dev.package."*"]
+opt-level = 3
+
+[[bin]]
+name = "sakana"
+path = "src/main.rs"
+
+[features]
+
+# Off by default: without a stable Apple code signature, the keychain prompts 
+# for the login password after every rebuild. Explicitly enabled when building
+# official Sakana releases.
+keychain = ["sakanacode-core/keychain"]
+
+[dependencies]
+sakanacode-core = { path = "../core", version = "0.2.1" }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time", "io-std", "io-util", "signal", "process"] }
+anyhow = "1"
+log = "0.4"
+fern = "0.7"
+clap = { version = "4", features = ["derive"] }
+ratatui = "0.29"
+crossterm = "0.28"
+unicode-segmentation = "1"
+unicode-width = "0.2"
+serde_json = "1.0.151"
+serde = { version = "1.0.229", features = ["derive"] }
+semver = { version = "1", features = ["serde"] }
+jiff = "1"
+toml = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "http2"] }
+minisign-verify = "0.2"
+base64 = "0.22"
+sha2 = "0.10"
+flate2 = "1"
+tar = "0.4"
+
+[dev-dependencies]
+tempfile = "3"
+minisign = "0.10"
+
+[target.'cfg(unix)'.dependencies]
+terminal-colorsaurus = "1"
+libc = "0.2"

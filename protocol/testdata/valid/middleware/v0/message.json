@@ -1,0 +1,17 @@
+{
+  "role": "assistant",
+  "content": "I will continue with the tool.",
+  "tool_calls": [
+    {
+      "id": "call_1",
+      "type": "function",
+      "function": {
+        "name": "read_file",
+        "arguments": "{\"path\":\"README.md\"}"
+      }
+    }
+  ],
+  "response_items": [
+    { "type": "reasoning", "id": "rs_1" }
+  ]
+}

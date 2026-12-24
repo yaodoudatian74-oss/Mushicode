@@ -1,0 +1,49 @@
+name = "@std/session-title"
+version = "0.1.0"
+description = "Names each session after what it is about: injects the current title before every model call and adopts the one the model returns in a hidden pragma comment."
+kind = "middleware.wasm_module"
+api_version = "1.0.0"
+source = "./session_title.wasm"
+trust = "sandboxed-runtime"
+# Run after the other system-prompt modules so the instruction lands at the end.
+priority = -100
+
+[build]
+toolchain = "cargo-component"
+
+# The module reads no files and opens no sockets, but a Rust/WASI guest imports
+# the standard WASI environment interface to start at all, so it must be linked
+# (same reason as `std_modules/base_system_prompt`). What that grants beyond the
+# runtime itself is read-only preopens of the project cwd and `~/.sakana`, which
+# this module never opens.
+[links]
+wasi = true
+
+[contributes]
+hooks = ["model.before_call", "turn.end"]
+
+[permissions]
+middleware_actions = ["model.system.replace", "session.title.set"]
+
+# MiniJinja template appended to the end of the system prompt. `ui_kind` is the
+# client kind ("cli", "gui", or unknown), just like in base_system_prompt. Edit it from
+# the settings screen. An empty prompt turns title suggestions off. Keep the
+# pragma spelling intact, or the model will not know how to return a title.
+[parameters]
+prompt = """
+The user's app lists this conversation under a short title. The current title is the one in your most recent title comment; if there is none, the session has no title yet.
+
+If the title does not describe what this conversation has become, end your reply with exactly one comment, on its own line:
+
+<!--pragma[@std/session-title] {"title":"a better title"}-->
+
+If no earlier assistant reply contains a session-title comment, you MUST create the first title. Append exactly one title comment to your final answer. Creating the first title is required.
+
+The comment is invisible to the user, so never mention it or the title in your reply. Write the title in the user's own language{% if (ui_kind | lower) == "gui" %}24 characters (12 characters if you use CJK characters){% endif %}, naming the subject rather than describing the request. Once a title exists, leave it alone when it still fits — most later replies should carry no comment at all.
+"""
+
+[limits]
+timeout_ms = 1000
+memory_mb = 16
+# The response carries the whole system prompt.
+max_output_bytes = 262144

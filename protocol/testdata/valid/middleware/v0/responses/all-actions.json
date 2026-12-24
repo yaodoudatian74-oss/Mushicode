@@ -1,0 +1,78 @@
+{
+  "plugin_api": "sakanacode.middleware.v0",
+  "invocation_id": "inv-actions",
+  "actions": [
+    {
+      "type": "model.system.append",
+      "content": "Additional context"
+    },
+    {
+      "type": "model.user.inject",
+      "content": "Temporary request"
+    },
+    {
+      "type": "model.system.replace",
+      "content": "Replacement system prompt"
+    },
+    {
+      "type": "model.request.rewrite",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Rewritten request"
+        }
+      ]
+    },
+    {
+      "type": "model.response.rewrite",
+      "message": {
+        "role": "assistant",
+        "content": "Rewritten response"
+      }
+    },
+    {
+      "type": "model.short_circuit",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_skill",
+            "type": "function",
+            "function": {
+              "name": "read_skill",
+              "arguments": "{\"id\":\"demo\"}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool.input.rewrite",
+      "arguments": "{\"path\":\"README.md\"}"
+    },
+    {
+      "type": "tool.short_circuit",
+      "result": "Synthetic result"
+    },
+    {
+      "type": "tool.result.rewrite",
+      "result": "Sanitized result",
+      "edit_kind_code": "redacted",
+      "description": "Secrets removed"
+    },
+    {
+      "type": "tool.decision",
+      "decision": "deny",
+      "reason": "Not permitted"
+    },
+    {
+      "type": "tool.media.redact"
+    }
+  ],
+  "diagnostics": [
+    {
+      "level": "info",
+      "message": "Example response"
+    }
+  ]
+}

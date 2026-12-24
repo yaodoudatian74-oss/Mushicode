@@ -1,0 +1,51 @@
+{
+  "plugin_api": "sakanacode.middleware.v0",
+  "invocation_id": "inv-tool-after",
+  "session_id": "session-example",
+  "turn_id": "turn-example",
+  "point": "tool.after_execute",
+  "module_id": "@example/guard",
+  "timestamp_ms": 1725000006123,
+  "payload": {
+    "point": "tool_after_execute",
+    "tool_name": "bash",
+    "tool_input": "{\"command\":\"cargo test\"}",
+    "tool_result": "all tests passed",
+    "result_edit_log": [
+      {
+        "actor": "@std/output-limit",
+        "edit_kind_code": "truncated"
+      },
+      {
+        "actor": "host",
+        "edit_kind_code": "attachment_dropped",
+        "description": null
+      }
+    ],
+    "success": true,
+    "media": [
+      {
+        "mime": "image/png",
+        "encodedBytes": 1024,
+        "decodedBytes": 768,
+        "width": 1366,
+        "height": 768,
+        "sha256": "3f786850e387550fdab836ed7e6dc881de23001b3f786850e387550fdab836ed"
+      }
+    ],
+    "used": [
+      "process_exec"
+    ],
+    "call_id": "call_1"
+  },
+  "runtime": {
+    "cwd": "/work/sakanacode",
+    "home": "/home/developer",
+    "is_subagent": false
+  },
+  "limits": {
+    "timeout_ms": 3000,
+    "max_output_bytes": 65536
+  },
+  "state": {}
+}

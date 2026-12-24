@@ -1,0 +1,67 @@
+name = "@std/edit-file"
+version = "0.1.0"
+# Human-facing name for the tools list; without it the settings row
+# would read the raw module id.
+display_name = "Edit File"
+description = "In-place file editing in Claude Code's exact-string-replacement dialect (edit_file): one unique replacement per call, replace_all for every occurrence."
+kind = "tool.wasm_module"
+api_version = "1.0.0"
+source = "./edit_file.wasm"
+trust = "sandboxed-runtime"
+
+# Each dialect ships as its own module so a deployment that knows its model
+# family (for example an open-source model tuned on one format) can enable
+# exactly the dialect it wants via [runtime.tool_activation]. The description
+# therefore never names the sibling dialect — it may be absent — and speaks of
+# "another in-place editing tool" instead, which is true in every
+# configuration.
+#
+# The module is confined by its mounts, which the host derives from the
+# session policy: writable workspace roots under workspace-write, the
+# filesystem root under full access, read-only otherwise. Paths outside the
+# writable mounts are refused with the policy wording, and the protected
+# write subpaths (.git/hooks and friends) stay unwritable in workspace mode.
+
+[links]
+wasi = true
+
+[limits]
+# One file, one replacement: a short deadline is plenty.
+timeout_ms = 10000
+memory_mb = 64
+max_output_bytes = 65536
+
+[[tools]]
+type = "function"
+name = "edit_file"
+description = """
+Choosing among the file tools: use `edit_file` to change part of an existing file in place. Use `write_file` only for a new file or a full rewrite, never to change part of one. If another in-place editing tool is offered beside this one, they are equivalent — use whichever you prefer.
+
+Read the relevant code before editing it. This tool verifies the old text and normally does not require a registered `read_file` call. Replacing an existing file in full is refused unless this session has read or written it: read it with `read_file` first.
+
+Performs exact string replacement in a file.
+
+- `old_string` must match the file exactly, including indentation, and be unique — the edit fails otherwise.
+- `replace_all: true` replaces every occurrence instead.
+"""
+
+[tools.parameters]
+type = "object"
+required = ["file_path", "old_string", "new_string"]
+
+[tools.parameters.properties.file_path]
+description = "The absolute path to the file to modify"
+type = "string"
+
+[tools.parameters.properties.new_string]
+description = "The text to replace it with (must be different from old_string)"
+type = "string"
+
+[tools.parameters.properties.old_string]
+description = "The text to replace"
+type = "string"
+
+[tools.parameters.properties.replace_all]
+default = false
+description = "Replace all occurrences of old_string (default false)"
+type = "boolean"

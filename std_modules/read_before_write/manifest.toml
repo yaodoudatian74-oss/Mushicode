@@ -1,0 +1,76 @@
+name = "@std/read-before-write"
+version = "0.1.0"
+description = "Denies overwriting an existing file the session has neither read nor written, and says why."
+kind = "middleware.wasm_module"
+api_version = "1.0.0"
+source = "./read_before_write.wasm"
+trust = "sandboxed-runtime"
+
+# Handlers run highest priority first, and each one sees the call as the
+# previous handlers left it. Running last means the gated input is the input
+# that will execute. This is a mitigation, not a guarantee: a module installed
+# with a lower priority can still rewrite the input afterwards.
+priority = -100
+
+# WASI must be linked so the module can check whether the target exists. The
+# host preopens the project cwd, `~/.sakana` and `~/.agents` read-only; no
+# write access and no network.
+[links]
+wasi = true
+
+[contributes]
+hooks = ["tool.before_execute", "tool.after_execute"]
+
+[permissions]
+middleware_actions = ["tool.decision"]
+
+# Tool classification is name-based so wasm and MCP tools can join in.
+# `path_keys` are the argument names that carry a target path. A call that
+# names two different files under them is gated on both and records neither.
+#
+# - `read_tools` show the model a file.
+# - `write_tools` replace a file's contents (`write_file`).
+# - `edit_tools` change one file in place by exact string replacement
+#   (`edit_file`).
+# - `patch_tools` take a whole V4A patch (`*** Begin Patch` …) as `input`; its
+#   file headers are scanned, so one call covers every file it names.
+#
+# One thing is gated: replacing a whole file — a `write_tools` call, a patch's
+# `*** Add File:`, the destination of a patch's move — when the target is on
+# disk and the session has neither read nor written it. An in-place edit, a
+# deletion, and a write to a path that is not there are never gated.
+#
+# A path becomes known when a read, a write, an edit or a patch touches it. A
+# *failed* read whose message ends with an `absent_result_markers` string
+# counts too: it is what lets the model create a file the module cannot see.
+# Any other failure records nothing — an unreadable file must not read as an
+# empty one. The defaults are OS error codes, which read the same on every
+# host and in every locale: 2 is not-found everywhere, 3 is Windows'
+# path-not-found.
+#
+# Outside the session cwd, `~/.sakana` and `~/.agents` the module cannot tell a
+# missing file from an existing one, so an unknown path there is denied with
+# `unverifiable_message` until a read makes it known.
+#
+# `max_tracked_files` bounds the table; the oldest entries are dropped first so
+# the state stays under the host's 64 KiB per-module cap.
+#
+# `{path}` in any message is replaced with the file the model tried to write.
+# The host prefixes the reason with "tool call denied by middleware
+# @std/read-before-write: ", so write the messages as a continuation of that.
+[parameters]
+read_tools = ["read_file"]
+write_tools = ["write_file"]
+edit_tools = ["edit_file"]
+patch_tools = ["apply_patch"]
+path_keys = ["path", "file_path", "filename"]
+absent_result_markers = ["(os error 2)", "(os error 3)"]
+max_tracked_files = 128
+unread_message = "{path} exists but has not been read in this session. Read it first, then write it with the content you intend to keep. The write was not performed."
+unverifiable_message = "{path} lies outside the workspace, where existing content cannot be checked, so writing it might discard something. Read it first: whether it comes back with content or as missing, the write will then go through. The write was not performed."
+
+[limits]
+timeout_ms = 2000
+memory_mb = 32
+# The response only ever carries one short decision reason.
+max_output_bytes = 16384

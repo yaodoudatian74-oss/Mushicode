@@ -1,0 +1,8 @@
+package sakanacode:middleware@0.1.0;
+
+/// Middleware with WASI CLI and HTTP capabilities.
+world middleware-module-wasi {
+    include middleware-module;
+    include wasi:cli/imports@0.2.12;
+    include wasi:http/imports@0.2.12;
+}

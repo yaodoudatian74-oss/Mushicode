@@ -1,0 +1,20 @@
+{
+  "plugin_api": "sakanacode.middleware.v0",
+  "invocation_id": "inv-model-after",
+  "session_id": "session-example",
+  "turn_id": "turn-example",
+  "point": "model.after_response",
+  "module_id": "@example/guard",
+  "timestamp_ms": 1725000004123,
+  "payload": {
+    "point": "model_after_response",
+    "reply": {
+      "role": "assistant",
+      "content": "The patch is ready.",
+      "response_items": [{ "type": "output_text", "text": "The patch is ready." }]
+    }
+  },
+  "runtime": { "cwd": "/work/sakanacode", "home": "/home/developer", "is_subagent": false },
+  "limits": { "timeout_ms": 3000, "max_output_bytes": 65536 },
+  "state": {}
+}

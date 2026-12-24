@@ -1,0 +1,18 @@
+name = "@probe/wrong-world"
+version = "0.1.0"
+description = "Points at a valid component that implements the wrong world."
+kind = "middleware.wasm_module"
+api_version = "1.0.0"
+# wrong-world.wasm is a real, valid component — but an *engine* component, not a
+# middleware one. It compiles fine, then fails to instantiate as middleware
+# (missing exports / unsatisfied imports). Only the instantiate probe catches
+# this; a compile-only check would wrongly report it Ready.
+# Expected: status Invalid, stage=link, code=link.instantiate_failed.
+source = "./wrong-world.wasm"
+trust = "sandboxed-runtime"
+
+[contributes]
+hooks = ["model.before_call"]
+
+[permissions]
+middleware_actions = ["model.system.append"]

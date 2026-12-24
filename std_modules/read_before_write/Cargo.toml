@@ -1,0 +1,46 @@
+[package]
+name = "read_before_write"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Sakana Code WASM middleware: deny overwriting an existing file the session has neither read nor written."
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+sakanacode-sdk = { path = "../../sdk/rust", version = "0.2.0" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Runtime support crate used by the bindings that `cargo component` generates.
+# Keep this in sync with the installed `cargo-component` version.
+wit-bindgen-rt = { version = "0.44", features = ["bitflags"] }
+
+[dev-dependencies]
+# The denial messages are checked against the manifest they ship in.
+toml = "0.8"
+
+# `cargo component` reads this section to know which WIT world to target and
+# where the WIT lives. The generated bindings appear as `mod bindings;`.
+[package.metadata.component]
+package = "sakanacode:read-before-write"
+
+[package.metadata.component.target]
+path = "wit"
+world = "middleware-module"
+
+[package.metadata.component.target.dependencies]
+"wasi:cli" = { path = "wit/deps/cli.wit" }
+"wasi:http" = { path = "wit/deps/http.wit" }
+"wasi:io" = { path = "wit/deps/io.wit" }
+"wasi:clocks" = { path = "wit/deps/clocks.wit" }
+"wasi:filesystem" = { path = "wit/deps/filesystem.wit" }
+"wasi:sockets" = { path = "wit/deps/sockets.wit" }
+"wasi:random" = { path = "wit/deps/random.wit" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+codegen-units = 1

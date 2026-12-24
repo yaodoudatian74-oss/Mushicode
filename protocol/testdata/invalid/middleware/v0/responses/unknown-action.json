@@ -1,0 +1,5 @@
+{
+  "plugin_api": "sakanacode.middleware.v0",
+  "invocation_id": "inv-invalid-action",
+  "actions": [{ "type": "filesystem.delete", "path": "/" }]
+}

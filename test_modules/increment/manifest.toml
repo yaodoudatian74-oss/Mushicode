@@ -1,0 +1,33 @@
+name = "@test/increment"
+version = "0.1.0"
+description = "Test fixture: a file-backed counter that creates its file at 0 and increments it."
+kind = "tool.wasm_module"
+api_version = "1.0.0"
+source = "../../core/testdata/wasm_tools/increment/increment.wasm"
+trust = "sandboxed-runtime"
+
+[build]
+toolchain = "tinygo"
+
+# Filesystem access only; no network. The host grants policy-derived mounts
+# to any WASI-linked module, which is what lets this counter read and write.
+[links]
+wasi = true
+
+[limits]
+timeout_ms = 5000
+memory_mb = 32
+max_output_bytes = 4096
+
+[[tools]]
+type = "function"
+name = "increment"
+description = "Increment the integer in the file at `path`, creating it holding 0 when absent; error on non-integer contents."
+
+[tools.parameters]
+type = "object"
+required = ["path"]
+
+[tools.parameters.properties.path]
+type = "string"
+description = "Absolute path, or path relative to the working directory, of the counter file."

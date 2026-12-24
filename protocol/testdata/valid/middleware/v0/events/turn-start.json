@@ -1,0 +1,22 @@
+{
+  "plugin_api": "sakanacode.middleware.v0",
+  "invocation_id": "inv-turn-start",
+  "session_id": "session-example",
+  "turn_id": "turn-example",
+  "point": "turn.start",
+  "module_id": "@example/guard",
+  "timestamp_ms": 1725000000123,
+  "payload": {
+    "point": "turn_start",
+    "input": "Review this patch.",
+    "history_message_count": 2
+  },
+  "runtime": {
+    "cwd": "/work/sakanacode",
+    "home": "/home/developer",
+    "active_model": "gpt-example",
+    "is_subagent": false
+  },
+  "limits": { "timeout_ms": 3000, "max_output_bytes": 65536 },
+  "state": {}
+}

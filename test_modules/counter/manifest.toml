@@ -1,0 +1,26 @@
+name = "@test/counter"
+version = "0.1.0"
+description = "Increments a host-scoped counter and appends it to the base system prompt."
+kind = "middleware.wasm_module"
+api_version = "1.0.0"
+source = "../../core/testdata/wasm_middleware/counter/counter.wasm"
+trust = "sandboxed-runtime"
+
+[build]
+toolchain = "tinygo"
+
+[contributes]
+hooks = ["model.before_call"]
+
+[permissions]
+middleware_actions = ["model.system.replace"]
+
+[limits]
+timeout_ms = 1000
+memory_mb = 16
+max_output_bytes = 4096
+
+[parameters]
+prefix_prompt = """
+The counter value changes dynamically for each user request. That is, your previous output may have been generated using a counter value different from the current one.
+The current counter value is: """

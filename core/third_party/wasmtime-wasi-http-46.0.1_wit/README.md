@@ -1,0 +1,1 @@
+This directory contains WIT (Wasm Interface Type) files copied from the [wasmtime-wasi-http](https://github.com/bytecodealliance/wasmtime/tree/v46.0.1) project. Copies are also used in `core/wit/*/deps/` and `std_modules/*/wit/deps/`. These files retain their [upstream Apache-2.0 WITH LLVM-exception license](LICENSE); they are not relicensed as Sakana Code-authored code.

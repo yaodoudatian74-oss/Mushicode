@@ -1,0 +1,15 @@
+name = "@probe/missing-source"
+version = "0.1.0"
+description = "Omits the component source entirely."
+kind = "middleware.wasm_module"
+api_version = "1.0.0"
+# Intentionally empty source.
+# Expected: status Invalid, stage=manifest, code=manifest.missing_source.
+source = ""
+trust = "sandboxed-runtime"
+
+[contributes]
+hooks = ["model.before_call"]
+
+[permissions]
+middleware_actions = ["model.system.append"]

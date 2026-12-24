@@ -1,0 +1,15 @@
+name = "@probe/missing-wasm"
+version = "0.1.0"
+description = "Valid manifest, but the component file does not exist."
+kind = "middleware.wasm_module"
+api_version = "1.0.0"
+# The manifest is valid; the file it points at is absent (structural signal).
+# Expected: status Invalid, stage=component, code=component.source_not_found.
+source = "./missing.wasm"
+trust = "sandboxed-runtime"
+
+[contributes]
+hooks = ["model.before_call"]
+
+[permissions]
+middleware_actions = ["model.system.append"]

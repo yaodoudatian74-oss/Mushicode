@@ -1,0 +1,223 @@
+//! The current operation, as ONE enum instead of correlated flags.
+//!
+//! `running`, `active_turn`, `compacting`, the compact outcome flags, the
+//! reconnect status, the streamer, and the live tools all described a single
+//! in-flight operation — spread across ten `App` fields, with
+//! `finish_turn()` resetting them by hand and invalid combinations (a
+//! compaction that isn't running, a reconnect without a turn) fully
+//! representable. Here the states own their data, so those combinations
+//! cannot be constructed.
+
+use std::time::Instant;
+
+use super::stream::Streamer;
+use super::transcript::row_name;
+use super::LiveTool;
+use crate::web_search::Searches;
+
+/// What the session is doing right now.
+pub(super) enum Operation {
+    /// Nothing in flight; the composer is open for input. Holds how the last
+    /// operation ended until the user's next key (see [`super::App::status`]).
+    Idle(Option<Finish>),
+    /// A submitted prompt: streaming reply, tool calls.
+    Turn(TurnState),
+    /// `/compact`, tracked like a turn: submits held off, Esc cancels.
+    Compact(CompactState),
+}
+
+/// How the settling event ended an operation.
+#[derive(Clone, Copy)]
+pub(super) enum Finish {
+    Complete,
+    Aborted,
+    Error,
+}
+
+/// An in-flight stream retry, shown on the working line until the retried
+/// stream delivers.
+pub(super) struct RetryStatus {
+    /// 1-based number of the retry about to run.
+    pub(super) attempt: u32,
+    /// Total retries before the turn fails; `None` = unbounded.
+    pub(super) max_attempts: Option<u32>,
+}
+
+impl RetryStatus {
+    fn label(&self) -> String {
+        match self.max_attempts {
+            Some(max) => format!("Reconnecting {}/{max}", self.attempt),
+            None => format!("Reconnecting {}", self.attempt),
+        }
+    }
+}
+
+/// A running turn's moving parts.
+///
+/// The working-line activity is DERIVED — a reconnect in progress, else the
+/// most recent running tool — so there is no separate `activity` field for
+/// event handlers to keep in sync (and no stale combination to reach).
+pub(super) struct TurnState {
+    /// Submission id — terminal events settle the turn ONLY when they carry
+    /// this id, so a busy-rejection Error for a stray second submission
+    /// can't reset a running turn.
+    pub(super) id: String,
+    /// Drives the working line's elapsed tail.
+    pub(super) started: Instant,
+    /// The streaming reply (see [`Streamer`]).
+    pub(super) stream: Streamer,
+    /// Tool calls seen (begin) but not yet ended.
+    pub(super) tools: Vec<LiveTool>,
+    /// Provider web searches seen but not yet committed.
+    pub(super) searches: Searches,
+    /// A stream retry in progress, if any.
+    reconnect: Option<RetryStatus>,
+}
+
+impl TurnState {
+    pub(super) fn new(id: String) -> Self {
+        Self {
+            id,
+            started: Instant::now(),
+            stream: Streamer::default(),
+            tools: Vec::new(),
+            searches: Searches::default(),
+            reconnect: None,
+        }
+    }
+
+    /// What the working line says the turn is doing right now — a reconnect,
+    /// else a web search, else the running tool (`Running command`). `None`
+    /// while the model works.
+    pub(super) fn activity(&self) -> Option<String> {
+        match &self.reconnect {
+            Some(retry) => Some(retry.label()),
+            None if self.searches.live().iter().any(|s| s.took.is_none()) => {
+                Some("Searching the web".to_string())
+            }
+            None => self.tools.last().map(|t| running_label(&t.tool)),
+        }
+    }
+
+    /// The retried stream delivered — the reconnect notice retires.
+    pub(super) fn on_stream_delivered(&mut self) {
+        self.reconnect = None;
+    }
+
+    /// A tool began; any reconnect notice is stale.
+    pub(super) fn on_tool_begin(&mut self, tool: LiveTool) {
+        self.reconnect = None;
+        self.tools.push(tool);
+    }
+
+    /// A tool ended; returns it for the transcript commit. The working line
+    /// follows whatever is still in flight automatically.
+    pub(super) fn on_tool_end(&mut self, call_id: &str) -> Option<LiveTool> {
+        self.tools
+            .iter()
+            .position(|t| t.call_id == call_id)
+            .map(|pos| self.tools.remove(pos))
+    }
+
+    /// A stream retry replays from the start; returns whether committed
+    /// paragraphs were abandoned (see [`Streamer::on_retry`]).
+    pub(super) fn on_retry(&mut self, attempt: u32, max_attempts: Option<u32>) -> bool {
+        let abandoned = self.stream.on_retry();
+        self.searches.retry();
+        self.reconnect = Some(RetryStatus {
+            attempt,
+            max_attempts,
+        });
+        abandoned
+    }
+
+    /// Fresh state for a (re)started turn.
+    pub(super) fn restart(&mut self) {
+        self.started = Instant::now();
+        self.stream.reset();
+        self.tools.clear();
+        self.searches = Searches::default();
+        self.reconnect = None;
+    }
+}
+
+/// What the bottom working line says while `tool` is running.
+fn running_label(tool: &str) -> String {
+    match tool {
+        "bash" | "powershell" => "Running command".to_string(),
+        "read_file" => "Reading file".to_string(),
+        "write_file" => "Writing file".to_string(),
+        "edit_file" | "apply_patch" => "Editing file".to_string(),
+        "read_image" => "Reading image".to_string(),
+        "read_skill" => "Reading skill".to_string(),
+        "spawn_sub_agent" | "run_sub_agent" => "Running agent".to_string(),
+        "wait_sub_tasks" => "Waiting for agents".to_string(),
+        other => format!("Running {}", row_name(other)),
+    }
+}
+
+/// A running `/compact`'s outcome tracking.
+pub(super) struct CompactState {
+    /// Submission id, same contract as [`TurnState::id`].
+    pub(super) id: String,
+    /// Drives the compacting line's elapsed tail.
+    pub(super) started: Instant,
+    /// A `Compacted` event arrived — success reports through its own note.
+    pub(super) saw_result: bool,
+    /// The user cancelled with Esc; the outcome note says so.
+    pub(super) interrupted: bool,
+}
+
+impl CompactState {
+    pub(super) fn new(id: String) -> Self {
+        Self {
+            id,
+            started: Instant::now(),
+            saw_result: false,
+            interrupted: false,
+        }
+    }
+}
+
+impl Operation {
+    /// Whether anything is in flight (the old `running` flag).
+    pub(super) fn is_active(&self) -> bool {
+        !matches!(self, Operation::Idle(_))
+    }
+
+    /// Whether a terminal event carrying `id` settles this operation. Idle
+    /// tracks nothing and matches everything — mirroring the old
+    /// `active_turn: None` behavior for events of an untracked submission.
+    pub(super) fn matches(&self, id: &str) -> bool {
+        match self {
+            Operation::Idle(_) => true,
+            Operation::Turn(t) => t.id == id,
+            Operation::Compact(c) => c.id == id,
+        }
+    }
+
+    /// Tests' read-only window; production paths match on the enum.
+    #[cfg(test)]
+    pub(super) fn turn(&self) -> Option<&TurnState> {
+        match self {
+            Operation::Turn(t) => Some(t),
+            _ => None,
+        }
+    }
+
+    pub(super) fn turn_mut(&mut self) -> Option<&mut TurnState> {
+        match self {
+            Operation::Turn(t) => Some(t),
+            _ => None,
+        }
+    }
+
+    /// When the operation started; drives the working line's elapsed tail.
+    pub(super) fn started(&self) -> Option<Instant> {
+        match self {
+            Operation::Idle(_) => None,
+            Operation::Turn(t) => Some(t.started),
+            Operation::Compact(c) => Some(c.started),
+        }
+    }
+}

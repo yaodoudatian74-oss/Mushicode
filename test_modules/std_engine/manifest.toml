@@ -1,0 +1,13 @@
+name = "@test/std_engine"
+version = "0.1.0"
+description = "Clone of builtin engine in a WASM module."
+kind = "engine.wasm_module"
+api_version = "1.0.0"
+source = "../../core/testdata/wasm_engine/std_engine/std_engine.wasm"
+
+[links]
+wasi = false
+wasi_http = false
+
+[build]
+toolchain = "tinygo"

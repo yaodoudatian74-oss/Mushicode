@@ -1,0 +1,5 @@
+{
+  "plugin_api": "sakanacode.tool.v0",
+  "output": "missing required argument: location",
+  "exit_code": 1
+}

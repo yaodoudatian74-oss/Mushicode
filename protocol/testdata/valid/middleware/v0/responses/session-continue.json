@@ -1,0 +1,7 @@
+{
+  "plugin_api": "sakanacode.middleware.v0",
+  "invocation_id": "inv-session-continue",
+  "actions": [
+    { "type": "session.continue", "content": "Keep going until the tests pass." }
+  ]
+}

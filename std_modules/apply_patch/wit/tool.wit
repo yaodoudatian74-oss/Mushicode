@@ -1,0 +1,38 @@
+// Local copy of the sakanacode tool world (src-core/wit/tool/tool.wit), trimmed
+// to the plain `tool-module` world: the wasm32-wasip1 adapter supplies the
+// WASI imports, so the wasi-including world is not needed to build this
+// component. Keep the package and world in sync with the host bindgen.
+
+package sakanacode:tool@0.1.0;
+
+interface host {
+    /// Writes a log message to the host.
+    log: func(level: string, message: string);
+
+    /// Returns parameters represented as JSON.
+    parameters: func() -> string;
+
+    /// Atomically replace (or create, parents included) the file at `path`
+    /// with `content`, preserving an existing file's permissions across the
+    /// replacement. `path` is absolute in the host namespace. Confined by the
+    /// session write policy; the error is the model-facing denial or failure
+    /// text. This exists because WASI preview 1 has no chmod: a module doing
+    /// its own temp-and-rename would silently strip a 0755 script to 0644,
+    /// and an in-place rewrite would lose crash-atomicity.
+    replace-file: func(path: string, content: string) -> result<_, string>;
+
+    /// Remove the file at `path` (absolute in the host namespace). Confined
+    /// by the session write policy like `replace-file`; the error is the
+    /// model-facing denial or failure text. Deletion goes through the host
+    /// so every destructive operation is policy-checked host-side — the
+    /// host does not rely on the module's own scope check.
+    remove-file: func(path: string) -> result<_, string>;
+}
+
+world tool-module {
+    import host;
+
+    /// Handles serialized tool arguments for the tool named `tool-name` and
+    /// returns a serialized `ToolWasmModuleResponse`.
+    export invoke: func(tool-name: string, args-json: string) -> string;
+}

@@ -1,0 +1,53 @@
+name = "@test/weather"
+version = "0.1.0"
+description = "Fetches the current weather or condition glyph for a requested location."
+kind = "tool.wasm_module"
+api_version = "1.0.0"
+source = "../../core/testdata/wasm_tools/weather/weather.wasm"
+trust = "sandboxed-runtime"
+
+[build]
+toolchain = "tinygo"
+
+[[tools]]
+type = "function"
+name = "get_weather"
+description = "Get the current weather for a city or place."
+
+[tools.parameters]
+type = "object"
+required = ["location"]
+
+[tools.parameters.properties.location]
+type = "string"
+description = "City or place name, for example Tokyo or San Francisco."
+
+[tools.parameters.properties.api_endpoint]
+type = "string"
+description = "Optional wttr.in-compatible API base URL, used by tests or custom deployments."
+
+[[tools]]
+type = "function"
+name = "get_weather_condition"
+description = "Get the current weather condition glyph for a city or place."
+
+[tools.parameters]
+type = "object"
+required = ["location"]
+
+[tools.parameters.properties.location]
+type = "string"
+description = "City or place name, for example Tokyo or San Francisco."
+
+[tools.parameters.properties.api_endpoint]
+type = "string"
+description = "Optional wttr.in-compatible API base URL, used by tests or custom deployments."
+
+[links]
+wasi = true
+wasi_http = true
+
+[limits]
+timeout_ms = 5000
+memory_mb = 32
+max_output_bytes = 4096

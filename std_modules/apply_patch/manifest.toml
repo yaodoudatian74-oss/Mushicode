@@ -1,0 +1,119 @@
+name = "@std/apply-patch"
+version = "0.1.0"
+# Human-facing name for the tools list; without it the settings row
+# would read the raw module id.
+display_name = "Apply Patch"
+description = "In-place file editing in Codex's V4A patch dialect (apply_patch): one call may add, delete, move and update several files."
+kind = "tool.wasm_module"
+api_version = "1.0.0"
+source = "./apply_patch.wasm"
+trust = "sandboxed-runtime"
+
+# Each dialect ships as its own module so a deployment that knows its model
+# family (for example an open-source model tuned on one format) can enable
+# exactly the dialect it wants via [runtime.tool_activation]. The description
+# therefore never names the sibling dialect — it may be absent — and speaks of
+# "another in-place editing tool" instead, which is true in every
+# configuration.
+#
+# The module is confined by its mounts, which the host derives from the
+# session policy: writable workspace roots under workspace-write, the
+# filesystem root under full access, read-only otherwise. Paths outside the
+# writable mounts are refused with the policy wording, and the protected
+# write subpaths (.git/hooks and friends) stay unwritable in workspace mode.
+
+[links]
+wasi = true
+
+[limits]
+# A patch verifies every hunk before its first write, so the deadline window
+# only covers the final writes — generous to keep a large multi-file patch
+# from being interrupted between them.
+timeout_ms = 30000
+memory_mb = 64
+max_output_bytes = 65536
+
+[[tools]]
+type = "function"
+name = "apply_patch"
+description = """
+Choosing among the file tools: use `apply_patch` to change part of an existing file in place — one call may also change several files, or add, delete or move a file. Use `write_file` only for a new file or a full rewrite, never to change part of one. If another in-place editing tool is offered beside this one, they are equivalent — use whichever you prefer.
+
+Read the relevant code before editing it. An in-place update verifies its context anchors and normally does not require a registered `read_file` call. Replacing an existing file in full is refused unless this session has read or written it: read it with `read_file` first.
+
+The `apply_patch` tool can be used to edit files.
+Your patch language is a stripped‑down, file‑oriented diff format designed to be easy to parse and safe to apply. You can think of it as a high‑level envelope:
+
+*** Begin Patch
+[ one or more file sections ]
+*** End Patch
+
+Within that envelope, you get a sequence of file operations.
+You MUST include a header to specify the action you are taking.
+Each operation starts with one of three headers:
+
+*** Add File: <path> - create a new file. Every following line is a + line (the initial contents).
+*** Delete File: <path> - remove an existing file. Nothing follows.
+*** Update File: <path> - patch an existing file in place (optionally with a rename).
+
+May be immediately followed by *** Move to: <new path> if you want to rename the file.
+Then one or more “hunks”, each introduced by @@ (optionally followed by a hunk header).
+Within a hunk each line starts with:
+
+For instructions on [context_before] and [context_after]:
+- By default, show 3 lines of code immediately above and 3 lines immediately below each change. If a change is within 3 lines of a previous change, do NOT duplicate the first change’s [context_after] lines in the second change’s [context_before] lines.
+- If 3 lines of context is insufficient to uniquely identify the snippet of code within the file, use the @@ operator to indicate the class or function to which the snippet belongs. For instance, we might have:
+@@ class BaseClass
+[3 lines of pre-context]
+- [old_code]
++ [new_code]
+[3 lines of post-context]
+
+- If a code block is repeated so many times in a class or function such that even a single `@@` statement and 3 lines of context cannot uniquely identify the snippet of code, you can use multiple `@@` statements to jump to the right context. For instance:
+
+@@ class BaseClass
+@@ 	 def method():
+[3 lines of pre-context]
+- [old_code]
++ [new_code]
+[3 lines of post-context]
+
+The full grammar definition is below:
+Patch := Begin { FileOp } End
+Begin := "*** Begin Patch" NEWLINE
+End := "*** End Patch" NEWLINE
+FileOp := AddFile | DeleteFile | UpdateFile
+AddFile := "*** Add File: " path NEWLINE { "+" line NEWLINE }
+DeleteFile := "*** Delete File: " path NEWLINE
+UpdateFile := "*** Update File: " path NEWLINE [ MoveTo ] { Hunk }
+MoveTo := "*** Move to: " newPath NEWLINE
+Hunk := "@@" [ header ] NEWLINE { HunkLine } [ "*** End of File" NEWLINE ]
+HunkLine := (" " | "-" | "+") text NEWLINE
+
+A full patch can combine several operations:
+
+*** Begin Patch
+*** Add File: hello.txt
++Hello world
+*** Update File: src/app.py
+*** Move to: src/main.py
+@@ def greet():
+-print("Hi")
++print("Hello, world!")
+*** Delete File: obsolete.txt
+*** End Patch
+
+It is important to remember:
+
+- You must include a header with your intended action (Add/Delete/Update)
+- You must prefix new lines with `+` even when creating a new file
+- File references can only be relative, NEVER ABSOLUTE.
+"""
+
+[tools.parameters]
+type = "object"
+required = ["input"]
+
+[tools.parameters.properties.input]
+description = "The entire contents of the apply_patch command"
+type = "string"

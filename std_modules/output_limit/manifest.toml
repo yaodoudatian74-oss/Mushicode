@@ -1,0 +1,42 @@
+name = "@std/output-limit"
+version = "0.1.0"
+description = "Shortens an oversized tool result to its head and tail before it reaches the model."
+kind = "middleware.wasm_module"
+api_version = "1.0.0"
+source = "./output_limit.wasm"
+trust = "sandboxed-runtime"
+
+# Handlers run highest priority first. Low, so a module that compresses or
+# redacts a result sees it whole and this one bounds what they leave.
+priority = -200
+
+[build]
+toolchain = "cargo-component"
+
+# The module opens no files or sockets, but a Rust/WASI guest imports the
+# standard WASI environment interface to start at all.
+[links]
+wasi = true
+
+[contributes]
+hooks = ["tool.after_execute"]
+
+[permissions]
+middleware_actions = ["tool.result.rewrite"]
+
+# `max_bytes` is the largest result this module emits for a tool that ran,
+# warning header and cut marker included. A result-changing module with a lower
+# priority runs after it and may enlarge the result again, up to the host's own
+# limit. A result a module returns in the tool's place (`tool.short_circuit`)
+# does not pass this hook. A value under 1024, negative included, counts as
+# 1024.
+[parameters]
+max_bytes = 40000
+
+[limits]
+timeout_ms = 2000
+# The event carries the whole captured result (up to 1 MiB per bash stream).
+memory_mb = 64
+# Room for a `max_bytes` of up to 1 MiB of control characters, which JSON
+# writes as six bytes each.
+max_output_bytes = 8388608

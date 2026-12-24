@@ -1,0 +1,18 @@
+{
+  "plugin_api": "sakanacode.middleware.v0",
+  "invocation_id": "inv-turn-cancel",
+  "session_id": "session-example",
+  "turn_id": "turn-example",
+  "point": "turn.cancel",
+  "module_id": "@example/guard",
+  "timestamp_ms": 1725000002123,
+  "payload": {
+    "point": "turn_cancel",
+    "last_reply": { "role": "assistant", "content": "Partial response." },
+    "history_message_count": 3,
+    "context_tokens": 768
+  },
+  "runtime": { "cwd": "/work/sakanacode", "home": "/home/developer", "is_subagent": false },
+  "limits": { "timeout_ms": 3000, "max_output_bytes": 65536 },
+  "state": null
+}

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MiddlewareContracts",
+  "description": "Validation contracts for the middleware boundary JSON. Each contract references a DTO in middleware-api.v0.json and is the entry point used to validate protocol/testdata against the middleware API. The event contract additionally correlates the envelope point with its payload, a constraint the DTO catalog does not express.",
+  "$defs": {
+    "event": {
+      "description": "A middleware event envelope whose point matches its payload shape.",
+      "allOf": [
+        {
+          "$ref": "middleware-api.v0.json#/$defs/MiddlewareEventEnvelope"
+        },
+        {
+          "oneOf": [
+            {
+              "properties": {
+                "point": { "enum": ["turn.start"] },
+                "payload": { "$ref": "middleware-api.v0.json#/$defs/TurnStartPayload" }
+              }
+            },
+            {
+              "properties": {
+                "point": { "enum": ["turn.end"] },
+                "payload": { "$ref": "middleware-api.v0.json#/$defs/TurnEndPayload" }
+              }
+            },
+            {
+              "properties": {
+                "point": { "enum": ["turn.cancel"] },
+                "payload": { "$ref": "middleware-api.v0.json#/$defs/TurnCancelPayload" }
+              }
+            },
+            {
+              "properties": {
+                "point": { "enum": ["model.before_call"] },
+                "payload": { "$ref": "middleware-api.v0.json#/$defs/ModelBeforeCallPayload" }
+              }
+            },
+            {
+              "properties": {
+                "point": { "enum": ["model.after_response"] },
+                "payload": { "$ref": "middleware-api.v0.json#/$defs/ModelAfterResponsePayload" }
+              }
+            },
+            {
+              "properties": {
+                "point": { "enum": ["tool.before_execute"] },
+                "payload": { "$ref": "middleware-api.v0.json#/$defs/ToolBeforeExecutePayload" }
+              }
+            },
+            {
+              "properties": {
+                "point": { "enum": ["tool.after_execute"] },
+                "payload": { "$ref": "middleware-api.v0.json#/$defs/ToolAfterExecutePayload" }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "response": {
+      "$ref": "middleware-api.v0.json#/$defs/MiddlewareModuleResponse"
+    },
+    "message": {
+      "$ref": "middleware-api.v0.json#/$defs/Message"
+    }
+  }
+}

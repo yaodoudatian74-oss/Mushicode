@@ -1,0 +1,16 @@
+{
+  "plugin_api": "sakanacode.middleware.v0",
+  "invocation_id": "inv-invalid",
+  "session_id": "session-example",
+  "point": "model.before_call",
+  "module_id": "@example/guard",
+  "timestamp_ms": 1725000007123,
+  "payload": {
+    "point": "turn_start",
+    "input": "This payload does not match the envelope point.",
+    "history_message_count": 0
+  },
+  "runtime": { "cwd": "/work/sakanacode" },
+  "limits": { "timeout_ms": 3000, "max_output_bytes": 65536 },
+  "state": {}
+}

@@ -1,0 +1,112 @@
+// Sakana Code tool interface used by the Rust host bindgen.
+//
+// One component may provide several tools: the manifest declares the specs
+// and `invoke` selects one by name. Payloads stay JSON strings so the
+// response shapes can evolve without touching this world.
+//
+// Runtime modules may import additional standard WASI interfaces when their
+// manifest links them; those are registered separately through wasmtime-wasi.
+
+package sakanacode:tool@0.1.0;
+
+interface host {
+    /// Writes a log message to the host.
+    log: func(level: string, message: string);
+
+    /// Returns parameters represented as JSON.
+    parameters: func() -> string;
+
+    /// Atomically replace (or create, parents included) the file at `path`
+    /// with `content`, preserving an existing file's permissions across the
+    /// replacement. `path` is absolute in the host namespace. Confined by the
+    /// session write policy; the error is the model-facing denial or failure
+    /// text. This exists because WASI preview 1 has no chmod: a module doing
+    /// its own temp-and-rename would silently strip a 0755 script to 0644,
+    /// and an in-place rewrite would lose crash-atomicity.
+    replace-file: func(path: string, content: string) -> result<_, string>;
+
+    /// Remove the file at `path` (absolute in the host namespace). Confined
+    /// by the session write policy like `replace-file`; the error is the
+    /// model-facing denial or failure text. Deletion goes through the host
+    /// so every destructive operation is policy-checked host-side — the
+    /// host does not rely on the module's own scope check.
+    remove-file: func(path: string) -> result<_, string>;
+
+    /// Atomically replace a binary file under the session write policy.
+    /// Like replace-file, preserves permissions and creates parent directories.
+    replace-binary-file: func(path: string, content: list<u8>) -> result<_, string>;
+}
+
+/// Host auth primitives for modules that own their provider's auth logic.
+///
+/// Every function is refused unless the module's manifest declares at least
+/// one `[[auth]]` requirement. Credential blobs are opaque to the host and
+/// stored in a per-module vault namespace no other module can reach; the
+/// host never interprets them. Interactive authorization can take minutes —
+/// modules using it should raise `limits.timeout_ms` in their manifest.
+interface auth {
+    /// The blob stored under `key` in this module's vault namespace.
+    credentials-get: func(key: string) -> option<string>;
+
+    /// Store `value` under `key`, replacing any previous blob.
+    credentials-set: func(key: string, value: string) -> result<_, string>;
+
+    /// Remove `key`; returns whether a blob existed.
+    credentials-delete: func(key: string) -> result<bool, string>;
+
+    /// The captured OAuth redirect: the exact redirect URI the host
+    /// substituted (token exchanges must echo it) and the callback's raw
+    /// query string (e.g. `code=...&state=...`).
+    record authorization-response {
+        redirect-uri: string,
+        query: string,
+    }
+
+    /// Run an interactive authorization: the host binds a loopback redirect
+    /// listener, substitutes its URI (percent-encoded) for every
+    /// `{{REDIRECT_URI}}` in the template, opens the user's browser, and
+    /// waits for the redirect. The module verifies `state` itself.
+    /// The final URL must be https (loopback http allowed for dev servers).
+    authorize-interactive: func(auth-url-template: string) -> result<authorization-response, string>;
+
+    /// Serialize a credential refresh across this module's concurrent
+    /// invocations. Held locks are released when the invocation ends, even
+    /// on trap; acquisition fails after a 30s wait.
+    lock-acquire: func(name: string) -> result<_, string>;
+    lock-release: func(name: string);
+}
+
+/// Drive the native helper the module's manifest declares: the sandbox denies
+/// process creation and stdio, so the host owns the child and its pipes. Every
+/// function is refused unless the manifest declares a `[[sidecar]]`. Framing is
+/// newline-delimited JSON-RPC (MCP's stdio framing), routed back by id.
+interface sidecar {
+    /// Ensure the helper is running, starting it on first use. Idempotent.
+    /// `call` implies `start`; this exists so a module can surface a launch
+    /// failure without sending a request.
+    start: func() -> result<_, string>;
+
+    /// Send one JSON-RPC request line and block for the reply the host matches
+    /// by `id`, or until `timeout-ms` elapses (0 uses the manifest default).
+    /// The caller supplies a unique `id`; the host adds only the delimiter.
+    call: func(request: string, timeout-ms: u32) -> result<string, string>;
+
+    /// Send one JSON-RPC notification line (no `id`, no reply expected).
+    notify: func(message: string) -> result<_, string>;
+
+    /// Stop the helper; the next `start`/`call` spawns a fresh process (which
+    /// is how new macOS permission grants are absorbed).
+    stop: func();
+}
+
+// Rust cargo-component guests target this exact file. Keep WASI includes in
+// tool_wasi.wit so this target never needs external WIT dependencies.
+world tool-module {
+    import host;
+    import auth;
+    import sidecar;
+
+    /// Handles serialized tool arguments for the tool named `tool-name` and
+    /// returns a serialized `ToolWasmModuleResponse`.
+    export invoke: func(tool-name: string, args-json: string) -> string;
+}
