@@ -2,6 +2,7 @@ package life.whitedog.game;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ContentValues;
@@ -10,6 +11,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.MediaStore;
@@ -43,7 +45,12 @@ import java.util.Map;
 public final class MainActivity extends Activity {
     private static final String TAG = "WhiteDogLife";
     private static final String HOST = "appassets.local";
+    private static final int LOW_QUALITY_AFTER = 2;
+    private static final int GIVE_UP_AFTER = 4;
+    private static final long CRASH_WINDOW_MS = 10 * 60_000;
     private WebView web;
+    private int crashes;
+    private long firstCrash;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -87,8 +94,25 @@ public final class MainActivity extends Activity {
         });
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & 2) != 0);
         setContentView(web);
-        web.loadUrl("https://" + HOST + "/index.html");
+        web.loadUrl("https://" + HOST + "/index.html" + (crashes >= LOW_QUALITY_AFTER ? "?q=low" : ""));
         hideBars();
+    }
+
+    /** Tells the player what to try when the page cannot be kept running. */
+    private void giveUp() {
+        if (isFinishing()) return;
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.stopped_title)
+            .setMessage(R.string.stopped_text)
+            .setCancelable(false)
+            .setPositiveButton(R.string.retry, (d, w) -> {
+                // Still counted as failing, so the light graphics stay on.
+                crashes = LOW_QUALITY_AFTER;
+                firstCrash = SystemClock.elapsedRealtime();
+                start();
+            })
+            .setNegativeButton(R.string.close, (d, w) -> finish())
+            .show();
     }
 
     private void js(String code) {
@@ -121,7 +145,7 @@ public final class MainActivity extends Activity {
     protected void onPause() {
         // The page saves first; only then are its timers stopped.
         final WebView w = web;
-        w.evaluateJavascript("window.__pause&&__pause()", v -> { if (!resumed) w.onPause(); });
+        if (w != null) w.evaluateJavascript("window.__pause&&__pause()", v -> { if (!resumed && w == web) w.onPause(); });
         resumed = false;
         super.onPause();
     }
@@ -132,14 +156,14 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         resumed = true;
-        web.onResume();
+        if (web != null) web.onResume();
         js("window.__resume&&__resume()");
         hideBars();
     }
 
     @Override
     protected void onDestroy() {
-        web.destroy();
+        if (web != null) web.destroy();
         web = null;
         super.onDestroy();
     }
@@ -147,7 +171,8 @@ public final class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        web.evaluateJavascript("window.__back?__back():false", v -> { if (!"true".equals(v)) finish(); });
+        if (web == null) finish();
+        else web.evaluateJavascript("window.__back?__back():false", v -> { if (!"true".equals(v)) finish(); });
     }
 
     /** Serves the packaged files to the page; everything else on the network is refused. */
@@ -192,9 +217,18 @@ public final class MainActivity extends Activity {
         @Override
         public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
             // Out of memory or a driver crash: start the page again from the last save.
-            Log.w(TAG, "renderer gone, crashed=" + detail.didCrash());
+            long now = SystemClock.elapsedRealtime();
+            if (crashes == 0 || now - firstCrash > CRASH_WINDOW_MS) {
+                crashes = 0;
+                firstCrash = now;
+            }
+            crashes++;
+            Log.w(TAG, "renderer gone, crashed=" + detail.didCrash() + ", times=" + crashes);
+            setContentView(new View(MainActivity.this));
             view.destroy();
-            start();
+            web = null;
+            if (crashes < GIVE_UP_AFTER) start();
+            else giveUp();
             return true;
         }
     }

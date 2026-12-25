@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">WHITE DOG LIFE</string>
-    <color name="icon_bg">#7FB3D9</color>
+    <string name="stopped_title">画面を表示できませんでした</string>
+    <string name="stopped_text">ほかのアプリを閉じるか、端末を再起動してからお試しください。直らないときは、Playストアで「Android System WebView」と「Chrome」を更新してください。\n\n遊んだ記録は端末に残っています。</string>
+    <string name="retry">もう一度ひらく</string>
+    <string name="close">閉じる</string>
     <style name="Game" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@color/boot</item>
     </style>
