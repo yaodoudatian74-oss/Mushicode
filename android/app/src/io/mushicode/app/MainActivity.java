@@ -443,6 +443,17 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
         }
 
         @JavascriptInterface
+        public boolean saveAs(String name, String text) {
+            try {
+                home.saveAs(name, text);
+                return true;
+            } catch (IOException e) {
+                tell("保存できませんでした: " + e.getMessage());
+                return false;
+            }
+        }
+
+        @JavascriptInterface
         public void saveCode(String kind, String text) {
             try {
                 tell("保存しました: " + home.saveCode(kind, text));

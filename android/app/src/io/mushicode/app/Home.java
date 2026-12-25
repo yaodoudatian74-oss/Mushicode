@@ -33,7 +33,8 @@ final class Home {
     /** SHA-256 of the guides earlier versions wrote; an untouched one is replaced. */
     private static final List<String> OLD_GUIDES = List.of(
             "2ecaada2ceab45790893a093d39390402fec7409a2242a5d28f285d3dea85c70",
-            "f057b72dae2fe3e00f0420de54d9acfe0da81ab645df7bc6a1cd0ce265724a67");
+            "f057b72dae2fe3e00f0420de54d9acfe0da81ab645df7bc6a1cd0ce265724a67",
+            "901f91db6bb0e82b31ac123fbb6e4b656cb40aa190b74238e12ed40a705847d9");
 
     private final Context context;
     private final SharedPreferences prefs;
@@ -242,6 +243,14 @@ final class Home {
         for (int n = 2; file.exists(); n++) file = new File(project(), stem + "-" + n + "." + extension);
         write(file, text.getBytes(StandardCharsets.UTF_8));
         return file.getName();
+    }
+
+    /** Writes a page or one of its parts at the top of the open project, under this name. */
+    void saveAs(String name, String text) throws IOException {
+        if (!name.matches("[^/\\\\.][^/\\\\]{0,60}\\.(html?|css|js|json|txt)")) {
+            throw new IOException("その名前では保存できません: " + name);
+        }
+        write(new File(project(), name), text.getBytes(StandardCharsets.UTF_8));
     }
 
     private static byte[] readAll(InputStream in) throws IOException {

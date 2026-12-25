@@ -65,12 +65,27 @@ final class Chat {
             JSONArray calls = record.optJSONArray("tool_calls");
             for (int i = 0; calls != null && i < calls.length(); i++) {
                 JSONObject call = calls.getJSONObject(i).getJSONObject("function");
-                items.add(new JSONObject().put("role", "tool").put("text",
-                        call.optString("name") + " " + subject(call.optString("arguments"))));
+                JSONObject item = new JSONObject().put("role", "tool").put("text",
+                        call.optString("name") + " " + subject(call.optString("arguments")));
+                if (call.optString("name").equals("write_file")) {
+                    keepFile(item, call.optString("arguments"));
+                }
+                items.add(item);
             }
             while (items.size() > MAX_SHOWN) items.removeFirst();
         } catch (JSONException halfWritten) {
             // The rest of the line arrives later.
+        }
+    }
+
+    /** What a write asked for, so that the app can save it should the write have failed. */
+    private static void keepFile(JSONObject item, String arguments) throws JSONException {
+        try {
+            JSONObject all = new JSONObject(arguments);
+            item.put("path", all.optString("path", all.optString("file_path")))
+                    .put("code", all.optString("content"));
+        } catch (JSONException cutShort) {
+            // Half of a file is not worth keeping.
         }
     }
 

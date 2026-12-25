@@ -110,10 +110,103 @@ const made = () => JSON.stringify(JSON.parse(Android.files())
 let asked = "";
 let tried = [];
 let planning = false;
+// ---- Saving what a reply only showed ---------------------------------------
+
+const kindOf = (name) => (name.split(".").pop() || "txt").toLowerCase();
+const whole = (body) => /<(!doctype html|html[\s>])[\s\S]*<\/html>/i.test(body);
+const CHANGING = /作|直|修|保存|変|足し|追加|改良|更新|付け|つけ|して/;
+// Whether the request in hand asks for the files to change.
+let changeWanted = false;
+
+/** The code in a reply: a file call typed out as text, fenced blocks, or a bare page. */
+const blocks = (text) => {
+  const found = [];
+  const call = /<parameter=(?:path|file_path)>\s*([^\n<]+?)\s*<\/parameter>\s*<parameter=content>\n?([\s\S]*?)\n?<\/parameter>/g;
+  for (const [, path, body] of text.matchAll(call)) found.push({ path, body, kind: kindOf(path) });
+  if (found.length) return found;
+  // A block that never closes runs to the end.
+  const fence = /^[ \t]*```([\w+-]*)[^\n]*\n([\s\S]*?)(?:^[ \t]*```|(?![\s\S]))/gm;
+  for (const [, kind, body] of text.matchAll(fence)) {
+    if (body.trim()) found.push({ kind: kind || (whole(body) ? "html" : "txt"), body });
+  }
+  if (!found.length) {
+    const page = text.match(/(<!doctype html|<html[\s>])[\s\S]*<\/html>/i);
+    if (page) found.push({ kind: "html", body: `${page[0]}\n` });
+  }
+  return found;
+};
+
+const fileNames = () => JSON.parse(Android.files()).map((file) => file.path);
+const unused = (name) => {
+  const taken = new Set(fileNames());
+  const dot = name.lastIndexOf(".");
+  let free = name;
+  for (let n = 2; taken.has(free); n++) free = `${name.slice(0, dot)}-${n}${name.slice(dot)}`;
+  return free;
+};
+
+/**
+ * Saves the newest whole page among `items`, and the style and script files it
+ * names. `replace` lets it write over files of the same names. Returns the
+ * page's name, "" when it is saved already, or null when there is none.
+ */
+const savePage = (items, replace) => {
+  const code = items.flatMap((item) => (item.role === "assistant" ? blocks(item.text)
+    : item.code ? [{ path: item.path, body: item.code, kind: kindOf(item.path) }] : [])).reverse();
+  const page = code.find(({ body }) => whole(body));
+  if (!page) return null;
+  if (Android.findFile(page.body)) return "";
+  const base = (path) => (path || "").split("/").pop();
+  // A write that worked left its file, which may have been edited since.
+  if (!replace && page.path && fileNames().includes(base(page.path))) return "";
+  let name = /\.html?$/i.test(base(page.path)) ? base(page.path) : "index.html";
+  if (!replace) name = unused(name);
+  if (!Android.saveAs(name, page.body)) return null;
+  for (const [, part] of page.body.matchAll(/(?:src|href)=["'](?:\.\/)?([\w-]+\.(?:css|js))["']/g)) {
+    const kinds = part.endsWith(".css") ? ["css"] : ["js", "javascript"];
+    const source = code.find((c) => c !== page && (base(c.path) === part || (!c.path && kinds.includes(c.kind))));
+    if (source && (replace || !fileNames().includes(part))) Android.saveAs(part, source.body);
+  }
+  return name;
+};
+
+// A finished turn that changed no file but showed one: save it for the user.
+let startFiles = "";
+const rescue = () => {
+  if (made() !== startFiles) return;
+  const items = replies();
+  const turn = items.slice(items.map((item) => item.role).lastIndexOf("user") + 1);
+  // Writing over a file is undoable, but only a request for a change earns it.
+  const name = savePage(turn, changeWanted);
+  if (name) ui.toast(`返事のコードを ${name} に保存しました。▶ で開けます`);
+  else if (name === null && turn.some(({ role, text }) => role === "assistant"
+      && /```html|<!doctype html/i.test(text) && !/<\/html>/i.test(text))) {
+    ui.toast("返事のコードが途中で切れていたため、保存していません");
+  }
+};
+
+/** Does a plain "save it" itself, without asking the model; false when it cannot. */
+const saveNow = () => {
+  const items = replies();
+  // Never over a file: it may be newer than this reply.
+  const name = savePage(items, false);
+  if (name === "") ui.toast("もう保存されています。▶ の一覧にあります");
+  else if (name) ui.toast(`${name} に保存しました。▶ で開けます`);
+  if (name !== null) return true;
+  const code = replyCode();
+  if (!code.length) return false;
+  Android.saveCode(code[0].kind, code[0].body);
+  return true;
+};
+// A short "save it", as opposed to asking for a game that saves something.
+const justSave = (text) => text.length <= 40 && /保存(して|しろ|お願い|$)/.test(text)
+  && !/ように|機能|作っ|作り|作成|直し|直して|追加|付け|つけ|できる/.test(text);
+
 // After a finished turn: play the game, then ask for the next round. A turn
 // that changes no file is the last one.
 const nextRound = () => {
   if (work !== "done") return;
+  if (!planning) rescue();
   if (planning) {
     planning = false;
     $("plan").hidden = false;
@@ -132,7 +225,8 @@ const nextRound = () => {
   Tool.playtest();
 };
 const advance = (errors) => {
-  loop.before = made();
+  loop.before = startFiles = made();
+  changeWanted = true;
   loop.round += 1;
   submit(`【自動改良 ${loop.round}/${rounds()}】作ったものを、ファイルを読み直して厳しく確認してください。`
     + (errors ? `試し遊びで次のエラーが出たので、先に直してください。\n${errors}\n` : "")
@@ -154,12 +248,15 @@ const delegation = () => {
 function ask(text, approved) {
   const command = text.startsWith("/");
   const busy = work === "working";
+  if (!busy && !picture && justSave(text) && saveNow()) return;
   const plan = !approved && !command && !busy && text !== ""
     && localStorage.getItem("plan") === "on";
   // Words added to running work leave its rounds going.
   if (command) loop = null;
   else if (!busy && (text || picture)) {
     Android.checkpoint();
+    startFiles = made();
+    changeWanted = CHANGING.test(text);
     Tool.name(text);
     [asked, tried, planning] = [text, [], plan];
     loop = polishing && !plan ? { round: 0, before: made() } : null;
@@ -437,14 +534,12 @@ $("new-project").addEventListener("submit", (event) => {
 
 // The code blocks of the replies, newest first: a model sometimes writes its
 // work into the reply and saves no file.
-const replyCode = () => {
+const replies = () => {
   const found = Android.chat(cleared, "");
-  const items = found ? JSON.parse(found).items : [];
-  return items.filter((item) => item.role === "assistant").flatMap(({ text }) =>
-    [...text.matchAll(/^```([\w+-]*)[^\n]*\n([\s\S]*?)^```/gm)]
-      .map(([, kind, body]) => ({ kind: kind || (/<html|<!doctype/i.test(body) ? "html" : "txt"), body })))
-    .reverse();
+  return found ? JSON.parse(found).items : [];
 };
+const replyCode = () => replies().filter((item) => item.role === "assistant")
+  .flatMap(({ text }) => blocks(text)).reverse();
 let listed = "";
 const listFiles = () => {
   const files = JSON.parse(Android.files());
