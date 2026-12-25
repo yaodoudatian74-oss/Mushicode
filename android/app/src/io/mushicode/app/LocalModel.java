@@ -27,48 +27,65 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Ageha, the model that runs on the phone: a Qwen3.5 file downloaded once and
- * served to {@code mushi} by llama.cpp on an address only this phone has.
+ * The models that run on the phone, each under an insect's name: a file
+ * downloaded once and served to {@code mushi} by llama.cpp on an address only
+ * this phone has.
  */
 final class LocalModel {
-    static final String ALIAS = "ageha";
     private static final long GIB = 1L << 30;
 
-    /** One size of the model, pinned to the exact file. */
-    static final class Size {
+    /** One model, pinned to the exact file. */
+    static final class Model {
         final String key;
+        /** What the app and the model itself call it. */
+        final String name;
+        /** What {@code mushi} calls it. */
+        final String alias;
+        /** What it was made from, to credit it. */
+        final String base;
         final String label;
+        /** The asset with the chat template that gives it its name. */
+        final String template;
         final String url;
         final long bytes;
         final String sha256;
 
-        private Size(String key, String label, String repo, String revision, String file,
-                long bytes, String sha256) {
+        private Model(String key, String name, String alias, String base, String label,
+                String repo, String revision, String file, long bytes, String sha256) {
             this.key = key;
+            this.name = name;
+            this.alias = alias;
+            this.base = base;
             this.label = label;
+            this.template = alias + ".jinja";
             this.url = "https://huggingface.co/" + repo + "/resolve/" + revision + "/" + file;
             this.bytes = bytes;
             this.sha256 = sha256;
         }
     }
 
-    private static final List<Size> SIZES = List.of(
-            new Size("4b", "大（4B・賢い）", "unsloth/Qwen3.5-4B-GGUF",
-                    "e87f176479d0855a907a41277aca2f8ee7a09523", "Qwen3.5-4B-Q4_K_M.gguf",
-                    2740937888L,
+    // The first three are one model in the sizes "auto" picks from.
+    private static final List<Model> MODELS = List.of(
+            new Model("4b", "アゲハ", "ageha", "Qwen3.5 4B（Alibaba）", "アゲハ 大（賢い）",
+                    "unsloth/Qwen3.5-4B-GGUF", "e87f176479d0855a907a41277aca2f8ee7a09523",
+                    "Qwen3.5-4B-Q4_K_M.gguf", 2740937888L,
                     "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"),
-            new Size("2b", "中（2B）", "unsloth/Qwen3.5-2B-GGUF",
-                    "f6d5376be1edb4d416d56da11e5397a961aca8ae", "Qwen3.5-2B-Q4_K_M.gguf",
-                    1280835840L,
+            new Model("2b", "アゲハ", "ageha", "Qwen3.5 2B（Alibaba）", "アゲハ 中",
+                    "unsloth/Qwen3.5-2B-GGUF", "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+                    "Qwen3.5-2B-Q4_K_M.gguf", 1280835840L,
                     "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"),
-            new Size("08b", "小（0.8B・簡単な作業だけ）", "unsloth/Qwen3.5-0.8B-GGUF",
-                    "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0", "Qwen3.5-0.8B-Q4_K_M.gguf",
-                    532517120L,
-                    "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"));
+            new Model("08b", "アゲハ", "ageha", "Qwen3.5 0.8B（Alibaba）", "アゲハ 小（簡単な作業だけ）",
+                    "unsloth/Qwen3.5-0.8B-GGUF", "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
+                    "Qwen3.5-0.8B-Q4_K_M.gguf", 532517120L,
+                    "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"),
+            new Model("gemma", "カブト", "kabuto", "Gemma 4 E2B（Google）", "カブト",
+                    "unsloth/gemma-4-E2B-it-GGUF", "0314792d7f1f7e229411f620751375812bb9faf2",
+                    "gemma-4-E2B-it-Q4_K_M.gguf", 3106738272L,
+                    "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8"));
 
     // One download and one server for the whole app.
     private static Thread download;
-    private static volatile Size downloading;
+    private static volatile Model downloading;
     private static volatile long fetched;
     private static volatile String problem = "";
     private static Process server;
@@ -90,30 +107,30 @@ final class LocalModel {
         return info.totalMem;
     }
 
-    /** The size that fits this phone; an "8 GB" phone reports somewhat less. */
-    private static Size recommended(Context context) {
+    /** The Ageha that fits this phone; an "8 GB" phone reports somewhat less. */
+    private static Model recommended(Context context) {
         long total = memory(context);
-        return SIZES.get(total >= 7 * GIB ? 0 : total >= 5 * GIB ? 1 : 2);
+        return MODELS.get(total >= 7 * GIB ? 0 : total >= 5 * GIB ? 1 : 2);
     }
 
-    /** The size the settings ask for. */
-    static Size chosen(Context context) {
-        String wanted = prefs(context).getString("localSize", "auto");
-        for (Size size : SIZES) {
-            if (size.key.equals(wanted)) return size;
+    /** The model the settings ask for. */
+    static Model chosen(Context context) {
+        String wanted = prefs(context).getString("localModel", "auto");
+        for (Model model : MODELS) {
+            if (model.key.equals(wanted)) return model;
         }
         return recommended(context);
     }
 
-    private static Size size(String key) {
-        for (Size size : SIZES) {
-            if (size.key.equals(key)) return size;
+    private static Model model(String key) {
+        for (Model model : MODELS) {
+            if (model.key.equals(key)) return model;
         }
         return null;
     }
 
-    private static File file(Context context, Size size) {
-        return new File(context.getFilesDir(), "models/" + size.key + ".gguf");
+    private static File file(Context context, Model model) {
+        return new File(context.getFilesDir(), "models/" + model.key + ".gguf");
     }
 
     static boolean downloaded(Context context) {
@@ -137,21 +154,20 @@ final class LocalModel {
 
     /** What the settings screen shows. */
     static String status(Context context) throws JSONException {
-        JSONArray sizes = new JSONArray();
-        for (Size size : SIZES) {
-            sizes.put(new JSONObject().put("key", size.key).put("label", size.label)
-                    .put("gb", size.bytes / 1e9)
-                    .put("downloaded", file(context, size).isFile()));
+        JSONArray models = new JSONArray();
+        for (Model model : MODELS) {
+            models.put(new JSONObject().put("key", model.key).put("name", model.name)
+                    .put("label", model.label).put("base", model.base)
+                    .put("gb", model.bytes / 1e9)
+                    .put("downloaded", file(context, model).isFile()));
         }
-        Size now = downloading;
+        Model now = downloading;
         ConnectivityManager network = context.getSystemService(ConnectivityManager.class);
         return new JSONObject()
-                .put("sizes", sizes)
-                .put("setting", prefs(context).getString("localSize", "auto"))
+                .put("models", models)
                 .put("chosen", chosen(context).key)
                 .put("recommended", recommended(context).key)
                 .put("memory", memory(context) / (double) GIB)
-                .put("window", window(context))
                 .put("downloading", now == null ? "" : now.key)
                 .put("progress", now == null ? 0 : (double) fetched / now.bytes)
                 .put("metered", network.isActiveNetworkMetered())
@@ -159,25 +175,25 @@ final class LocalModel {
                 .toString();
     }
 
-    /** Fetches one size, going on from where an earlier try stopped. */
+    /** Fetches one model, going on from where an earlier try stopped. */
     static synchronized void download(Context context, String wanted, Runnable finished) {
-        Size size = size(wanted);
-        if (size == null || downloading != null) return;
-        File target = file(context, size);
+        Model model = model(wanted);
+        if (model == null || downloading != null) return;
+        File target = file(context, model);
         target.getParentFile().mkdirs();
         File part = new File(target.getPath() + ".part");
         problem = "";
-        if (target.getParentFile().getUsableSpace() < size.bytes - part.length() + GIB / 2) {
+        if (target.getParentFile().getUsableSpace() < model.bytes - part.length() + GIB / 2) {
             problem = "スマホの空き容量が足りません";
             finished.run();
             return;
         }
-        downloading = size;
+        downloading = model;
         fetched = part.length();
         download = new Thread(() -> {
             try {
-                fetch(size, part);
-                if (!size.sha256.equals(sha256(part))) {
+                fetch(model, part);
+                if (!model.sha256.equals(sha256(part))) {
                     part.delete();
                     throw new IOException("ファイルが壊れていました。もう一度お試しください");
                 }
@@ -190,13 +206,13 @@ final class LocalModel {
                 downloading = null;
                 finished.run();
             }
-        }, "ageha-download");
+        }, "model-download");
         download.start();
     }
 
-    private static void fetch(Size size, File part) throws IOException {
-        if (part.length() >= size.bytes) return;
-        HttpURLConnection connection = (HttpURLConnection) new URL(size.url).openConnection();
+    private static void fetch(Model model, File part) throws IOException {
+        if (part.length() >= model.bytes) return;
+        HttpURLConnection connection = (HttpURLConnection) new URL(model.url).openConnection();
         connection.setConnectTimeout(30_000);
         connection.setReadTimeout(60_000);
         long from = part.length();
@@ -215,7 +231,7 @@ final class LocalModel {
                     fetched += n;
                 }
             }
-            if (part.length() < size.bytes) throw new IOException("途中で切れました");
+            if (part.length() < model.bytes) throw new IOException("途中で切れました");
         } finally {
             connection.disconnect();
         }
@@ -239,11 +255,11 @@ final class LocalModel {
     }
 
     static synchronized void delete(Context context, String wanted) {
-        Size size = size(wanted);
-        if (size == null || size == downloading) return;
-        if (size.key.equals(serving)) stop();
-        file(context, size).delete();
-        new File(file(context, size).getPath() + ".part").delete();
+        Model model = model(wanted);
+        if (model == null || model == downloading) return;
+        if (model.key.equals(serving)) stop();
+        file(context, model).delete();
+        new File(file(context, model).getPath() + ".part").delete();
     }
 
     /** The server's address, once it is ready. */
@@ -279,16 +295,16 @@ final class LocalModel {
         if (server != null && server.isAlive() && serving.equals(description(context))) return;
         stop();
         whenReady = then;
-        Size size = chosen(context);
-        if (!file(context, size).isFile()) {
-            failed.accept("アゲハがまだダウンロードされていません");
+        Model model = chosen(context);
+        if (!file(context, model).isFile()) {
+            failed.accept(model.name + "がまだダウンロードされていません");
             return;
         }
-        File log = new File(context.getCacheDir(), "ageha.log");
+        File log = new File(context.getCacheDir(), "model.log");
         String libraries = context.getApplicationInfo().nativeLibraryDir;
         try {
-            File template = new File(context.getFilesDir(), "models/ageha.jinja");
-            try (InputStream in = context.getAssets().open("ageha.jinja");
+            File template = new File(context.getFilesDir(), "models/" + model.template);
+            try (InputStream in = context.getAssets().open(model.template);
                     OutputStream out = new FileOutputStream(template)) {
                 byte[] chunk = new byte[8192];
                 for (int n; (n = in.read(chunk)) > 0; ) out.write(chunk, 0, n);
@@ -304,7 +320,7 @@ final class LocalModel {
 
             boolean think = prefs(context).getBoolean("think", false);
             List<String> argv = new ArrayList<>(List.of(libraries + "/libllama-server.so",
-                    "-m", file(context, size).getPath(), "--alias", ALIAS,
+                    "-m", file(context, model).getPath(), "--alias", model.alias,
                     "--host", "127.0.0.1", "--port", Integer.toString(port),
                     "-c", Integer.toString(window(context)), "-np", "1", "-ub", "256",
                     "-ctk", "q8_0", "-ctv", "q8_0", "--cache-ram", "0", "--no-ui",
@@ -325,15 +341,16 @@ final class LocalModel {
             server = builder.start();
             serving = description(context);
         } catch (IOException e) {
-            failed.accept("アゲハを起動できませんでした: " + e.getMessage());
+            failed.accept(model.name + "を起動できませんでした: " + e.getMessage());
             return;
         }
         Process started = server;
         int at = port;
-        new Thread(() -> await(started, at, failed), "ageha-start").start();
+        String name = model.name;
+        new Thread(() -> await(started, at, name, failed), "model-start").start();
     }
 
-    private static void await(Process started, int at, Consumer<String> failed) {
+    private static void await(Process started, int at, String name, Consumer<String> failed) {
         for (int i = 0; i < 1200 && started.isAlive(); i++) {
             if (healthy(at)) {
                 Runnable then;
@@ -356,7 +373,7 @@ final class LocalModel {
             if (server != started) return;
             stop();
         }
-        failed.accept("アゲハを起動できませんでした。メモリが足りない場合は、設定で小さいモデルを選んでください");
+        failed.accept(name + "を起動できませんでした。メモリが足りない場合は、設定で小さいモデルを選んでください");
     }
 
     /** A plain socket: the app's Java side may not use unencrypted HTTP. */

@@ -120,15 +120,15 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
         super.onPause();
     }
 
-    /** Loads Ageha, which takes a while, and then runs {@code then}. */
+    /** Loads the phone's model, which takes a while, and then runs {@code then}. */
     private void wake(Runnable then) {
-        call("waking", true);
+        call("waking", LocalModel.chosen(this).name);
         SessionService.begin(this);
         LocalModel.ensure(getApplicationContext(), () -> runOnUiThread(() -> {
-            call("waking", false);
+            call("waking", "");
             then.run();
         }), reason -> runOnUiThread(() -> {
-            call("waking", false);
+            call("waking", "");
             SessionService.end(this);
             call("failed", reason);
         }));

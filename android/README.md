@@ -31,13 +31,21 @@ AI がコードを読んで確認するもので、ゲームを実際に動か�
 「▶」で遊んだときにエラーが出ると、アプリに戻ったとき「🐞 AIに直してもらう」が表示されます。
 「▶」には作ったファイルが並びます。返事に書かれただけで保存されていないコードは、そこから保存できます。
 
-## アゲハ（スマホの中の AI）
+## スマホの中の AI
 
 Alibaba の公開モデル [Qwen3.5](https://huggingface.co/Qwen/Qwen3.5-4B)（Apache License 2.0）を
 もとにしています。このプロジェクトが学習させたモデルではありません。
 [Unsloth が変換した GGUF](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF)（Q4_K_M）を
 ダウンロードし、[llama.cpp](https://github.com/ggml-org/llama.cpp)（MIT License）で動かします。
 名前を名乗らせる一文を、会話の書式（`app/assets/ageha.jinja`）に足しています。
+
+### カブト
+
+[Gemma 4 E2B](https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF)（Google、Apache License 2.0）をもとにした
+もう 1 つのモデルです。ダウンロードは約 3.1GB で、8GB 以上のメモリを推奨します。
+名前を名乗らせる一文は `app/assets/kabuto.jinja` にあります。
+
+### アゲハの大きさ
 
 | 大きさ | ダウンロード | 自動で選ばれるメモリ | 一度に覚えられる量 |
 | --- | --- | --- | --- |

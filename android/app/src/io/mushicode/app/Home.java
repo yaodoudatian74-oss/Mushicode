@@ -93,7 +93,7 @@ final class Home {
                 .putString("key", key)
                 .putString("commands", form.optBoolean("commands", true) ? "on" : "off");
         if (provider.equals("local")) {
-            edit.putString("localSize", form.optString("size", "auto"))
+            edit.putString("localModel", form.optString("size", "auto"))
                     .putBoolean("think", form.optBoolean("think"));
         } else {
             edit.putString("key_" + provider, key)
@@ -334,13 +334,14 @@ final class Home {
         String provider = provider();
         String model = get("model", "");
         if (provider.equals("local")) {
+            String alias = LocalModel.chosen(context).alias;
             writeEntry(file, "local", LocalModel.baseUrl(), List.of("low"),
-                    LocalModel.ALIAS, LocalModel.window(context));
+                    alias, LocalModel.window(context));
             env.put(KEY_ENV, LocalModel.key());
             // Its own address must not go through a proxy.
             env.put("NO_PROXY", "127.0.0.1");
             argv.add("--no-web-search");
-            model = LocalModel.ALIAS;
+            model = alias;
         } else if (provider.equals("sakana")) {
             env.put("SAKANA_API_KEY", get("key", ""));
             file.delete();

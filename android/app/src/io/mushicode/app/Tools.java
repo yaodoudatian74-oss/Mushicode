@@ -186,7 +186,7 @@ final class Tools {
         folder.delete();
     }
 
-    /** Ageha's sizes and how far its download is; see {@link LocalModel#status}. */
+    /** The phone's models and how far its download is; see {@link LocalModel#status}. */
     @JavascriptInterface
     public String local() throws JSONException {
         return LocalModel.status(activity);
@@ -214,11 +214,11 @@ final class Tools {
         LocalModel.delete(activity, size);
     }
 
-    /** Chooses which size the settings screen is about, before it is saved. */
+    /** Chooses which model the settings screen is about, before it is saved. */
     @JavascriptInterface
     public void chooseSize(String size) {
         activity.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
-                .edit().putString("localSize", size).commit();
+                .edit().putString("localModel", size).commit();
     }
 
     /** Plays the game unseen; {@code ui.tested} gets its errors. */

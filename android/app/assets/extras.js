@@ -259,7 +259,7 @@ const showAgents = () => {
   const numbers = Array.from({ length: MOST_AGENTS }, (_, i) => [String(i + 1), `${i + 1}個`]);
   const notes = [element("p", "サブエージェントは、作業を手分けする助手のAIです。人数を増やすと、その分だけ無料枠を早く使い切ります。")];
   if (state.provider === "local") {
-    notes.push(element("p", "アゲハは一度に1つずつしか処理できないため、分担させると非常に遅くなります。"));
+    notes.push(element("p", "スマホの中の AI は一度に1つずつしか処理できないため、分担させると非常に遅くなります。"));
   }
   sheet("サブエージェント", ...notes,
     group("使い方",

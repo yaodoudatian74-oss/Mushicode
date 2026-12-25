@@ -180,7 +180,7 @@ const switchService = () => {
   const next = Tool.failover(JSON.stringify(tried));
   if (!next) return false;
   tried.push(from);
-  ui.toast(`混み合っているため ${{ groq: "Groq", nvidia: "NVIDIA", local: "アゲハ（スマホの中の AI）" }[next]} に切り替えます`);
+  ui.toast(`混み合っているため ${{ groq: "Groq", nvidia: "NVIDIA", local: "スマホの中の AI" }[next]} に切り替えます`);
   return true;
 };
 
@@ -230,7 +230,7 @@ $("send").addEventListener("pointerdown", (event) => event.preventDefault());
 $("composer").addEventListener("submit", (event) => {
   event.preventDefault();
   // Nothing would hear it yet, so it stays in the box.
-  if (waking) return ui.toast("アゲハを起こしています。少しお待ちください");
+  if (waking) return ui.toast("モデルを起こしています。少しお待ちください");
   // Control characters would act as keys.
   const text = $("text").value.replace(/[\x00-\x09\x0b-\x1f\x7f]/g, " ").trim();
   // A command answers in the terminal's own screens.
@@ -251,7 +251,7 @@ const attach = (path) => {
   const blind = state.provider === "local" || (state.provider === "groq" && !state.model.includes("qwen"));
   $("attachment-name").textContent = !path ? "" : blind
     ? state.provider === "local"
-      ? "📷 添付しました。アゲハは画像が見えません。画像が見えるサービスに切り替えてください"
+      ? "📷 添付しました。スマホの中の AI は画像が見えません。画像が見えるサービスに切り替えてください"
       : "📷 添付しました。今のモデルは画像が見えません。設定のモデル名を qwen/qwen3.8-27b にしてください"
     : "📷 画像を添付しました";
 };
@@ -540,13 +540,14 @@ const showLocal = () => {
   ageha = JSON.parse(Tool.local());
   const select = $("local-size");
   if (!select.options.length) {
-    for (const size of ageha.sizes) {
+    for (const size of ageha.models) {
       const best = size.key === ageha.recommended ? "・おすすめ" : "";
       select.add(new Option(`${size.label} ${gb(size.gb)}${best}`, size.key));
     }
     select.value = ageha.chosen;
   }
-  const size = ageha.sizes.find((s) => s.key === select.value);
+  const size = ageha.models.find((s) => s.key === select.value);
+  $("local-base").textContent = `${size.name}は ${size.base} をもとにしています。`;
   const busyWith = ageha.downloading;
   $("local-progress").hidden = busyWith !== select.value;
   $("local-progress").value = ageha.progress;
@@ -554,7 +555,9 @@ const showLocal = () => {
   $("local-download").textContent = `ダウンロード（${gb(size.gb)}）`;
   $("local-cancel").hidden = busyWith !== select.value;
   $("local-delete").hidden = !size.downloaded;
-  const about = `このスマホのメモリは約${Math.round(ageha.memory)}GBです。`;
+  // A file of this size wants a phone with 8 GB, which reports somewhat less.
+  const tight = size.gb > 2 && ageha.memory < 7 ? "このモデルは、このスマホには大きすぎる可能性があります。" : "";
+  const about = `このスマホのメモリは約${Math.round(ageha.memory)}GBです。${tight}`;
   $("local-state").textContent = busyWith === select.value
     ? `ダウンロード中 ${Math.floor(ageha.progress * 100)}%。他のアプリを使っていても続きます。`
     : size.downloaded ? `${about}ダウンロード済みです。「保存して起動」で使えます。`
@@ -581,8 +584,8 @@ $("settings").addEventListener("submit", (event) => {
   event.preventDefault();
   if (chosen() === "local") {
     showLocal();
-    if (!ageha.sizes.find((s) => s.key === $("local-size").value).downloaded) {
-      ui.toast("先にアゲハをダウンロードしてください");
+    if (!ageha.models.find((s) => s.key === $("local-size").value).downloaded) {
+      ui.toast("先にモデルをダウンロードしてください");
       return;
     }
   }
@@ -719,7 +722,7 @@ const ui = window.ui = {
     $("ended").hidden = false;
   },
   restart() {
-    this.waking(false);
+    this.waking("");
     loop = null;
     planning = false;
     asked = "";
@@ -774,9 +777,10 @@ const ui = window.ui = {
     $("ended-text").textContent = reason;
     $("ended").hidden = false;
   },
-  waking(on) {
-    waking = on;
-    $("waking").hidden = !on;
+  waking(name) {
+    waking = !!name;
+    $("waking").textContent = `🐛 ${name}を起こしています…（1分ほどかかることがあります）`;
+    $("waking").hidden = !waking;
   },
   loginPage(url) {
     const link = document.createElement("a");
