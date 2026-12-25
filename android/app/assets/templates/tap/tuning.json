@@ -1,0 +1,6 @@
+[
+  {"name": "seconds", "label": "制限時間（秒）", "min": 10, "max": 90, "value": 30},
+  {"name": "speed", "label": "落ちる速さ", "min": 50, "max": 400, "value": 140},
+  {"name": "every", "label": "虫が出る間隔（ミリ秒）", "min": 200, "max": 1500, "value": 600},
+  {"name": "size", "label": "虫の大きさ", "min": 32, "max": 96, "value": 56}
+]

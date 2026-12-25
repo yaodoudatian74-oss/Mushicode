@@ -384,6 +384,20 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
             });
         }
 
+        /** Starts a new project from a game template and opens it. */
+        @JavascriptInterface
+        public void openTemplate(String template, String title) {
+            runOnUiThread(() -> {
+                try {
+                    home.openTemplate(template, title);
+                    stopSession();
+                    call("restart", null);
+                } catch (IOException e) {
+                    tell(e.getMessage());
+                }
+            });
+        }
+
         /** The project's files, newest first, without hidden ones. */
         @JavascriptInterface
         public String files() throws JSONException {

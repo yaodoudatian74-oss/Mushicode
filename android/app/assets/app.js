@@ -93,7 +93,11 @@ const IN_CHAT = ["■ 止める・閉じる", "🧰 道具", "↩ 戻す", "🔁
 // ---- Rounds of checking and fixing ----------------------------------------
 
 const POLISH = "🔁 自動改良";
-const rounds = () => Number(localStorage.getItem("rounds") || 50);
+// Each round on the phone's own model heats it and drains the battery.
+const rounds = () => {
+  const most = Number(localStorage.getItem("rounds") || 50);
+  return state.provider === "local" ? Math.min(most, Number(localStorage.getItem("localRounds") || 3)) : most;
+};
 let polishing = localStorage.getItem("polish") !== "off";
 // The request being polished: rounds sent, and the files before the last one.
 let loop = null;
@@ -229,7 +233,7 @@ const advance = (errors) => {
   changeWanted = true;
   loop.round += 1;
   submit(`【自動改良 ${loop.round}/${rounds()}】作ったものを、ファイルを読み直して厳しく確認してください。`
-    + (errors ? `試し遊びで次のエラーが出たので、先に直してください。\n${errors}\n` : "")
+    + (errors ? `自動の試し遊びで次の問題が見つかったので、先に直してください。\n${errors}\n` : "")
     + "不具合（動かない、エラーになる、遊べない）、スマホの指操作と縦画面、見た目、遊びごたえ、音や演出の順に調べ、"
     + "いちばん大事な問題を直して品質を上げてください。"
     + "直す価値のあるものがもうなければ、ファイルを変えずに「改良完了」とだけ答えてください。");

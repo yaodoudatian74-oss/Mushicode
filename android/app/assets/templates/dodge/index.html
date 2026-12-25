@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>雨よけてんとう虫</title>
+<style>
+  /* ===== 見た目：色はここを変える ===== */
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #16324a; color: #fff; font-family: sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #hud { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding: 12px 16px; font-size: 20px; font-weight: bold; pointer-events: none; }
+  .screen { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; background: rgba(0, 0, 0, .7); }
+  .screen[hidden] { display: none; }
+  button { min-width: 180px; min-height: 56px; border: 0; border-radius: 28px; background: #a6e22e; color: #101410; font-size: 22px; font-weight: bold; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><span id="score">点数 0</span><span id="status"></span></div>
+<div class="screen" id="title"><h1>雨よけてんとう虫</h1><p>指を左右に動かして、雨つぶをよけよう。3回当たると終わり。</p><button id="start">スタート</button></div>
+<div class="screen" id="over" hidden><h1 id="result">おしまい</h1><p id="final"></p><button id="again">もう一度</button></div>
+<script src="mushi-sound.js"></script>
+<script>
+"use strict";
+// ===== 調整する値：tuning.json があれば上書きされる =====
+const tune = { speed: 220, every: 450, lives: 3, size: 52 };
+fetch("tuning.json").then((r) => r.json())
+  .then((list) => list.forEach((item) => { tune[item.name] = item.value; }))
+  .catch(() => {});
+
+const canvas = document.getElementById("game");
+const draw = canvas.getContext("2d");
+const $ = (id) => document.getElementById(id);
+let width = 0, height = 0;
+function resize() {
+  width = innerWidth;
+  height = innerHeight;
+  canvas.width = width * devicePixelRatio;
+  canvas.height = height * devicePixelRatio;
+  draw.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+addEventListener("resize", resize);
+resize();
+
+const sound = (name) => window.MushiSound && MushiSound.play(name);
+const random = (from, to) => from + Math.random() * (to - from);
+const near = (a, b, distance) => Math.hypot(a.x - b.x, a.y - b.y) < distance;
+function emoji(icon, x, y, size) {
+  draw.font = `${size}px sans-serif`;
+  draw.textAlign = "center";
+  draw.textBaseline = "middle";
+  draw.fillText(icon, x, y);
+}
+
+let playing = false, score = 0, last = 0;
+function addScore(points) {
+  score += points;
+  $("score").textContent = `点数 ${score}`;
+}
+function end(message) {
+  playing = false;
+  sound("lose");
+  $("result").textContent = message;
+  $("final").textContent = `点数は ${score} 点でした`;
+  $("over").hidden = false;
+}
+function start() {
+  score = 0;
+  addScore(0);
+  $("title").hidden = $("over").hidden = true;
+  reset();
+  playing = true;
+  sound("click");
+}
+$("start").addEventListener("click", start);
+$("again").addEventListener("click", start);
+
+// ===== ルール：雨をよけた時間が点になる =====
+let drops = [], lives = 0, wait = 0, safe = 0, survived = 0;
+const player = { x: 0, y: 0 };
+function reset() {
+  drops = [];
+  lives = tune.lives;
+  wait = 800;
+  safe = survived = 0;
+  player.x = width / 2;
+  player.y = height - tune.size * 1.5;
+}
+function update(seconds) {
+  survived += seconds;
+  if (survived >= 1) { survived -= 1; addScore(1); }
+  safe -= seconds;
+  player.y = height - tune.size * 1.5;
+  wait -= seconds * 1000;
+  if (wait <= 0) {
+    wait = tune.every;
+    drops.push({ x: random(16, width - 16), y: -tune.size });
+  }
+  for (const drop of drops) drop.y += tune.speed * seconds;
+  for (const drop of drops) {
+    if (safe <= 0 && near(drop, player, tune.size * 0.6)) {
+      lives -= 1;
+      safe = 1; // 当たった直後の1秒は無敵
+      drop.y = height * 2;
+      sound("hit");
+      if (lives <= 0) end("びしょぬれ");
+    }
+  }
+  drops = drops.filter((drop) => drop.y < height + tune.size);
+  $("status").textContent = `ライフ ${"❤".repeat(Math.max(0, lives))}`;
+}
+function paint() {
+  for (const drop of drops) emoji("💧", drop.x, drop.y, tune.size * 0.7);
+  if (safe <= 0 || Math.floor(safe * 10) % 2 === 0) emoji("🐞", player.x, player.y, tune.size);
+}
+function move(event) {
+  if (playing) player.x = Math.max(24, Math.min(width - 24, event.clientX));
+}
+canvas.addEventListener("pointerdown", move);
+canvas.addEventListener("pointermove", move);
+
+// 1コマごとの処理。seconds は前のコマからの秒数（端末の速さに左右されない）。
+function frame(now) {
+  const seconds = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  draw.clearRect(0, 0, width, height);
+  if (playing) update(seconds);
+  if (playing) paint();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

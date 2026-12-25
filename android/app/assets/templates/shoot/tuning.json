@@ -1,0 +1,6 @@
+[
+  {"name": "speed", "label": "敵の速さ", "min": 20, "max": 200, "value": 60},
+  {"name": "every", "label": "敵が出る間隔（ミリ秒）", "min": 300, "max": 2000, "value": 900},
+  {"name": "fire", "label": "弾の間隔（ミリ秒）", "min": 100, "max": 800, "value": 300},
+  {"name": "size", "label": "大きさ", "min": 32, "max": 96, "value": 52}
+]

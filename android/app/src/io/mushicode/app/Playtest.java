@@ -5,34 +5,38 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.ViewGroup;
 import android.webkit.WebView;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
+import org.json.JSONException;
+import org.json.JSONTokener;
 
 /**
- * Plays a project's {@code index.html} behind the screen for a few seconds,
- * tapping around, and reports the errors it ran into.
+ * Plays a project's {@code index.html} behind the screen for a few seconds and
+ * reports the errors it ran into and what {@code checks.js} found wrong.
  */
 final class Playtest {
-    private static final long MILLIS = 8000;
+    private static final long MILLIS = 8500;
     private static boolean running;
-
-    /** Taps buttons and points of the screen, the way a first player would. */
-    private static final String TAP = "(function(){var i=0,t=setInterval(function(){"
-            + "var b=document.querySelectorAll('button,[onclick],a[href^=\"#\"]');"
-            + "var x=innerWidth*[.5,.2,.8,.5,.5][i%5],y=innerHeight*[.5,.7,.7,.85,.3][i%5];"
-            + "var e=b.length&&i%2?b[(i>>1)%b.length]:document.elementFromPoint(x,y);"
-            + "if(e){var o={bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:1};"
-            + "try{e.dispatchEvent(new PointerEvent('pointerdown',o));"
-            + "e.dispatchEvent(new PointerEvent('pointerup',o));"
-            + "if(e.click)e.click();}catch(n){console.error(String(n))}}"
-            + "dispatchEvent(new KeyboardEvent('keydown',{key:[' ','ArrowLeft','ArrowRight'][i%3]}));"
-            + "if(++i>10)clearInterval(t)},500)})()";
 
     private Playtest() {}
 
-    /** Calls {@code done} on the main thread with the errors, "" when there were none. */
+    /** Calls {@code done} on the main thread with the problems, "" when there were none. */
     static void run(Activity activity, File root, Consumer<String> done) {
         if (running || !new File(root, "index.html").isFile()) {
+            done.accept("");
+            return;
+        }
+        String checks;
+        try (InputStream in = activity.getAssets().open("checks.js")) {
+            ByteArrayOutputStream all = new ByteArrayOutputStream();
+            byte[] chunk = new byte[8192];
+            for (int n; (n = in.read(chunk)) > 0; ) all.write(chunk, 0, n);
+            checks = new String(all.toByteArray(), StandardCharsets.UTF_8);
+        } catch (IOException broken) {
             done.accept("");
             return;
         }
@@ -49,12 +53,22 @@ final class Playtest {
             }
         });
         Handler main = new Handler(Looper.getMainLooper());
-        main.postDelayed(() -> web.evaluateJavascript(TAP, null), 1500);
-        main.postDelayed(() -> {
+        main.postDelayed(() -> web.evaluateJavascript(checks, null), 1500);
+        main.postDelayed(() -> web.evaluateJavascript("(window.__mushi||[]).join('\\n')", json -> {
             screen.removeView(web);
             web.destroy();
             running = false;
-            done.accept(found[0]);
-        }, MILLIS);
+            done.accept((found[0] + "\n" + text(json)).trim());
+        }), MILLIS);
+    }
+
+    /** The string in {@code evaluateJavascript}'s answer, "" for anything else. */
+    private static String text(String json) {
+        try {
+            Object value = new JSONTokener(json).nextValue();
+            return value instanceof String ? (String) value : "";
+        } catch (JSONException broken) {
+            return "";
+        }
     }
 }

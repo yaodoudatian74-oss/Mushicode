@@ -54,6 +54,23 @@ const QUICK = [
   "スマホの指で操作しやすくして", "タイトル画面とスコアを付けて", "不具合がないか確認して直して",
 ];
 
+// ---- Game templates --------------------------------------------------------
+
+const TEMPLATES = [
+  ["tap", "虫タップ", "落ちてくる虫をタップ"],
+  ["dodge", "雨よけ", "指で左右に動かしてよける"],
+  ["shoot", "シューティング", "弾で敵を倒す"],
+];
+const useTemplate = (id, title) => {
+  if (work === "working") return ui.toast("作業が終わってから押してください");
+  shut();
+  Android.openTemplate(id, `${title}ゲーム`);
+  // Left in the box for the user to finish; nothing is sent by itself.
+  $("text").value = "この index.html の仕組みは残したまま、次のように作り変えてください：";
+  grow();
+  ui.toast("新しい作品を作りました。▶ でそのまま遊べます");
+};
+
 // ---- History and changes ---------------------------------------------------
 
 const showHistory = () => {
@@ -276,6 +293,8 @@ const showTools = () => sheet("道具",
     shut();
     ask(text);
   }))),
+  group("ゲームのひな形（動く土台から作る）",
+    ...TEMPLATES.map(([id, title, about]) => press_(`${title}：${about}`, () => useTemplate(id, title)))),
   group("作品", press_("直前の変更点を見る", showChanges), press_("履歴から戻す", showHistory),
     press_("ZIPで書き出す", () => { shut(); Tool.export("zip"); }),
     press_("ZIPを読み込む", () => { shut(); Tool.pickZip(); }),
@@ -284,6 +303,7 @@ const showTools = () => sheet("道具",
   group("AIの動き",
     press_("サブエージェント（人数と役割）", showAgents),
     choice("自動改良の回数（最大）", "rounds", "50", [["5", "5回"], ["10", "10回"], ["20", "20回"], ["50", "50回"]]),
+    choice("スマホ内AIのときの回数（最大）", "localRounds", "3", [["1", "1回"], ["3", "3回"], ["5", "5回"], ["10", "10回"]]),
     choice("自動で試し遊びする", "autotest", "on", onOff),
     choice("作る前に計画を確認する", "plan", "off", onOff),
     choice("混雑時に別の無料サービスへ切り替える", "failover", "on", onOff),

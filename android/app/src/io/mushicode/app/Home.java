@@ -163,6 +163,22 @@ final class Home {
         prefs.edit().putString("project", name).commit();
     }
 
+    /**
+     * Opens a new project holding a copy of one of the game templates. No
+     * project that is there is touched.
+     */
+    void openTemplate(String template, String title) throws IOException {
+        if (!template.matches("[a-z]+")) throw new IOException("そのひな形はありません");
+        String name = title;
+        for (int n = 2; new File(projects, name).exists(); n++) name = title + "-" + n;
+        openProject(name);
+        for (String file : new String[] {"index.html", "tuning.json"}) {
+            try (InputStream in = context.getAssets().open("templates/" + template + "/" + file)) {
+                write(new File(project(), file), readAll(in));
+            }
+        }
+    }
+
     private void createProject(File dir) throws IOException {
         File file = new File(dir, "AGENTS.md");
         if (dir.isDirectory()) {
