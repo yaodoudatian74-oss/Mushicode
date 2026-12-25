@@ -134,7 +134,8 @@ const showHelp = () => sheet("端末画面の見かた",
 
 const dress = () => {
   pet.hidden = option("pet-show", "on") === "off";
-  pet.style.width = pet.style.height = `${option("pet-size", "240")}px`;
+  // "pet-size2": a choice made among the earlier, larger sizes is not carried over.
+  pet.style.width = pet.style.height = `${option("pet-size2", "96")}px`;
   pet.style.setProperty("--hue", `${option("pet-hue", "0")}deg`);
   settle();
 };
@@ -199,6 +200,74 @@ const showSkills = () => {
     }), press_("自分で作る", editSkill)));
 };
 
+// ---- Sub-agents ------------------------------------------------------------
+
+// `mushi` itself runs at most this many beside the main agent.
+const MOST_AGENTS = 15;
+const ROLE_STARTERS = [
+  { name: "設計係", job: "遊び方と画面の構成を考えて、短くまとめる" },
+  { name: "プログラム係", job: "ゲームの動きを作り、ファイルに保存する" },
+  { name: "見た目係", job: "色、形、動きの演出を整える" },
+  { name: "点検係", job: "ファイルを読み直して、不具合を見つけて報告する" },
+];
+const roles = () => JSON.parse(option("roles", "[]"));
+const keepRoles = (list) => localStorage.setItem("roles", JSON.stringify(list));
+
+/** Adds a role, or changes the one at `index`. */
+const editRole = (index) => {
+  const old = roles()[index] || { name: "", job: "" };
+  const form = element("form");
+  const field = (label, tag, value) => {
+    const line = element("label", label);
+    const input = element(tag);
+    input.required = true;
+    input.value = value;
+    line.append(input);
+    form.append(line);
+    return input;
+  };
+  const name = field("役割の名前（例：効果音係）", "input", old.name);
+  const job = field("してほしい仕事", "textarea", old.job);
+  job.rows = 4;
+  form.append(element("button", "保存", "primary"));
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const role = { name: name.value.trim(), job: job.value.trim() };
+    if (!role.name || !role.job) return ui.toast("名前と仕事を入力してください");
+    const list = roles();
+    list[index ?? list.length] = role;
+    keepRoles(list);
+    localStorage.setItem("subagent", "on");
+    showAgents();
+  });
+  sheet(index === undefined ? "役割を作る" : "役割を変える", form);
+};
+
+const showAgents = () => {
+  const list = element("div", "", "list");
+  roles().forEach(({ name, job }, index) => {
+    row(list, [`${name}：${job}`, () => editRole(index)], ["削除", () => {
+      keepRoles(roles().filter((_, i) => i !== index));
+      showAgents();
+    }]);
+  });
+  const count = roles().length;
+  if (!count) list.append(element("p", "役割はまだありません。このままでも、AIが自分で分担します。"));
+  const add = [];
+  if (count < MOST_AGENTS) add.push(press_("自分で役割を作る", () => editRole()));
+  if (!count) add.push(press_("おすすめの4つを追加", () => { keepRoles(ROLE_STARTERS); showAgents(); }));
+  const numbers = Array.from({ length: MOST_AGENTS }, (_, i) => [String(i + 1), `${i + 1}個`]);
+  const notes = [element("p", "サブエージェントは、作業を手分けする助手のAIです。人数を増やすと、その分だけ無料枠を早く使い切ります。")];
+  if (state.provider === "local") {
+    notes.push(element("p", "アゲハは一度に1つずつしか処理できないため、分担させると非常に遅くなります。"));
+  }
+  sheet("サブエージェント", ...notes,
+    group("使い方",
+      choice("サブエージェントに分担させる", "subagent", "off", onOff),
+      choice("同時に動かす数（最大）", "agents", String(MOST_AGENTS), numbers)),
+    group(`役割（${count}/${MOST_AGENTS}）`, list, ...add));
+};
+
 // ---- The menu --------------------------------------------------------------
 
 const showTools = () => sheet("道具",
@@ -213,7 +282,7 @@ const showTools = () => sheet("道具",
     press_("ゲームをAPKにする", () => { shut(); ui.toast("APKを作っています…"); Tool.export("apk"); })),
   group("スキル", press_("スキルを見る・追加する", showSkills)),
   group("AIの動き",
-    choice("サブエージェントに分担させる", "subagent", "off", onOff),
+    press_("サブエージェント（人数と役割）", showAgents),
     choice("自動改良の回数（最大）", "rounds", "50", [["5", "5回"], ["10", "10回"], ["20", "20回"], ["50", "50回"]]),
     choice("自動で試し遊びする", "autotest", "on", onOff),
     choice("作る前に計画を確認する", "plan", "off", onOff),
@@ -222,7 +291,7 @@ const showTools = () => sheet("道具",
     press_("使用量を見る", showUsage)),
   group("ちょうちょ",
     choice("表示", "pet-show", "on", onOff, dress),
-    choice("大きさ", "pet-size", "240", [["160", "小"], ["200", "中"], ["240", "大"]], dress),
+    choice("大きさ", "pet-size2", "96", [["64", "小"], ["96", "中"], ["160", "大"], ["240", "特大"]], dress),
     choice("色", "pet-hue", "0",
       [["0", "黄緑"], ["90", "水色"], ["150", "青"], ["200", "紫"], ["280", "赤"], ["320", "オレンジ"]], dress)),
   group("助け", press_("端末画面の見かた", showHelp)));

@@ -141,6 +141,15 @@ const advance = (errors) => {
     + "直す価値のあるものがもうなければ、ファイルを変えずに「改良完了」とだけ答えてください。");
 };
 
+// What is added to a request when sub-agents may share the work.
+const delegation = () => {
+  const most = localStorage.getItem("agents") || "15";
+  const roles = JSON.parse(localStorage.getItem("roles") || "[]");
+  if (!roles.length) return `分担できる作業は、サブエージェントに任せて進めてください。サブエージェントは最大${most}個までです`;
+  return `次の役割のサブエージェントに分担させて進めてください。同時に動かすのは最大${most}個までです。各サブエージェントの system_prompt には担当の仕事を書き、name は半角英数字にしてください。\n`
+    + roles.map(({ name, job }) => `- ${name}：${job}`).join("\n");
+};
+
 // Sends a request the user made; `text` starting with "/" is a command.
 function ask(text, approved) {
   const command = text.startsWith("/");
@@ -159,7 +168,7 @@ function ask(text, approved) {
   const full = command || !picture ? text
     : `${text}\n（添付画像: ${picture} — read_image で見てから対応してください）`;
   const share = !command && !busy && localStorage.getItem("subagent") === "on";
-  const sent = share ? `${full}\n（分担できる作業は、サブエージェントに任せて進めてください）` : full;
+  const sent = share ? `${full}\n（${delegation()}）` : full;
   submit(plan ? `【まず計画】${sent}\n（ファイルはまだ変えず、作る内容の計画を日本語で短く示して、返事を待ってください）` : sent);
   if (!command) attach("");
 }
