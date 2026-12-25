@@ -89,9 +89,42 @@ const zoom = (by) => {
   fit.fit();
 };
 // The keys that mean something without the terminal in sight.
-const IN_CHAT = ["■ 止める・閉じる", "↩ 戻す", "新しい会話"];
+const IN_CHAT = ["■ 止める・閉じる", "↩ 戻す", "🔁 自動改良", "新しい会話"];
+// ---- Rounds of checking and fixing ----------------------------------------
+
+const POLISH = "🔁 自動改良";
+const ROUNDS = 50;
+let polishing = localStorage.getItem("polish") !== "off";
+// The request being polished: rounds sent, and the files before the last one.
+let loop = null;
+const polishLabel = () => `${POLISH}: ${polishing ? "オン" : "オフ"}`;
+const togglePolish = () => {
+  polishing = !polishing;
+  localStorage.setItem("polish", polishing ? "on" : "off");
+  if (!polishing) loop = null;
+  $("polish").textContent = polishLabel();
+};
+const made = () => JSON.stringify(JSON.parse(Android.files())
+  .filter((file) => !file.path.startsWith("attachments/")));
+// A round that changes no file is the last one.
+const nextRound = () => {
+  if (!loop || work !== "done") return;
+  const now = made();
+  if (now === loop.before || loop.round >= ROUNDS) {
+    if (loop.round) ui.toast(`自動改良が終わりました（${loop.round}回）`);
+    loop = null;
+    return;
+  }
+  loop.before = now;
+  loop.round += 1;
+  submit(`【自動改良 ${loop.round}/${ROUNDS}】作ったものを、ファイルを読み直して厳しく確認してください。`
+    + "不具合（動かない、エラーになる、遊べない）、スマホの指操作と縦画面、見た目、遊びごたえ、音や演出の順に調べ、"
+    + "いちばん大事な問題を直して品質を上げてください。"
+    + "直す価値のあるものがもうなければ、ファイルを変えずに「改良完了」とだけ答えてください。");
+};
+
 const KEYS = [
-  ["■ 止める・閉じる", "\x1b"], ["↩ 戻す", () => askUndo()], ["↑", "\x1b[A"], ["↓", "\x1b[B"], ["決定", "\r"],
+  ["■ 止める・閉じる", "\x1b"], ["↩ 戻す", () => askUndo()], ["🔁 自動改良", () => togglePolish()], ["↑", "\x1b[A"], ["↓", "\x1b[B"], ["決定", "\r"],
   ["コピー", () => submit("/copy")], ["←", "\x1b[D"], ["→", "\x1b[C"], ["Tab", "\t"],
   ["モード", "\x1b[Z"], ["新しい会話", () => { forget(); submit("/clear"); }],
   ["会話の履歴", () => submit("/resume")], ["詳細", "\x0f"], ["文字−", () => zoom(-1)],
@@ -104,9 +137,15 @@ for (const [label, action] of KEYS) {
   // Keeps the keyboard as it is.
   button.addEventListener("pointerdown", (event) => event.preventDefault());
   button.addEventListener("click", () => {
+    // Stopping also ends the rounds of checking.
+    if (action === "\x1b") loop = null;
     if (typeof action === "string") press(action);
     else action();
   });
+  if (label === POLISH) {
+    button.id = "polish";
+    button.textContent = polishLabel();
+  }
   $("keys").append(button);
 }
 
@@ -135,6 +174,11 @@ $("composer").addEventListener("submit", (event) => {
   if (/^\/(clear|new)$/.test(text)) forget();
   else if (text.startsWith("/")) show(false);
   const command = text.startsWith("/");
+  // Words added to running work leave its rounds going.
+  if (command) loop = null;
+  else if (work !== "working") {
+    loop = polishing && (text || picture) ? { round: 0, before: made() } : null;
+  }
   // Words added to running work belong to the request already kept.
   if (!command && work !== "working" && (text || picture)) Android.checkpoint();
   submit(command || !picture ? text
@@ -160,6 +204,7 @@ $("attach").addEventListener("click", () => Android.pickImage());
 $("attachment-drop").addEventListener("click", () => attach(""));
 function askUndo() {
   if (work === "working") return ui.toast("作業を止めてから戻してください");
+  loop = null;
   open("panel-undo");
 }
 $("undo").addEventListener("click", () => { Android.undo(false); shut(); });
@@ -227,7 +272,8 @@ const draw = () => {
   for (const { role, text } of messages) {
     // `mushi` records a picture it read as a message of its own.
     if (text === "(image from the previous tool call)") continue;
-    const shown = text.replace(/（添付画像: [^）]*）/, "📷 添付画像");
+    const shown = text.replace(/（添付画像: [^）]*）/, "📷 添付画像")
+      .replace(/^【自動改良 (\d+)\/\d+】[\s\S]*/, "🔁 自動改良 $1回目");
     say(role, role === "tool" ? `🔧 ${shown}` : shown);
   }
   if (work === "working") {
@@ -248,6 +294,7 @@ const refresh = () => {
   draw();
 };
 const forget = () => {
+  loop = null;
   cleared = String(Date.now());
   seen = "";
   messages = [];
@@ -443,6 +490,11 @@ function act(next) {
   work = next;
   // Typing after a finished turn reports "idle"; the sign stays its time out.
   if (chatting) draw();
+  if (next === "done") setTimeout(nextRound, 2000);
+  if (next === "error" && loop) {
+    loop = null;
+    ui.toast("エラーのため自動改良を止めました");
+  }
   if (was === "done" && next === "idle") return;
   clearTimeout(petTimer);
   if (next === "working") {
@@ -523,12 +575,14 @@ const ui = window.ui = {
     term.write(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)), askTrust);
   },
   exited(code) {
+    loop = null;
     act("idle");
     $("ended-text").textContent = code === 0 ? "Mushi Code を終了しました。"
       : `Mushi Code が止まりました（コード ${code}）。`;
     $("ended").hidden = false;
   },
   restart() {
+    loop = null;
     state = JSON.parse(Android.state());
     act("idle");
     wear("idle");

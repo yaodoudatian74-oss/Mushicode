@@ -343,7 +343,8 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
             for (File file : files) {
                 found.put(new JSONObject()
                         .put("path", file.getPath().substring(root.getPath().length() + 1))
-                        .put("size", file.length()));
+                        .put("size", file.length())
+                        .put("at", file.lastModified()));
             }
             return found.toString();
         }
