@@ -210,6 +210,26 @@ function askUndo() {
 $("undo").addEventListener("click", () => { Android.undo(false); shut(); });
 $("redo").addEventListener("click", () => { Android.undo(true); shut(); });
 
+// ---- Errors from playing ---------------------------------------------------
+
+const checkErrors = () => {
+  const found = Android.errors() || "";
+  $("errors").hidden = !found;
+  $("errors-count").textContent = found ? `🐞 ▶でエラーが ${found.split("\n").length} 件ありました` : "";
+  return found;
+};
+const dropErrors = () => { Android.clearErrors(); checkErrors(); };
+$("errors-drop").addEventListener("click", dropErrors);
+$("errors-fix").addEventListener("click", () => {
+  if (work === "working") return ui.toast("作業が終わってから押してください");
+  const found = checkErrors();
+  if (!found) return;
+  Android.checkpoint();
+  loop = polishing ? { round: 0, before: made() } : null;
+  submit(`【▶のエラー】作ったページを▶で開くと次のエラーが出ました。原因を調べて直してください。\n${found}`);
+  dropErrors();
+});
+
 // ---- Chat -----------------------------------------------------------------
 
 // The terminal keeps running underneath; this screen shows its conversation
@@ -273,6 +293,7 @@ const draw = () => {
     // `mushi` records a picture it read as a message of its own.
     if (text === "(image from the previous tool call)") continue;
     const shown = text.replace(/（添付画像: [^）]*）/, "📷 添付画像")
+      .replace(/^【▶のエラー】[\s\S]*/, "🐞 エラーの修正を依頼")
       .replace(/^【自動改良 (\d+)\/\d+】[\s\S]*/, "🔁 自動改良 $1回目");
     say(role, role === "tool" ? `🔧 ${shown}` : shown);
   }
@@ -583,6 +604,7 @@ const ui = window.ui = {
   },
   restart() {
     loop = null;
+    checkErrors();
     state = JSON.parse(Android.state());
     act("idle");
     wear("idle");
@@ -595,6 +617,9 @@ const ui = window.ui = {
   },
   attached(path) {
     attach(path);
+  },
+  played() {
+    if (checkErrors()) shut();
   },
   loginPage(url) {
     const link = document.createElement("a");

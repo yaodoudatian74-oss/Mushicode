@@ -79,3 +79,6 @@ header .bug { display: none; }
 #attachment { display: flex; gap: 8px; align-items: center; padding: 6px 10px 0; color: var(--muted); font-size: 13px; }
 #attachment span { flex: 1; }
 .list > #undo, .list > #redo { display: block; width: 100%; margin-bottom: 10px; }
+#errors { display: flex; gap: 8px; align-items: center; padding: 6px 10px 0; font-size: 13px; }
+#errors[hidden] { display: none; }
+#errors span { flex: 1; }

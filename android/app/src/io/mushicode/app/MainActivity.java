@@ -95,6 +95,13 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
         }).start();
     }
 
+    /** A page played just now may have left errors. */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        call("played", "");
+    }
+
     /** Back closes a panel first, then leaves the session running behind. */
     @Override
     public void onBackPressed() {
@@ -347,6 +354,24 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
                         .put("at", file.lastModified()));
             }
             return found.toString();
+        }
+
+        /** What went wrong the last time a page was played, or "". */
+        @JavascriptInterface
+        public String errors() {
+            File log = new File(home.project(), PreviewActivity.ERRORS);
+            try {
+                if (java.nio.file.Files.isSymbolicLink(log.toPath()) || !log.isFile()) return "";
+                return new String(java.nio.file.Files.readAllBytes(log.toPath()),
+                        java.nio.charset.StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public void clearErrors() {
+            new File(home.project(), PreviewActivity.ERRORS).delete();
         }
 
         /** The file already holding this code, or "". */
