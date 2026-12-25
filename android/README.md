@@ -67,3 +67,20 @@ Build the `std_modules/` first if their `.wasm` files are missing (see
 | `app/cpp/pty.c` | Starts `mushi` on a pseudo-terminal |
 | `app/assets/` | The touch screen (`index.html`, `app.css`, `app.js`) and the guide put in each new project (`AGENTS.md`) |
 | `app/assets/xterm/` | [xterm.js](https://xtermjs.org) 5.5.0 with its fit (0.10.0) and unicode11 (0.8.0) addons, unmodified apart from the removed source map links (6.0 needs a 2021 WebView); MIT, see `LICENSE` there |
+
+## 道具（🧰）
+
+- よく使う依頼、直前の変更点、履歴から戻す、使用量、端末画面の見かた
+- ZIP の書き出しと読み込み、ゲームの APK 化（`index.html` が入口。初回は Android の
+  「この提供元を許可」が必要で、許可するとアプリが一度再起動します。▶ の一覧から続けられます）
+- 自動改良の回数、自動試し遊び、作る前の計画確認、混雑時の Groq と NVIDIA の切り替え
+  （両方のキーを一度ずつ保存しておきます）
+- ちょうちょの表示、大きさ、色
+
+🎤 は音声入力です（スマホに音声認識アプリが必要です）。
+▶ で遊んでいる画面の「📷 AIに送る」は画面を添付し、`tuning.json` があるゲームは
+「🎚 調整」で値を変えられます。ページは `mushi-sound.js` を読むだけで効果音と BGM を使えます。
+
+APK の署名には、Android SDK の `apksig`（Apache License 2.0）をアプリに組み込んでいます。
+書き出したゲームの署名鍵はスマホ内で作られ、外に出ません。アプリを消すと鍵も消えるため、
+同じゲームを上書き更新できなくなります。

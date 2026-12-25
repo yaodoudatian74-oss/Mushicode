@@ -2,6 +2,7 @@ package io.mushicode.app;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,6 +12,10 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.TreeSet;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /**
  * Copies of a project from before each request, to step back to. Hidden files
@@ -38,7 +43,10 @@ final class Undo {
         if (copies.length > 0 && same(now, files(copies[copies.length - 1].toPath()))) return true;
         copy(now, new File(store, Long.toString(System.currentTimeMillis())).toPath());
         copies = copies();
-        for (int i = 0; i < copies.length - KEPT; i++) delete(copies[i].toPath());
+        for (int i = 0; i < copies.length - KEPT; i++) {
+            delete(copies[i].toPath());
+            label(copies[i]).delete();
+        }
         return true;
     }
 
@@ -72,6 +80,75 @@ final class Undo {
         return true;
     }
 
+    private File label(File copy) {
+        return new File(store, copy.getName() + ".txt");
+    }
+
+    /** Remembers the request the newest copy was taken for. */
+    void name(String request) {
+        File[] copies = copies();
+        if (copies.length == 0) return;
+        String line = request.replace('\n', ' ');
+        line = line.substring(0, Math.min(line.length(), 60));
+        try {
+            Files.write(label(copies[copies.length - 1]).toPath(),
+                    line.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException ignored) {
+            // The list shows the time alone.
+        }
+    }
+
+    /** The kept copies, newest first: [{id, label}], an id being its time. */
+    String history() throws IOException, JSONException {
+        File[] copies = copies();
+        JSONArray found = new JSONArray();
+        for (int i = copies.length - 1; i >= 0; i--) {
+            File label = label(copies[i]);
+            found.put(new JSONObject().put("id", copies[i].getName()).put("label",
+                    label.isFile() ? new String(Files.readAllBytes(label.toPath()),
+                            StandardCharsets.UTF_8) : ""));
+        }
+        return found.toString();
+    }
+
+    /** Puts back one copy; {@link #redo} takes it back. */
+    boolean restore(String id) throws IOException {
+        File copy = new File(store, id);
+        if (!id.matches("\\d+") || !copy.isDirectory()) return false;
+        File redo = new File(store, "redo");
+        delete(redo.toPath());
+        copy(files(project.toPath()), redo.toPath());
+        restore(copy.toPath());
+        return true;
+    }
+
+    /** The text files that differ from the newest copy. */
+    String changes() throws IOException, JSONException {
+        File[] copies = copies();
+        JSONArray found = new JSONArray();
+        if (copies.length == 0) return found.toString();
+        Map<String, Path> before = files(copies[copies.length - 1].toPath());
+        Map<String, Path> after = files(project.toPath());
+        TreeSet<String> names = new TreeSet<>(before.keySet());
+        names.addAll(after.keySet());
+        for (String name : names) {
+            Path old = before.get(name);
+            Path now = after.get(name);
+            if (old != null && now != null && Files.size(old) == Files.size(now)
+                    && Arrays.equals(Files.readAllBytes(old), Files.readAllBytes(now))) continue;
+            found.put(new JSONObject().put("path", name)
+                    .put("before", text(old)).put("after", text(now)));
+        }
+        return found.toString();
+    }
+
+    /** A file's text; JSON null when it is missing, large or not text. */
+    private static Object text(Path file) throws IOException {
+        if (file == null || Files.size(file) > 200_000) return JSONObject.NULL;
+        String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        return text.indexOf('\0') < 0 ? text : JSONObject.NULL;
+    }
+
     private File[] copies() {
         File[] found = store.listFiles(file -> file.getName().matches("\\d+"));
         if (found == null) return new File[0];
@@ -88,13 +165,14 @@ final class Undo {
     }
 
     /** The visible regular files under {@code root}, by their path inside it. */
-    private static Map<String, Path> files(Path root) throws IOException {
+    static Map<String, Path> files(Path root) throws IOException {
         Map<String, Path> found = new TreeMap<>();
         if (!Files.isDirectory(root)) return found;
         Files.walkFileTree(root, new SimpleFileVisitor<Path>() {
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attributes) {
-                return !dir.equals(root) && hidden(dir)
+                return !dir.equals(root) && (hidden(dir)
+                        || dir.equals(root.resolve(Export.FOLDER)))
                         ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
             }
 

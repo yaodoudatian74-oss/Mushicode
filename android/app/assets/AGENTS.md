@@ -9,3 +9,9 @@
 - ゲームやアプリは、ブラウザで動く HTML・CSS・JavaScript で作ってください。
   入口は `index.html` にします。利用者は画面上の「▶ 作品」から開きます。
 - 画面はスマホの縦向き、操作は指のタッチを前提にしてください。
+- 効果音と BGM は `<script src="mushi-sound.js"></script>` で使えます（ファイルは作らなくてよい）。
+  `MushiSound.play("jump")`（coin, hit, shoot, explode, win, lose, click）、
+  `MushiSound.bgm("happy")`（tense, calm）、`MushiSound.stop()`。
+- ゲームの速さや敵の数などは `tuning.json` にまとめ、起動時に `fetch` で読んでください。
+  利用者が画面で調整できます。形式:
+  `[{"name":"speed","label":"速さ","min":1,"max":10,"value":4}]`

@@ -32,7 +32,7 @@ final class Session {
     private static final int HISTORY_MAX = 1 << 20;
 
     /** When it began; file times are whole seconds on some devices. */
-    final long startedAt = System.currentTimeMillis() / 1000 * 1000;
+    long startedAt = System.currentTimeMillis() / 1000 * 1000;
 
     private final int fd;
     private final int pid;

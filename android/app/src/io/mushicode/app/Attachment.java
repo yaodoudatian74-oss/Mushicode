@@ -22,6 +22,11 @@ final class Attachment {
     static String save(ContentResolver resolver, Uri picture, File project) throws IOException {
         Bitmap bitmap = Build.VERSION.SDK_INT >= 28 ? decode(resolver, picture)
                 : decodeOld(resolver, picture);
+        return keep(bitmap, project);
+    }
+
+    /** Writes {@code bitmap} into the project and returns its path there. */
+    static String keep(Bitmap bitmap, File project) throws IOException {
         File folder = new File(project, "attachments");
         folder.mkdirs();
         String name = "image-" + System.currentTimeMillis() + ".jpg";

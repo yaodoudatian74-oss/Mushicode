@@ -30,8 +30,10 @@ final class Home {
     private static final String KEY_ENV = "MUSHI_APP_API_KEY";
     private static final String NVIDIA_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b";
     private static final int LONG_WINDOW = 1_000_000;
-    /** SHA-256 of the guide earlier versions wrote; an untouched one is replaced. */
-    private static final String OLD_GUIDE = "2ecaada2ceab45790893a093d39390402fec7409a2242a5d28f285d3dea85c70";
+    /** SHA-256 of the guides earlier versions wrote; an untouched one is replaced. */
+    private static final List<String> OLD_GUIDES = List.of(
+            "2ecaada2ceab45790893a093d39390402fec7409a2242a5d28f285d3dea85c70",
+            "f057b72dae2fe3e00f0420de54d9acfe0da81ab645df7bc6a1cd0ce265724a67");
 
     private final Context context;
     private final SharedPreferences prefs;
@@ -64,7 +66,10 @@ final class Home {
         String key = form.getString("key").trim();
         String url = form.optString("url").trim();
         if (key.isEmpty() && sameService(provider, url)) key = get("key", "");
+        // Kept per service, to switch to when another is at its limit.
+        prefs.edit().putString("key_" + get("provider", ""), get("key", "")).commit();
         prefs.edit()
+                .putString("key_" + provider, key)
                 .putString("provider", provider)
                 .putString("key", key)
                 .putString("model", form.optString("model").trim())
@@ -72,6 +77,26 @@ final class Home {
                 .putBoolean("long", form.optBoolean("long"))
                 .putString("commands", form.optBoolean("commands", true) ? "on" : "off")
                 .commit();
+    }
+
+    /** Switches to a free service not yet tried whose key is saved; "" when none. */
+    String otherService(JSONArray tried) throws JSONException {
+        String now = get("provider", "");
+        List<String> used = new ArrayList<>(List.of(now));
+        for (int i = 0; i < tried.length(); i++) used.add(tried.getString(i));
+        for (String provider : List.of("groq", "nvidia")) {
+            String key = get("key_" + provider, "");
+            if (used.contains(provider) || key.isEmpty()) continue;
+            prefs.edit()
+                    .putString("key_" + now, get("key", ""))
+                    .putString("provider", provider)
+                    .putString("key", key)
+                    .putString("model", "")
+                    .putBoolean("long", false)
+                    .commit();
+            return provider;
+        }
+        return "";
     }
 
     /** A saved key must never be sent to another service's address. */
@@ -105,7 +130,7 @@ final class Home {
     private void createProject(File dir) throws IOException {
         File file = new File(dir, "AGENTS.md");
         if (dir.isDirectory()) {
-            if (!file.isFile() || !OLD_GUIDE.equals(sha256(file))) return;
+            if (!file.isFile() || !OLD_GUIDES.contains(sha256(file))) return;
         } else if (!dir.mkdirs()) {
             throw new IOException("フォルダを作れませんでした");
         }
@@ -231,7 +256,7 @@ final class Home {
     }
 
     /** Starts {@code mushi} in the open project. */
-    Session start(int cols, int rows) throws IOException {
+    Session start(int cols, int rows, boolean resume) throws IOException {
         createProject(project());
         File bin = new File(context.getFilesDir(), "bin");
         bin.mkdirs();
@@ -241,6 +266,7 @@ final class Home {
         link(mushi, new File(bin, "mushi"));
 
         List<String> argv = new ArrayList<>(List.of(mushi));
+        if (resume) argv.addAll(List.of("resume", "--last"));
         // Android gives apps no kernel sandbox to nest: a confined mode refuses
         // every command, so running commands takes full access. The app's own
         // Android sandbox still keeps them inside this app's data.

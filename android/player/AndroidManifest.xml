@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app a game is exported as. The exporter rewrites the two placeholders. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.mushicode.game.g0000000000000000">
+    <application
+        android:allowBackup="false"
+        android:icon="@drawable/icon"
+        android:label="MushiGamePlaceholder____">
+        <activity
+            android:name="io.mushicode.player.PlayerActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

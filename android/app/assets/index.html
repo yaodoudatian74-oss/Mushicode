@@ -34,6 +34,10 @@
 
 <footer>
   <nav id="keys"></nav>
+  <div id="plan" hidden>
+    <span>計画を確認してください</span>
+    <button type="button" id="approve" class="primary">この計画で作る</button>
+  </div>
   <div id="errors" hidden>
     <span id="errors-count"></span>
     <button type="button" id="errors-fix" class="primary">AIに直してもらう</button>
@@ -45,6 +49,7 @@
   </div>
   <form id="composer">
     <button type="button" id="attach" aria-label="画像を添付">📷</button>
+    <button type="button" id="mic" aria-label="音声で入力">🎤</button>
     <textarea id="text" rows="1" placeholder="作りたいものを日本語で入力" autocapitalize="off"></textarea>
     <button class="primary" id="send" aria-label="送信">送信</button>
   </form>
@@ -109,6 +114,8 @@
   <button class="close">閉じる</button>
 </section>
 
+<section class="panel" id="panel-tools" hidden></section>
+
 <img id="pet" src="gif/idle.gif" alt="ちょうちょ" draggable="false">
 
 <div id="toast" role="status" hidden></div>
@@ -124,5 +131,6 @@ Element.prototype.replaceChildren = Element.prototype.replaceChildren || functio
 <script src="xterm/addon-fit.js"></script>
 <script src="xterm/addon-unicode11.js"></script>
 <script src="app.js"></script>
+<script src="extras.js"></script>
 </body>
 </html>

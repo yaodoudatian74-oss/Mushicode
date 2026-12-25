@@ -61,11 +61,30 @@ done
   --java "$out/gen" -A "$app/assets" ${MUSHI_ANDROID_DEBUGGABLE:+--debug-mode} \
   --min-sdk-version $min_sdk --target-sdk-version 34 \
   --version-code $((major * 10000 + minor * 100 + patch)) --version-name "$version" "$out/res.zip"
+# Google's APK signing library, for exporting games as apps.
+apksig=$tools/lib/apksigner.jar
 find "$app/src" "$out/gen" -name '*.java' -print0 |
-  xargs -0 javac -nowarn -encoding UTF-8 --release 17 -classpath "$android_jar" -d "$out/classes"
+  xargs -0 javac -nowarn -encoding UTF-8 --release 17 -classpath "$android_jar:$apksig" \
+    -d "$out/classes"
+unzip -qo "$apksig" 'com/android/apksig/*.class' -d "$out/classes"
 find "$out/classes" -name '*.class' -print0 |
   xargs -0 "$tools/d8" --release --min-api $min_sdk --lib "$android_jar" --output "$out/apk"
 mkdir -p "$out/apk/assets"
+
+# The app an exported game becomes: the exporter renames, fills and signs it.
+rm -rf "$out/player" && mkdir -p "$out/player/classes"
+"$tools/aapt2" compile --dir "$here/player/res" -o "$out/player/res.zip"
+"$tools/aapt2" link -o "$out/player/player.apk" -I "$android_jar" \
+  --manifest "$here/player/AndroidManifest.xml" --min-sdk-version $min_sdk \
+  --target-sdk-version 34 --version-code 1 --version-name 1 "$out/player/res.zip"
+find "$here/player/src" -name '*.java' -print0 |
+  xargs -0 javac -nowarn -encoding UTF-8 --release 17 -classpath "$android_jar" \
+    -d "$out/player/classes"
+find "$out/player/classes" -name '*.class' -print0 |
+  xargs -0 "$tools/d8" --release --min-api $min_sdk --lib "$android_jar" --output "$out/player"
+(cd "$out/player" && zip -q player.apk classes.dex)
+cp "$out/player/player.apk" "$out/apk/assets/"
+
 cp "$here/../LICENSE" "$here/../NOTICE" "$out/apk/assets/"
 (cd "$out/apk" && zip -qr9 "$out/unsigned.apk" classes.dex lib assets)
 "$tools/zipalign" -f -p 4 "$out/unsigned.apk" "$out/aligned.apk"

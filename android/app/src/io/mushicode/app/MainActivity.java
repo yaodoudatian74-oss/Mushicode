@@ -33,6 +33,11 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
 
     private WebView web;
     private Home home;
+    private Tools tools;
+    /** Whether this screen is what the user sees. */
+    volatile boolean inFront;
+    /** Set for one start: continue the last conversation, from this time on. */
+    private long resumeSince;
     /** Set while a delivery is queued, so a burst of output becomes one update. */
     private final AtomicBoolean delivering = new AtomicBoolean();
 
@@ -64,6 +69,8 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
             }
         });
         web.addJavascriptInterface(new Bridge(), "Android");
+        tools = new Tools(this, home);
+        web.addJavascriptInterface(tools, "Tool");
         setContentView(web);
         Login.screen = this;
         web.loadUrl("file:///android_asset/index.html");
@@ -82,7 +89,11 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
 
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
-        if (request != PICK_IMAGE || result != RESULT_OK || data == null) return;
+        if (result != RESULT_OK || data == null) return;
+        if (request != PICK_IMAGE) {
+            tools.result(request, data);
+            return;
+        }
         Uri picture = data.getData();
         File project = home.project();
         // A large photo takes a moment to shrink.
@@ -99,7 +110,28 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
     @Override
     protected void onResume() {
         super.onResume();
+        inFront = true;
         call("played", "");
+    }
+
+    @Override
+    protected void onPause() {
+        inFront = false;
+        super.onPause();
+    }
+
+    /** Starts over in the open project. */
+    void reopen() {
+        stopSession();
+        call("restart", null);
+    }
+
+    /** Starts over, continuing the conversation with the service now chosen. */
+    void reopenResuming() {
+        Session session = SessionService.current;
+        resumeSince = session == null ? 0 : session.startedAt;
+        stopSession();
+        call("resumed", null);
     }
 
     /** Back closes a panel first, then leaves the session running behind. */
@@ -120,11 +152,11 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
         }
     }
 
-    private void tell(String message) {
+    void tell(String message) {
         call("toast", message);
     }
 
-    private void call(String function, Object argument) {
+    void call(String function, Object argument) {
         String json = argument instanceof String ? JSONObject.quote((String) argument)
                 : String.valueOf(argument);
         runOnUiThread(() -> web.evaluateJavascript("ui." + function + "(" + json + ")", null));
@@ -200,7 +232,9 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
                 Session session = SessionService.current;
                 try {
                     if (session == null) {
-                        session = home.start(cols, rows);
+                        session = home.start(cols, rows, resumeSince > 0);
+                        if (resumeSince > 0) session.startedAt = resumeSince;
+                        resumeSince = 0;
                         SessionService.current = session;
                         SessionService.begin(MainActivity.this);
                     }
