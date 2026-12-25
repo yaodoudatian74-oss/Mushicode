@@ -81,6 +81,10 @@ Build the `std_modules/` first if their `.wasm` files are missing (see
 ▶ で遊んでいる画面の「📷 AIに送る」は画面を添付し、`tuning.json` があるゲームは
 「🎚 調整」で値を変えられます。ページは `mushi-sound.js` を読むだけで効果音と BGM を使えます。
 
+「スキル」で、AI が必要なときに読む手順書を作れます（Claude Code の `SKILL.md` の貼り付けも可）。
+「サブエージェントに分担させる」をオンにすると、依頼に分担の指示が付きます。サブエージェントと
+スキルの仕組み自体は `mushi` に元からあるものです。
+
 APK の署名には、Android SDK の `apksig`（Apache License 2.0）をアプリに組み込んでいます。
 書き出したゲームの署名鍵はスマホ内で作られ、外に出ません。アプリを消すと鍵も消えるため、
 同じゲームを上書き更新できなくなります。

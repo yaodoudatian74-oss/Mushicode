@@ -158,7 +158,9 @@ function ask(text, approved) {
   }
   const full = command || !picture ? text
     : `${text}\n（添付画像: ${picture} — read_image で見てから対応してください）`;
-  submit(plan ? `【まず計画】${full}\n（ファイルはまだ変えず、作る内容の計画を日本語で短く示して、返事を待ってください）` : full);
+  const share = !command && !busy && localStorage.getItem("subagent") === "on";
+  const sent = share ? `${full}\n（分担できる作業は、サブエージェントに任せて進めてください）` : full;
+  submit(plan ? `【まず計画】${sent}\n（ファイルはまだ変えず、作る内容の計画を日本語で短く示して、返事を待ってください）` : sent);
   if (!command) attach("");
 }
 
@@ -332,7 +334,8 @@ const draw = () => {
   for (const { role, text } of messages) {
     // `mushi` records a picture it read as a message of its own.
     if (text === "(image from the previous tool call)") continue;
-    const shown = text.replace(/（添付画像: [^）]*）/, "📷 添付画像")
+    const shown = text.replace(/\n（分担できる作業は[^）]*）/, "")
+      .replace(/（添付画像: [^）]*）/, "📷 添付画像")
       .replace(/^【まず計画】([\s\S]*)\n（ファイルはまだ[^）]*）$/, "📝 $1")
       .replace(/^【▶のエラー】[\s\S]*/, "🐞 エラーの修正を依頼")
       .replace(/^【自動改良 (\d+)\/\d+】[\s\S]*/, "🔁 自動改良 $1回目");

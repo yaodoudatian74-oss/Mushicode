@@ -139,6 +139,66 @@ const dress = () => {
   settle();
 };
 
+// ---- Skills ----------------------------------------------------------------
+
+const STARTERS = [
+  ["ゲーム職人", "ゲームを企画から仕上げまで丁寧に作るときに使う",
+    "1. 遊び方、勝ち負け、操作を短く決める。\n2. まず最小の遊べる形を作り、index.html に保存する。\n3. スコア、難易度の上昇、効果音（mushi-sound.js）、タイトルと結果の画面を足す。\n4. 調整したい値は tuning.json にまとめる。\n5. ファイルを読み直して不具合を直す。"],
+  ["不具合ハンター", "動かない、おかしい、エラーが出るときに使う",
+    "1. 起きている現象を確認する。\n2. 関係するファイルを最後まで読む。\n3. 原因を一つに絞ってから直す。\n4. 同じ原因の箇所が他にないか調べる。\n5. 何が原因で、何を直したかを日本語で短く報告する。"],
+  ["見た目デザイナー", "画面をきれいに、かわいくしたいときに使う",
+    "色は3〜4色に絞る。文字と背景の差をはっきりさせる。ボタンは指で押せる大きさ（48px以上）にする。動きと当たりの演出を足す。スマホの縦画面で確認する。"],
+];
+const skillText = (name, description, body) => body.startsWith("---") ? body
+  : `---\nname: ${JSON.stringify(name)}\ndescription: ${JSON.stringify(description)}\n---\n${body}\n`;
+
+const editSkill = () => {
+  const form = element("form");
+  const field = (label, tag) => {
+    const line = element("label", label);
+    const input = element(tag);
+    input.required = true;
+    line.append(input);
+    form.append(line);
+    return input;
+  };
+  const name = field("名前", "input");
+  const description = field("いつ使うか", "input");
+  const body = field("手順（Claude Code の SKILL.md を貼り付けても使えます）", "textarea");
+  body.rows = 8;
+  form.append(element("button", "保存", "primary"));
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const called = name.value.trim();
+    if (!Tool.saveSkill(called, skillText(called, description.value.trim(), body.value.trim()))) {
+      return ui.toast("その名前は使えません");
+    }
+    showSkills();
+  });
+  sheet("スキルを作る", form);
+};
+
+const showSkills = () => {
+  const list = element("div", "", "list");
+  for (const { name } of JSON.parse(Tool.skills())) {
+    row(list, [`${name} を使う`, () => {
+      $("text").value = `「${name}」スキルを使って、${$("text").value}`;
+      grow();
+      shut();
+    }], ["削除", () => { Tool.deleteSkill(name); showSkills(); }]);
+  }
+  if (!list.children.length) list.append(element("p", "まだスキルはありません。"));
+  sheet("スキル",
+    element("p", "スキルは、AIが必要なときに読む手順書です。どの作品でも使えます。"),
+    list,
+    group("追加", press_("おすすめ3つを追加", () => {
+      for (const [name, description, body] of STARTERS) {
+        Tool.saveSkill(name, skillText(name, description, body));
+      }
+      showSkills();
+    }), press_("自分で作る", editSkill)));
+};
+
 // ---- The menu --------------------------------------------------------------
 
 const showTools = () => sheet("道具",
@@ -151,7 +211,9 @@ const showTools = () => sheet("道具",
     press_("ZIPで書き出す", () => { shut(); Tool.export("zip"); }),
     press_("ZIPを読み込む", () => { shut(); Tool.pickZip(); }),
     press_("ゲームをAPKにする", () => { shut(); ui.toast("APKを作っています…"); Tool.export("apk"); })),
+  group("スキル", press_("スキルを見る・追加する", showSkills)),
   group("AIの動き",
+    choice("サブエージェントに分担させる", "subagent", "off", onOff),
     choice("自動改良の回数（最大）", "rounds", "50", [["5", "5回"], ["10", "10回"], ["20", "20回"], ["50", "50回"]]),
     choice("自動で試し遊びする", "autotest", "on", onOff),
     choice("作る前に計画を確認する", "plan", "off", onOff),

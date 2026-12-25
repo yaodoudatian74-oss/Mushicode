@@ -135,6 +135,57 @@ final class Tools {
         });
     }
 
+    /** The folder of one skill in the user's own skills, or null for a bad name. */
+    private File skillFolder(String name) {
+        boolean plain = !name.isEmpty() && name.length() <= 40 && !name.startsWith(".")
+                && !name.matches("(?s).*[/\\\\\\p{Cntrl}].*");
+        return plain ? new File(activity.getFilesDir(), "home/.mushi/skills/" + name) : null;
+    }
+
+    /** The user's skills: [{name, text}]. */
+    @JavascriptInterface
+    public String skills() throws JSONException {
+        File[] folders = new File(activity.getFilesDir(), "home/.mushi/skills")
+                .listFiles(File::isDirectory);
+        JSONArray found = new JSONArray();
+        if (folders == null) return found.toString();
+        java.util.Arrays.sort(folders);
+        for (File folder : folders) {
+            try {
+                byte[] text = Files.readAllBytes(new File(folder, "SKILL.md").toPath());
+                found.put(new JSONObject().put("name", folder.getName())
+                        .put("text", new String(text, StandardCharsets.UTF_8)));
+            } catch (IOException notASkill) {
+                // A folder without the file is not listed by `mushi` either.
+            }
+        }
+        return found.toString();
+    }
+
+    /** Writes a skill's {@code SKILL.md}; {@code mushi} sees it at its next request. */
+    @JavascriptInterface
+    public boolean saveSkill(String name, String text) {
+        File folder = skillFolder(name);
+        if (folder == null) return false;
+        try {
+            folder.mkdirs();
+            Files.write(new File(folder, "SKILL.md").toPath(),
+                    text.getBytes(StandardCharsets.UTF_8));
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    @JavascriptInterface
+    public void deleteSkill(String name) {
+        File folder = skillFolder(name);
+        if (folder == null) return;
+        new File(folder, "SKILL.md").delete();
+        // Stays when it holds other files of the user's.
+        folder.delete();
+    }
+
     /** Plays the game unseen; {@code ui.tested} gets its errors. */
     @JavascriptInterface
     public void playtest() {
