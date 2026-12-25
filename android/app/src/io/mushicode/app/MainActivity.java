@@ -120,6 +120,20 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
         super.onPause();
     }
 
+    /** Loads Ageha, which takes a while, and then runs {@code then}. */
+    private void wake(Runnable then) {
+        call("waking", true);
+        SessionService.begin(this);
+        LocalModel.ensure(getApplicationContext(), () -> runOnUiThread(() -> {
+            call("waking", false);
+            then.run();
+        }), reason -> runOnUiThread(() -> {
+            call("waking", false);
+            SessionService.end(this);
+            call("failed", reason);
+        }));
+    }
+
     /** Starts over in the open project. */
     void reopen() {
         stopSession();
@@ -214,8 +228,10 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
         public String state() throws JSONException {
             return new JSONObject()
                     .put("configured", home.configured())
-                    .put("provider", home.get("provider", "groq"))
-                    .put("hasKey", !home.get("key", "").isEmpty())
+                    .put("provider", home.provider())
+                    .put("savedKeys", new JSONArray(home.savedKeys()))
+                    .put("think", getSharedPreferences("settings", MODE_PRIVATE)
+                            .getBoolean("think", false))
                     .put("model", home.get("model", ""))
                     .put("url", home.get("url", ""))
                     .put("long", home.longContext())
@@ -230,6 +246,11 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
         public void start(int cols, int rows) {
             runOnUiThread(() -> {
                 Session session = SessionService.current;
+                if (session == null && home.provider().equals("local")
+                        && !LocalModel.ready(MainActivity.this)) {
+                    wake(() -> start(cols, rows));
+                    return;
+                }
                 try {
                     if (session == null) {
                         session = home.start(cols, rows, resumeSince > 0);
@@ -271,6 +292,8 @@ public final class MainActivity extends Activity implements Session.Listener, Lo
                     Login.cancel();
                     home.save(new JSONObject(form));
                     stopSession();
+                    // The model's memory is free for other apps again.
+                    if (!home.provider().equals("local")) LocalModel.stop();
                     call("restart", null);
                 } catch (JSONException e) {
                     tell("保存できませんでした");

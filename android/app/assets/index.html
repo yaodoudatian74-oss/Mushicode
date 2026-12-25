@@ -87,7 +87,9 @@
   <h1>設定</h1>
   <form id="settings">
     <fieldset>
-      <legend>AI サービス</legend>
+      <legend>使う AI</legend>
+      <label class="pick"><input type="radio" name="provider" value="local">
+        <span><b>アゲハ（スマホの中の AI）</b><small>キーも通信料もいりません。最初に一度だけダウンロードします。外部の AI より遅く、賢さも控えめです</small></span></label>
       <label class="pick"><input type="radio" name="provider" value="groq">
         <span><b>Groq</b><small>無料枠あり。混み合うと待ち時間が入ります</small></span></label>
       <label class="pick"><input type="radio" name="provider" value="nvidia">
@@ -97,15 +99,26 @@
       <label class="pick"><input type="radio" name="provider" value="custom">
         <span><b>その他</b><small>OpenAI 互換の Responses API を持つサービス</small></span></label>
     </fieldset>
+    <div id="local-row">
+      <label>アゲハの大きさ<select id="local-size"></select></label>
+      <p id="local-state"></p>
+      <progress id="local-progress" max="1" value="0" hidden></progress>
+      <button type="button" class="primary" id="local-download">ダウンロード</button>
+      <button type="button" id="local-cancel" hidden>ダウンロードを中断</button>
+      <button type="button" id="local-delete" hidden>このモデルを削除</button>
+      <label class="pick"><input type="checkbox" id="think">
+        <span><b>じっくり考える</b><small>返事の前に考える時間を取ります。難しい直しに向きますが、さらに遅くなります</small></span></label>
+      <p><small>アゲハは Alibaba の公開モデル Qwen3.5（Apache 2.0 ライセンス）をもとに、llama.cpp（MIT ライセンス）で動かしています。このアプリがゼロから作ったモデルではありません。</small></p>
+    </div>
     <label id="url-row">接続先の URL<input id="url" type="url" placeholder="https://example.com/v1"></label>
     <div id="login-row">
       <button type="button" class="primary" id="login">Sakana AI でログイン</button>
       <p id="login-help">ブラウザが開きます。ログインしたら、このアプリに戻ってください。うまくいかないときは、下にキーを貼り付けても使えます。</p>
     </div>
-    <label>API キー<input id="key" type="password" autocomplete="off"></label>
+    <label id="key-row">API キー<input id="key" type="password" autocomplete="off"></label>
     <p id="key-help"></p>
-    <label>モデル名<input id="model" autocapitalize="off" autocomplete="off"></label>
-    <label class="pick"><input type="checkbox" id="long">
+    <label id="model-row">モデル名<input id="model" autocapitalize="off" autocomplete="off"></label>
+    <label class="pick" id="long-row"><input type="checkbox" id="long">
       <span><b>最大1Mのコンテキストを使う</b><small>モデルが約100万トークンまで扱える場合だけオンにします。NVIDIA の標準モデルは自動で 1M です。Groq の無料モデルは約13万までです。</small></span></label>
     <label class="pick"><input type="checkbox" id="commands">
       <span><b>AI にコマンドの実行を許可する</b><small>AI が動かせる範囲はこのアプリの中だけで、写真や他のアプリには届きません。ただし API キーと作品はアプリの中にあるため、信頼できない指示やファイルを扱うときはオフにしてください。オフでも作品のファイルは作れます。</small></span></label>
@@ -117,6 +130,8 @@
 <section class="panel" id="panel-tools" hidden></section>
 
 <img id="pet" src="gif/idle.gif" alt="ちょうちょ" draggable="false">
+
+<div id="waking" role="status" hidden>🦋 アゲハを起こしています…（1分ほどかかることがあります）</div>
 
 <div id="toast" role="status" hidden></div>
 

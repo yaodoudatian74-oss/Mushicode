@@ -55,9 +55,27 @@ final class Home {
         return prefs.getBoolean("long", false);
     }
 
-    /** Whether setup was finished, which needs a key. */
+    /** The chosen service; Ageha, on the phone, until another is chosen. */
+    String provider() {
+        return get("provider", "local");
+    }
+
+    /** Whether setup was finished: Ageha needs its file, a service needs a key. */
     boolean configured() {
-        return !get("key", "").isEmpty() && !get("provider", "").isEmpty();
+        return provider().equals("local") ? LocalModel.downloaded(context)
+                : !get("key", "").isEmpty();
+    }
+
+    /** The services whose key is kept, so switching needs no typing. */
+    List<String> savedKeys() {
+        List<String> saved = new ArrayList<>();
+        for (String provider : List.of("groq", "nvidia", "sakana", "custom")) {
+            if (!get("key_" + provider, "").isEmpty()
+                    || (provider.equals(provider()) && !get("key", "").isEmpty())) {
+                saved.add(provider);
+            }
+        }
+        return saved;
     }
 
     /** The settings screen's answers. A blank key keeps the saved one of the same service. */
@@ -65,23 +83,32 @@ final class Home {
         String provider = form.getString("provider");
         String key = form.getString("key").trim();
         String url = form.optString("url").trim();
-        if (key.isEmpty() && sameService(provider, url)) key = get("key", "");
-        // Kept per service, to switch to when another is at its limit.
-        prefs.edit().putString("key_" + get("provider", ""), get("key", "")).commit();
-        prefs.edit()
-                .putString("key_" + provider, key)
+        // Kept per service, to switch back and forth without typing it again.
+        if (!get("key", "").isEmpty()) {
+            prefs.edit().putString("key_" + provider(), get("key", "")).commit();
+        }
+        if (key.isEmpty() && sameService(provider, url)) key = get("key_" + provider, "");
+        SharedPreferences.Editor edit = prefs.edit()
                 .putString("provider", provider)
                 .putString("key", key)
-                .putString("model", form.optString("model").trim())
-                .putString("url", url)
-                .putBoolean("long", form.optBoolean("long"))
-                .putString("commands", form.optBoolean("commands", true) ? "on" : "off")
-                .commit();
+                .putString("commands", form.optBoolean("commands", true) ? "on" : "off");
+        if (provider.equals("local")) {
+            edit.putString("localSize", form.optString("size", "auto"))
+                    .putBoolean("think", form.optBoolean("think"));
+        } else {
+            edit.putString("key_" + provider, key)
+                    .putString("model", form.optString("model").trim())
+                    .putBoolean("long", form.optBoolean("long"));
+            if (provider.equals("custom")) edit.putString("url", url);
+        }
+        edit.commit();
     }
 
     /** Switches to a free service not yet tried whose key is saved; "" when none. */
     String otherService(JSONArray tried) throws JSONException {
-        String now = get("provider", "");
+        String now = provider();
+        // What was asked of Ageha stays on the phone.
+        if (now.equals("local")) return "";
         List<String> used = new ArrayList<>(List.of(now));
         for (int i = 0; i < tried.length(); i++) used.add(tried.getString(i));
         for (String provider : List.of("groq", "nvidia")) {
@@ -96,13 +123,21 @@ final class Home {
                     .commit();
             return provider;
         }
+        // Ageha has no limit to run into.
+        if (!used.contains("local") && LocalModel.downloaded(context)) {
+            prefs.edit()
+                    .putString("key_" + now, get("key", ""))
+                    .putString("provider", "local")
+                    .putString("key", "")
+                    .commit();
+            return "local";
+        }
         return "";
     }
 
     /** A saved key must never be sent to another service's address. */
     private boolean sameService(String provider, String url) {
-        return provider.equals(get("provider", ""))
-                && (!provider.equals("custom") || url.equals(get("url", "")));
+        return !provider.equals("custom") || url.equals(get("url", ""));
     }
 
     File project() {
@@ -296,9 +331,17 @@ final class Home {
     /** Points {@code mushi} at the chosen service; the key travels only in the environment. */
     private void writeProvider(List<String> argv, Map<String, String> env) throws IOException {
         File file = new File(home, ".mushi/providers.json");
-        String provider = get("provider", "");
+        String provider = provider();
         String model = get("model", "");
-        if (provider.equals("sakana")) {
+        if (provider.equals("local")) {
+            writeEntry(file, "local", LocalModel.baseUrl(), List.of("low"),
+                    LocalModel.ALIAS, LocalModel.window(context));
+            env.put(KEY_ENV, LocalModel.key());
+            // Its own address must not go through a proxy.
+            env.put("NO_PROXY", "127.0.0.1");
+            argv.add("--no-web-search");
+            model = LocalModel.ALIAS;
+        } else if (provider.equals("sakana")) {
             env.put("SAKANA_API_KEY", get("key", ""));
             file.delete();
         } else {
@@ -306,31 +349,37 @@ final class Home {
             boolean nvidia = provider.equals("nvidia");
             if (groq && model.isEmpty()) model = "openai/gpt-oss-120b";
             if (nvidia && model.isEmpty()) model = NVIDIA_MODEL;
-            try {
-                JSONObject entry = new JSONObject()
-                        .put("id", provider)
-                        .put("display_name", provider)
-                        .put("base_url",
-                                groq ? "https://api.groq.com/openai/v1"
-                                        : nvidia ? "https://integrate.api.nvidia.com/v1"
-                                        : get("url", ""))
-                        .put("reasoning_efforts", new JSONArray(List.of("low", "medium", "high")))
-                        .put("env_keys", new JSONObject().put("api_key", KEY_ENV));
-                // NVIDIA does not report model sizes, so `mushi` would assume less.
-                boolean long1m = model.equals(NVIDIA_MODEL) || prefs.getBoolean("long", false);
-                if (long1m && !model.isEmpty()) {
-                    entry.put("model_override", new JSONObject().put(model,
-                            new JSONObject().put("context_window", LONG_WINDOW)));
-                }
-                write(file, new JSONObject().put("providers", new JSONArray().put(entry))
-                        .toString(2).getBytes(StandardCharsets.UTF_8));
-            } catch (JSONException impossible) {
-                throw new IOException(impossible);
-            }
+            // NVIDIA does not report model sizes, so `mushi` would assume less.
+            boolean long1m = model.equals(NVIDIA_MODEL) || prefs.getBoolean("long", false);
+            writeEntry(file, provider,
+                    groq ? "https://api.groq.com/openai/v1"
+                            : nvidia ? "https://integrate.api.nvidia.com/v1" : get("url", ""),
+                    List.of("low", "medium", "high"), model, long1m ? LONG_WINDOW : 0);
             env.put(KEY_ENV, get("key", ""));
             argv.add("--no-web-search");
         }
         if (!model.isEmpty()) argv.addAll(List.of("--model", model));
+    }
+
+    /** One service in {@code providers.json}; {@code window} 0 leaves its size alone. */
+    private static void writeEntry(File file, String id, String url, List<String> efforts,
+            String model, int window) throws IOException {
+        try {
+            JSONObject entry = new JSONObject()
+                    .put("id", id)
+                    .put("display_name", id)
+                    .put("base_url", url)
+                    .put("reasoning_efforts", new JSONArray(efforts))
+                    .put("env_keys", new JSONObject().put("api_key", KEY_ENV));
+            if (window > 0 && !model.isEmpty()) {
+                entry.put("model_override", new JSONObject().put(model,
+                        new JSONObject().put("context_window", window)));
+            }
+            write(file, new JSONObject().put("providers", new JSONArray().put(entry))
+                    .toString(2).getBytes(StandardCharsets.UTF_8));
+        } catch (JSONException impossible) {
+            throw new IOException(impossible);
+        }
     }
 
     /** Links again every time: an app update moves the program. */

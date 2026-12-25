@@ -186,6 +186,41 @@ final class Tools {
         folder.delete();
     }
 
+    /** Ageha's sizes and how far its download is; see {@link LocalModel#status}. */
+    @JavascriptInterface
+    public String local() throws JSONException {
+        return LocalModel.status(activity);
+    }
+
+    @JavascriptInterface
+    public void download(String size) {
+        activity.runOnUiThread(() -> {
+            LocalModel.download(activity.getApplicationContext(), size,
+                    () -> activity.runOnUiThread(() -> {
+                        if (SessionService.current == null) SessionService.end(activity);
+                    }));
+            // Keeps the download going behind other apps.
+            if (LocalModel.downloading()) SessionService.begin(activity);
+        });
+    }
+
+    @JavascriptInterface
+    public void cancelDownload() {
+        LocalModel.cancel();
+    }
+
+    @JavascriptInterface
+    public void deleteModel(String size) {
+        LocalModel.delete(activity, size);
+    }
+
+    /** Chooses which size the settings screen is about, before it is saved. */
+    @JavascriptInterface
+    public void chooseSize(String size) {
+        activity.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+                .edit().putString("localSize", size).commit();
+    }
+
     /** Plays the game unseen; {@code ui.tested} gets its errors. */
     @JavascriptInterface
     public void playtest() {

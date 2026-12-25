@@ -4,12 +4,15 @@ Android スマホで `mushi` を使うためのアプリです。`cli/` の `mus
 指で操作できる画面を付けています。エージェントの処理はここにはありません。
 
 - Android 8.0 以上、64 ビット（arm64）の端末で動きます。iPhone では動きません。
-- AI との通信にはインターネットと、AI サービスの API キーが必要です。
+- 最初から使う AI は、スマホの中で動く「アゲハ」です。キーはいりません。最初に一度だけ
+  モデル（約 0.5〜2.7GB）をダウンロードします。
+- API キーがあれば、Groq、NVIDIA、Sakana AI などの外部の AI も選べます（通信が必要です）。
 
 ## 使い方
 
 1. APK を端末で開いてインストールします（「不明なアプリ」の許可を求められます）。
-2. 初回の設定画面で AI サービスを選び、API キーを入れます。
+2. 初回の設定画面で「アゲハ」のままダウンロードを押し、終わったら「保存して起動」を押します。
+   外部の AI を使うときは、サービスを選んで API キーを入れます。
 3. 下の欄に作りたいものを書いて「送信」を押します。
 4. できた Web ページやゲームは「▶ 作品」から動かせます。
 
@@ -27,6 +30,29 @@ NVIDIA の標準モデルは最大 1M のコンテキストで動きます。ほ
 AI がコードを読んで確認するもので、ゲームを実際に動かした試験ではありません。
 「▶」で遊んだときにエラーが出ると、アプリに戻ったとき「🐞 AIに直してもらう」が表示されます。
 「▶」には作ったファイルが並びます。返事に書かれただけで保存されていないコードは、そこから保存できます。
+
+## アゲハ（スマホの中の AI）
+
+Alibaba の公開モデル [Qwen3.5](https://huggingface.co/Qwen/Qwen3.5-4B)（Apache License 2.0）を
+もとにしています。このプロジェクトが学習させたモデルではありません。
+[Unsloth が変換した GGUF](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF)（Q4_K_M）を
+ダウンロードし、[llama.cpp](https://github.com/ggml-org/llama.cpp)（MIT License）で動かします。
+名前を名乗らせる一文を、会話の書式（`app/assets/ageha.jinja`）に足しています。
+
+| 大きさ | ダウンロード | 自動で選ばれるメモリ | 一度に覚えられる量 |
+| --- | --- | --- | --- |
+| 大（4B） | 2.7GB | 8GB 以上 | 16K（12GB 以上は 32K） |
+| 中（2B） | 1.3GB | 6GB | 16K |
+| 小（0.8B） | 0.5GB | 4GB 以下 | 8K |
+
+- 1M のコンテキストは外部の AI を使うときだけです。
+- 画像は見えません。Web 検索もできません。
+- 外部の AI よりかなり遅くなります。パソコン（4 コア）で 4B を試したときは、小さいゲーム
+  1 本の作成に約 7 分かかりました。スマホでの速さは確かめていません。
+- 1 回で完璧には作れないことがあります。上の試験では、時間がすぐ切れる不具合があり、
+  「じっくり考える」をオンにして直させると直りました。
+- 動いている間はメモリを多く使い、電池の減りや発熱があります。
+- サーバーはスマホの中だけで待ち受け、起動のたびに作る合言葉がないと使えません。
 
 画面の端には黄緑のちょうちょがいます。タップすると跳ね、スライドすると移動します。
 作業を始めると「開始!」の看板、作業中はパソコン、終わると「完成!」の看板に変わります。
@@ -50,8 +76,9 @@ AI がコードを読んで確認するもので、ゲームを実際に動か�
 
 ## Building
 
-`android/build.sh` needs only the Android SDK's own tools and Rust; its header
-lists them. There is no Gradle project and no third-party Android library.
+`android/build.sh` needs only the Android SDK's own tools, Rust and CMake; its
+header lists them. It fetches llama.cpp at a pinned commit and builds its server
+into the app; the model itself is not in the APK. There is no Gradle project and no third-party Android library.
 
 ```sh
 rustup target add aarch64-linux-android
@@ -65,6 +92,7 @@ Build the `std_modules/` first if their `.wasm` files are missing (see
 | --- | --- |
 | `app/src/` | The activity, the session and its service, the preview, the Files-app provider |
 | `app/cpp/pty.c` | Starts `mushi` on a pseudo-terminal |
+| `app/assets/ageha.jinja` | Qwen3.5's chat template with Ageha's name added |
 | `app/assets/` | The touch screen (`index.html`, `app.css`, `app.js`) and the guide put in each new project (`AGENTS.md`) |
 | `app/assets/xterm/` | [xterm.js](https://xtermjs.org) 5.5.0 with its fit (0.10.0) and unicode11 (0.8.0) addons, unmodified apart from the removed source map links (6.0 needs a 2021 WebView); MIT, see `LICENSE` there |
 

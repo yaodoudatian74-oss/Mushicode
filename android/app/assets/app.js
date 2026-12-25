@@ -171,7 +171,7 @@ const switchService = () => {
   const next = Tool.failover(JSON.stringify(tried));
   if (!next) return false;
   tried.push(from);
-  ui.toast(`混み合っているため ${next === "groq" ? "Groq" : "NVIDIA"} に切り替えます`);
+  ui.toast(`混み合っているため ${{ groq: "Groq", nvidia: "NVIDIA", local: "アゲハ（スマホの中の AI）" }[next]} に切り替えます`);
   return true;
 };
 
@@ -220,6 +220,8 @@ $("text").addEventListener("input", grow);
 $("send").addEventListener("pointerdown", (event) => event.preventDefault());
 $("composer").addEventListener("submit", (event) => {
   event.preventDefault();
+  // Nothing would hear it yet, so it stays in the box.
+  if (waking) return ui.toast("アゲハを起こしています。少しお待ちください");
   // Control characters would act as keys.
   const text = $("text").value.replace(/[\x00-\x09\x0b-\x1f\x7f]/g, " ").trim();
   // A command answers in the terminal's own screens.
@@ -237,9 +239,11 @@ const attach = (path) => {
   picture = path;
   $("attachment").hidden = !path;
   // The Groq default reads text only.
-  const blind = state.provider === "groq" && !state.model.includes("qwen");
+  const blind = state.provider === "local" || (state.provider === "groq" && !state.model.includes("qwen"));
   $("attachment-name").textContent = !path ? "" : blind
-    ? "📷 添付しました。今のモデルは画像が見えません。設定のモデル名を qwen/qwen3.8-27b にしてください"
+    ? state.provider === "local"
+      ? "📷 添付しました。アゲハは画像が見えません。画像が見えるサービスに切り替えてください"
+      : "📷 添付しました。今のモデルは画像が見えません。設定のモデル名を qwen/qwen3.8-27b にしてください"
     : "📷 画像を添付しました";
 };
 $("attach").addEventListener("click", () => Android.pickImage());
@@ -475,6 +479,7 @@ $("works").addEventListener("click", () => {
 });
 
 const PROVIDERS = {
+  local: { model: "ageha" },
   groq: { model: "openai/gpt-oss-120b", keys: "https://console.groq.com/keys" },
   nvidia: { model: "nvidia/nemotron-3.5-super-vl-120b-a12b", keys: "https://build.nvidia.com" },
   sakana: { model: "サービスの標準", keys: "https://console.sakana.ai/api-keys" },
@@ -484,13 +489,16 @@ const chosen = () => $("settings").elements.provider.value;
 const describe = () => {
   const provider = PROVIDERS[chosen()];
   const custom = chosen() === "custom";
-  const saved = state.hasKey && chosen() === state.provider;
+  const local = chosen() === "local";
+  const saved = state.savedKeys.includes(chosen());
+  $("local-row").hidden = !local;
+  $("key-row").hidden = $("key-help").hidden = $("model-row").hidden = $("long-row").hidden = local;
   $("url-row").hidden = !custom;
   $("login-row").hidden = chosen() !== "sakana";
   $("url").required = $("model").required = custom;
   $("model").placeholder = provider.model;
   $("key").placeholder = saved ? "保存済み（変えるときだけ入力）" : "サービスのサイトで発行したキー";
-  $("key").required = !saved;
+  $("key").required = !local && !saved;
   $("key-help").textContent = "";
   if (provider.keys) {
     const link = document.createElement("a");
@@ -506,22 +514,73 @@ const openSettings = () => {
   $("key").value = "";
   $("commands").checked = state.commands;
   $("long").checked = state.long;
+  $("think").checked = state.think;
   document.querySelector("#panel-settings .close").hidden = !state.configured;
   describe();
   open("panel-settings");
+  showLocal();
 };
+
+// ---- Ageha, the model on the phone ----------------------------------------
+
+const gb = (n) => `${n.toFixed(1)}GB`;
+let ageha = null;
+// The download goes on while the panel is closed, so this only reads it.
+const showLocal = () => {
+  if ($("panel-settings").hidden || chosen() !== "local") return;
+  ageha = JSON.parse(Tool.local());
+  const select = $("local-size");
+  if (!select.options.length) {
+    for (const size of ageha.sizes) {
+      const best = size.key === ageha.recommended ? "・おすすめ" : "";
+      select.add(new Option(`${size.label} ${gb(size.gb)}${best}`, size.key));
+    }
+    select.value = ageha.chosen;
+  }
+  const size = ageha.sizes.find((s) => s.key === select.value);
+  const busyWith = ageha.downloading;
+  $("local-progress").hidden = busyWith !== select.value;
+  $("local-progress").value = ageha.progress;
+  $("local-download").hidden = size.downloaded || !!busyWith;
+  $("local-download").textContent = `ダウンロード（${gb(size.gb)}）`;
+  $("local-cancel").hidden = busyWith !== select.value;
+  $("local-delete").hidden = !size.downloaded;
+  const about = `このスマホのメモリは約${Math.round(ageha.memory)}GBです。`;
+  $("local-state").textContent = busyWith === select.value
+    ? `ダウンロード中 ${Math.floor(ageha.progress * 100)}%。他のアプリを使っていても続きます。`
+    : size.downloaded ? `${about}ダウンロード済みです。「保存して起動」で使えます。`
+      : ageha.problem || about + (ageha.metered ? "いまはモバイル通信などの従量制の回線です。Wi-Fi でのダウンロードをおすすめします。" : "Wi-Fi でのダウンロードをおすすめします。");
+};
+setInterval(showLocal, 1000);
+$("local-size").addEventListener("change", () => { Tool.chooseSize($("local-size").value); showLocal(); });
+$("local-download").addEventListener("click", () => {
+  Tool.chooseSize($("local-size").value);
+  Tool.download($("local-size").value);
+  setTimeout(showLocal, 200);
+});
+$("local-cancel").addEventListener("click", () => Tool.cancelDownload());
+$("local-delete").addEventListener("click", () => { Tool.deleteModel($("local-size").value); showLocal(); });
 $("gear").addEventListener("click", openSettings);
 $("settings").addEventListener("change", (event) => {
   if (event.target.name !== "provider") return;
   // Another service has other models.
   $("model").value = chosen() === state.provider ? state.model : "";
   describe();
+  showLocal();
 });
 $("settings").addEventListener("submit", (event) => {
   event.preventDefault();
+  if (chosen() === "local") {
+    showLocal();
+    if (!ageha.sizes.find((s) => s.key === $("local-size").value).downloaded) {
+      ui.toast("先にアゲハをダウンロードしてください");
+      return;
+    }
+  }
   Android.save(JSON.stringify({
     provider: chosen(), key: $("key").value, url: $("url").value,
     model: $("model").value, commands: $("commands").checked, long: $("long").checked,
+    size: $("local-size").value, think: $("think").checked,
   }));
 });
 
@@ -638,6 +697,7 @@ term.parser.registerOscHandler(7501, (report) => {
 });
 
 let toastTimer = 0;
+let waking = false;
 const ui = window.ui = {
   output(base64) {
     term.write(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)), askTrust);
@@ -650,6 +710,7 @@ const ui = window.ui = {
     $("ended").hidden = false;
   },
   restart() {
+    this.waking(false);
     loop = null;
     planning = false;
     asked = "";
@@ -691,8 +752,22 @@ const ui = window.ui = {
     term.reset();
     $("ended").hidden = true;
     Android.start(term.cols, term.rows);
-    // `mushi` needs a moment before it takes text.
-    setTimeout(() => submit(`続きをお願いします。直前の依頼: ${rest}`), 6000);
+    // `mushi` needs a moment before it takes text, after the model has loaded.
+    let due = 6;
+    const timer = setInterval(() => {
+      due = waking ? 6 : due - 1;
+      if (due > 0) return;
+      clearInterval(timer);
+      submit(`続きをお願いします。直前の依頼: ${rest}`);
+    }, 1000);
+  },
+  failed(reason) {
+    $("ended-text").textContent = reason;
+    $("ended").hidden = false;
+  },
+  waking(on) {
+    waking = on;
+    $("waking").hidden = !on;
   },
   loginPage(url) {
     const link = document.createElement("a");

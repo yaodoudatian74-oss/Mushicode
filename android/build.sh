@@ -3,8 +3,10 @@
 #
 #   android/build.sh [ABI ...]      ABIs: arm64-v8a (default), x86_64
 #
-# Needs a JDK (17+), Rust with the ABI's `*-linux-android` target, and
+# Needs a JDK (17+), Rust with the ABI's `*-linux-android` target, CMake, and
 # ANDROID_HOME with platforms;android-34, build-tools;35.0.1 and an NDK (r28+).
+# Fetches llama.cpp, which runs the model on the phone, or takes a checkout of it
+# in LLAMA_CPP_DIR.
 #
 # Signs with MUSHI_ANDROID_KEYSTORE (password in MUSHI_ANDROID_KEYSTORE_PASSWORD,
 # alias `mushi`), or else with a throwaway key made in android/build/. Android
@@ -54,6 +56,34 @@ for abi; do
   # Android unpacks, and lets an app run, only files named like libraries.
   cp "$target_dir/$triple/release/mushi" "$out/apk/lib/$abi/libmushi.so"
 done
+
+# The server for the model on the phone, built once for every kind of CPU.
+llama_commit=5090ef2882aa8c665218b633b840ef48afd186c0
+llama=${LLAMA_CPP_DIR:-$out/llama.cpp}
+if [ ! -e "$llama/CMakeLists.txt" ]; then
+  git init -q "$llama"
+  git -C "$llama" fetch -q --depth 1 https://github.com/ggml-org/llama.cpp "$llama_commit"
+  git -C "$llama" checkout -q FETCH_HEAD
+fi
+for abi; do
+  cmake -S "$llama" -B "$out/llama-$abi" -Wno-dev \
+    -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
+    -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-$min_sdk -DANDROID_STL=c++_shared \
+    -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=ON \
+    -DGGML_CPU_ALL_VARIANTS=ON -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DLLAMA_OPENSSL=OFF \
+    -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF >/dev/null
+  # The server and every library it may load; the CPU ones are not linked in.
+  cpu=$(cmake --build "$out/llama-$abi" --target help | grep -oE 'ggml-cpu-[a-z0-9._]+' | sort -u)
+  # shellcheck disable=SC2086
+  cmake --build "$out/llama-$abi" -j"$(nproc)" --target llama-server $cpu >/dev/null
+  find "$out/llama-$abi/bin" -name '*.so' -exec cp {} "$out/apk/lib/$abi/" \;
+  cp "$out/llama-$abi/bin/llama-server" "$out/apk/lib/$abi/libllama-server.so"
+  case $abi in arm64-v8a) triple=aarch64-linux-android ;; x86_64) triple=x86_64-linux-android ;; esac
+  cp "$clang/../sysroot/usr/lib/$triple/libc++_shared.so" "$out/apk/lib/$abi/"
+  "$clang/llvm-strip" "$out/apk/lib/$abi"/lib{ggml,llama,mtmd,c++}*.so
+done
+mkdir -p "$out/apk/assets"
+cp "$llama/LICENSE" "$out/apk/assets/LICENSE.llama.cpp"
 
 # The screen around it.
 "$tools/aapt2" compile --dir "$app/res" -o "$out/res.zip"

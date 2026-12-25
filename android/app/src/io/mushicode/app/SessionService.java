@@ -27,7 +27,9 @@ public final class SessionService extends Service {
     static void end(Context context) {
         // Android crashes an app that stops such a service before it has shown
         // itself; one still starting finds no session and stops on its own.
-        if (started && !Login.running()) context.stopService(new Intent(context, SessionService.class));
+        if (started && !Login.running() && !LocalModel.downloading()) {
+            context.stopService(new Intent(context, SessionService.class));
+        }
     }
 
     @Override
@@ -45,13 +47,17 @@ public final class SessionService extends Service {
                 .setOngoing(true)
                 .build());
         started = true;
-        if (current == null && !Login.running()) stopSelf();
+        // `begin` may also be for a download or for Ageha loading.
+        if (current == null && !Login.running() && !LocalModel.downloading()
+                && !LocalModel.loading()) stopSelf();
         return START_NOT_STICKY;
     }
 
     @Override
     public void onDestroy() {
         started = false;
+        // Nothing is running: give the model's memory back.
+        if (current == null) LocalModel.stop();
     }
 
     @Override
