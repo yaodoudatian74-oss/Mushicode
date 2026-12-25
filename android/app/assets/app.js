@@ -651,7 +651,9 @@ const showLocal = () => {
   $("local-cancel").hidden = busyWith !== select.value;
   $("local-delete").hidden = !size.downloaded;
   // A file of this size wants a phone with 8 GB, which reports somewhat less.
-  const tight = size.gb > 2 && ageha.memory < 7 ? "このモデルは、このスマホには大きすぎる可能性があります。" : "";
+  // And one over 4 GB wants 12.
+  const tight = (size.gb > 4 && ageha.memory < 11) || (size.gb > 2 && ageha.memory < 7)
+    ? "このモデルは、このスマホには大きすぎる可能性があります。" : "";
   const about = `このスマホのメモリは約${Math.round(ageha.memory)}GBです。${tight}`;
   $("local-state").textContent = busyWith === select.value
     ? `ダウンロード中 ${Math.floor(ageha.progress * 100)}%。他のアプリを使っていても続きます。`

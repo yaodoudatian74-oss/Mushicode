@@ -81,7 +81,11 @@ final class LocalModel {
             new Model("gemma", "カブト", "kabuto", "Gemma 4 E2B（Google）", "カブト",
                     "unsloth/gemma-4-E2B-it-GGUF", "0314792d7f1f7e229411f620751375812bb9faf2",
                     "gemma-4-E2B-it-Q4_K_M.gguf", 3106738272L,
-                    "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8"));
+                    "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8"),
+            new Model("e4b", "クワガタ", "kuwagata", "Gemma 4 E4B（Google）", "クワガタ（大型・12GB以上向け）",
+                    "unsloth/gemma-4-E4B-it-GGUF", "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
+                    "gemma-4-E4B-it-Q4_K_M.gguf", 4977171584L,
+                    "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87"));
 
     // One download and one server for the whole app.
     private static Thread download;
@@ -139,8 +143,14 @@ final class LocalModel {
 
     /** Tokens the model holds at once, kept within the phone's memory. */
     static int window(Context context) {
-        if (chosen(context).key.equals("08b")) return 8192;
-        return memory(context) >= 11 * GIB ? 32768 : 16384;
+        Model model = chosen(context);
+        if (model.key.equals("08b")) return 8192;
+        return memory(context) >= 11 * GIB && !large(model) ? 32768 : 16384;
+    }
+
+    /** A file that leaves a phone little room beside it. */
+    private static boolean large(Model model) {
+        return model.bytes > 4 * GIB;
     }
 
     static boolean downloading() {
@@ -330,7 +340,7 @@ final class LocalModel {
                     "--reasoning", think ? "on" : "off"));
             if (think) argv.addAll(List.of("--reasoning-budget", "1024"));
             // A packed copy of the weights is faster but needs twice the memory.
-            if (memory(context) < 11 * GIB) argv.add("--no-repack");
+            if (memory(context) < 11 * GIB || large(model)) argv.add("--no-repack");
             ProcessBuilder builder = new ProcessBuilder(argv)
                     .redirectErrorStream(true)
                     .redirectOutput(log);

@@ -48,6 +48,12 @@ Alibaba の公開モデル [Qwen3.5](https://huggingface.co/Qwen/Qwen3.5-4B)（A
 もう 1 つのモデルです。ダウンロードは約 3.1GB で、8GB 以上のメモリを推奨します。
 名前を名乗らせる一文は `app/assets/kabuto.jinja` にあります。
 
+### クワガタ
+
+[Gemma 4 E4B](https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF)（Google、Apache License 2.0）をもとにした
+大型のモデルです。ダウンロードは約 5GB で、12GB 以上のメモリを推奨します。
+名前を名乗らせる一文は `app/assets/kuwagata.jinja` にあります。
+
 ### アゲハの大きさ
 
 | 大きさ | ダウンロード | 自動で選ばれるメモリ | 一度に覚えられる量 |
