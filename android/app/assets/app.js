@@ -89,7 +89,7 @@ const zoom = (by) => {
   fit.fit();
 };
 // The keys that mean something without the terminal in sight.
-const IN_CHAT = ["■ 止める・閉じる", "🧰 道具", "↩ 戻す", "🔁 自動改良", "新しい会話"];
+const IN_CHAT = ["■ 止める・閉じる", "🧰 道具", "🐉 絵", "🐉 ゲーム", "↩ 戻す", "🔁 自動改良", "新しい会話"];
 // ---- Rounds of checking and fixing ----------------------------------------
 
 const POLISH = "🔁 自動改良";
@@ -288,7 +288,7 @@ const switchService = () => {
 };
 
 const KEYS = [
-  ["■ 止める・閉じる", "\x1b"], ["🧰 道具", () => showTools()], ["↩ 戻す", () => askUndo()], ["🔁 自動改良", () => togglePolish()], ["↑", "\x1b[A"], ["↓", "\x1b[B"], ["決定", "\r"],
+  ["■ 止める・閉じる", "\x1b"], ["🧰 道具", () => showTools()], ["🐉 絵", () => tonboKey("絵")], ["🐉 ゲーム", () => tonboKey("ゲーム")], ["↩ 戻す", () => askUndo()], ["🔁 自動改良", () => togglePolish()], ["↑", "\x1b[A"], ["↓", "\x1b[B"], ["決定", "\r"],
   ["コピー", () => submit("/copy")], ["←", "\x1b[D"], ["→", "\x1b[C"], ["Tab", "\t"],
   ["モード", "\x1b[Z"], ["新しい会話", () => { forget(); submit("/clear"); }],
   ["会話の履歴", () => submit("/resume")], ["詳細", "\x0f"], ["文字−", () => zoom(-1)],
@@ -332,6 +332,16 @@ $("text").addEventListener("input", grow);
 $("send").addEventListener("pointerdown", (event) => event.preventDefault());
 $("composer").addEventListener("submit", (event) => {
   event.preventDefault();
+  // トンボ is asked directly, whichever screen is showing and whether or not
+  // the chat's own model is awake.
+  const forTonbo = askTonbo($("text").value.trim());
+  if (forTonbo) {
+    if (forTonbo === "started") {
+      $("text").value = "";
+      grow();
+    }
+    return;
+  }
   // Nothing would hear it yet, so it stays in the box.
   if (waking) return ui.toast("モデルを起こしています。少しお待ちください");
   // Control characters would act as keys.
@@ -396,6 +406,9 @@ let chatting = localStorage.getItem("view") !== "terminal";
 let seen = "";
 let cleared = "0";
 let messages = [];
+// What was asked of トンボ and what came of it. It is not part of `mushi`'s
+// conversation, so each entry remembers where in it it belongs.
+let notes = [];
 // Text with its ``` blocks set apart and web addresses made tappable.
 const fill = (bubble, text) => {
   text.replace(/<!--[\s\S]*?-->/g, "").trim().split(/^```.*$\n?/m).forEach((part, i) => {
@@ -441,13 +454,46 @@ const progress = () => {
   if (/^Reading/.test(what)) return `読み込み中…（${time}）`;
   return `考え中…（${time}）`;
 };
+const pictureParts = (note) => {
+  const image = document.createElement("img");
+  image.src = note.image;
+  image.alt = "できた絵";
+  const send = document.createElement("button");
+  send.textContent = "この絵を他のアプリに送る";
+  send.addEventListener("click", () => Android.share(note.path));
+  return [image, send];
+};
+const sayNote = (note) => {
+  say(note.role, note.text);
+  if (note.image) $("chat").lastChild.append(...pictureParts(note));
+  if (note.stop) {
+    const stop = document.createElement("button");
+    stop.textContent = "中止する";
+    stop.addEventListener("click", () => Tool.tonboStop());
+    $("chat").lastChild.append(stop);
+  }
+};
+// The terminal's screen is `mushi`'s own, so what トンボ does sits beside it.
+const paintCard = () => {
+  const note = notes[notes.length - 1];
+  const card = $("tonbo-card");
+  card.hidden = chatting || !note || note.role !== "assistant";
+  if (card.hidden) return;
+  $("tonbo-card-text").textContent = note.text;
+  $("tonbo-card-picture").textContent = "";
+  if (note.image) $("tonbo-card-picture").append(...pictureParts(note));
+  $("tonbo-card-stop").hidden = !note.stop;
+};
+$("tonbo-card-stop").addEventListener("click", () => Tool.tonboStop());
+$("tonbo-card-close").addEventListener("click", () => { $("tonbo-card").hidden = true; });
 const draw = () => {
   const chat = $("chat");
   // Stays put when the reader has scrolled up.
   const atEnd = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80;
   chat.textContent = "";
-  if (!messages.length) say("note", "作りたいものや聞きたいことを、下の欄に書いてください。");
-  for (const { role, text } of messages) {
+  if (!messages.length && !notes.length) say("note", "作りたいものや聞きたいことを、下の欄に書いてください。「虫の絵を描いて」と書くと、トンボが描きます。");
+  for (const [at, { role, text }] of messages.entries()) {
+    notes.filter((note) => note.after === at).forEach(sayNote);
     // `mushi` records a picture it read as a message of its own.
     if (text === "(image from the previous tool call)") continue;
     const shown = text.replace(/\n（分担できる作業は[^）]*）/, "")
@@ -457,6 +503,7 @@ const draw = () => {
       .replace(/^【自動改良 (\d+)\/\d+】[\s\S]*/, "🔁 自動改良 $1回目");
     say(role, role === "tool" ? `🔧 ${shown}` : shown);
   }
+  notes.filter((note) => note.after >= messages.length).forEach(sayNote);
   if (work === "working") {
     say("note", progress());
     $("chat").lastChild.id = "progress";
@@ -480,6 +527,8 @@ const forget = () => {
   cleared = String(Date.now());
   seen = "";
   messages = [];
+  notes = [];
+  paintCard();
   draw();
 };
 const show = (chat) => {
@@ -488,7 +537,9 @@ const show = (chat) => {
   document.body.classList.toggle("chat", chat);
   $("view").textContent = chat ? "端末" : "チャット";
   seen = "";
+  paintCard();
   refresh();
+  if (chat && notes.length) draw();
 };
 $("view").addEventListener("click", () => show(!chatting));
 $("web").addEventListener("click", () => Android.browse(""));
@@ -799,6 +850,8 @@ const ui = window.ui = {
     seen = "";
     cleared = "0";
     messages = [];
+    notes = [];
+    paintCard();
     term.reset();
     begin();
   },

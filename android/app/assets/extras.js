@@ -196,9 +196,96 @@ const showTonbo = () => {
 // The download is only read, so the sheet has to ask again while it runs.
 setInterval(() => { if (tonbo.installing && tonboShown()) showTonbo(); }, 1000);
 
+// ---- トンボ from the input box, on either screen ------------------------------
+
+const TONBO_COMMAND = /^[/／](絵|画像|ゲーム|直す)(?:\s+|$)([\s\S]*)$/;
+// A plain request for a picture and nothing else.
+const PICTURE_ASKED = /^(.*?)(?:の)?(?:絵|イラスト|画像)を?(?:描いて|かいて|書いて|作って|つくって|生成して)(?:ください|ほしい|欲しい)?[。！!]*$/;
+const NOT_A_PICTURE = /ゲーム|アプリ|ページ|サイト|コード|ファイル|html|index/i;
+
+/** Starts a job and shows it in the conversation; false when it cannot be. */
+const startTonbo = (kind, request, shown) => {
+  if (tonbo.doing) { ui.toast("トンボが作っています。終わってからお願いします"); return false; }
+  if (work === "working") { ui.toast("作業が終わってからお願いします"); return false; }
+  const local = JSON.parse(Tool.local());
+  if (!local.tonbo.downloaded || !local.tonbo.text) {
+    tonbo.text = request;
+    showTonbo();
+    return false;
+  }
+  if (kind === "直す" && !JSON.parse(Android.files()).some((file) => file.path === "index.html")) {
+    ui.toast("この作品には、まだ直すゲームがありません");
+    return false;
+  }
+  tonbo.doing = "準備しています…";
+  const note = { after: messages.length, role: "assistant", text: `🐉 ${tonbo.doing}`, stop: true };
+  notes.push({ after: messages.length, role: "user", text: shown }, note);
+  tonbo.note = note;
+  paintCard();
+  draw();
+  $("chat").scrollTop = $("chat").scrollHeight;
+  if (kind === "絵" || kind === "画像") Tool.tonboPicture(request, Number(option("tonboSize", "384")));
+  else Tool.tonboGame(request, kind === "直す");
+  return true;
+};
+
+/**
+ * Whether what was typed is for トンボ: "" when not, "started", or "keep" when
+ * it is but cannot start yet, so the words stay in the box.
+ */
+const askTonbo = (text) => {
+  const command = TONBO_COMMAND.exec(text);
+  if (command) {
+    const [, kind, rest] = command;
+    if (!rest.trim()) ui.toast(`/${kind} のあとに、作りたいものを書いてください`);
+    else if (startTonbo(kind, rest.trim(), text)) return "started";
+    return "keep";
+  }
+  const asked = PICTURE_ASKED.exec(text);
+  if (!asked || picture || NOT_A_PICTURE.test(text)) return "";
+  // Without トンボ installed the chat's own model gets the request as before.
+  if (!JSON.parse(Tool.local()).tonbo.downloaded) return "";
+  return startTonbo("絵", asked[1].trim() || text, text) ? "started" : "keep";
+};
+
+/** The 🐉 buttons hand トンボ what is in the input box. */
+const tonboKey = (kind) => {
+  const text = $("text").value.trim();
+  if (!text) return ui.toast("下の欄に作りたいものを書いてから押してください");
+  if (startTonbo(kind, text, `/${kind} ${text}`)) {
+    $("text").value = "";
+    grow();
+  }
+};
+
+/** Puts what became of a job into the conversation. */
+const noteTonbo = (made) => {
+  let note = tonbo.note;
+  tonbo.note = null;
+  if (!note) return;
+  if (made.opened) {
+    // The new game's project has its own conversation.
+    note = { after: 0, role: "assistant" };
+    notes.push(note);
+  }
+  note.stop = false;
+  note.text = made.problem ? `🐉 ${made.problem}`
+    : made.image ? `🐉 ${made.path} に保存しました（${made.seconds.toFixed(1)}秒・${made.gpu ? "GPU" : "CPU"}）`
+      : `🐉 「${made.title}」ができました。▶ で遊べます`;
+  if (made.image) Object.assign(note, { image: made.image, path: made.path });
+  paintCard();
+  draw();
+  $("chat").scrollTop = $("chat").scrollHeight;
+};
+
 /** The app says how far トンボ has got. */
 const tonboProgress = (text) => {
   tonbo.doing = text;
+  if (tonbo.note) {
+    tonbo.note.text = `🐉 ${text}`;
+    paintCard();
+    draw();
+  }
   const status = $("tonbo-status");
   if (status) status.textContent = text;
 };
@@ -206,11 +293,12 @@ const tonboProgress = (text) => {
 const tonboDone = (json) => {
   tonbo.doing = "";
   const made = JSON.parse(json);
+  const typed = tonbo.note;
   if (made.problem) {
     ui.toast(made.problem);
   } else if (made.image) {
     tonbo.picture = made;
-    if (!tonboShown()) ui.toast("絵ができました。「道具」→「トンボ」で見られます");
+    if (!tonboShown() && !typed) ui.toast("絵ができました。「道具」→「トンボ」で見られます");
   } else {
     if (made.opened) {
       tonbo.picture = null;
@@ -219,6 +307,7 @@ const tonboDone = (json) => {
     }
     ui.toast(`「${made.title}」ができました（約${Math.max(1, Math.round(made.seconds / 60))}分）。▶ で遊べます`);
   }
+  noteTonbo(made);
   if (tonboShown()) showTonbo();
 };
 
