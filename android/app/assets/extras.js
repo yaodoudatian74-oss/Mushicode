@@ -257,7 +257,7 @@ const showSkills = () => {
 // ---- Sub-agents ------------------------------------------------------------
 
 // `mushi` itself runs at most this many beside the main agent.
-const MOST_AGENTS = 15;
+const MOST_AGENTS = 150;
 const ROLE_STARTERS = [
   { name: "設計係", job: "遊び方と画面の構成を考えて、短くまとめる" },
   { name: "プログラム係", job: "ゲームの動きを作り、ファイルに保存する" },
@@ -297,6 +297,24 @@ const editRole = (index) => {
   sheet(index === undefined ? "役割を作る" : "役割を変える", form);
 };
 
+/** How many may run at once: any number up to the most. */
+const agentCount = () => {
+  const line = element("label", `同時に動かす数（1〜${MOST_AGENTS}）`);
+  const input = element("input");
+  input.type = "number";
+  input.min = "1";
+  input.max = String(MOST_AGENTS);
+  input.inputMode = "numeric";
+  input.value = option("agents", "15");
+  input.addEventListener("change", () => {
+    const wanted = Math.round(Number(input.value)) || 15;
+    input.value = String(Math.min(Math.max(wanted, 1), MOST_AGENTS));
+    localStorage.setItem("agents", input.value);
+  });
+  line.append(input);
+  return line;
+};
+
 const showAgents = () => {
   const list = element("div", "", "list");
   roles().forEach(({ name, job }, index) => {
@@ -310,7 +328,6 @@ const showAgents = () => {
   const add = [];
   if (count < MOST_AGENTS) add.push(press_("自分で役割を作る", () => editRole()));
   if (!count) add.push(press_("おすすめの4つを追加", () => { keepRoles(ROLE_STARTERS); showAgents(); }));
-  const numbers = Array.from({ length: MOST_AGENTS }, (_, i) => [String(i + 1), `${i + 1}個`]);
   const notes = [element("p", "サブエージェントは、作業を手分けする助手のAIです。人数を増やすと、その分だけ無料枠を早く使い切ります。")];
   if (state.provider === "local") {
     notes.push(element("p", "スマホの中の AI は一度に1つずつしか処理できないため、分担させると非常に遅くなります。"));
@@ -318,7 +335,8 @@ const showAgents = () => {
   sheet("サブエージェント", ...notes,
     group("使い方",
       choice("サブエージェントに分担させる", "subagent", "off", onOff),
-      choice("同時に動かす数（最大）", "agents", String(MOST_AGENTS), numbers)),
+      agentCount(),
+      element("p", "多くすると、無料の枠では「混雑」のエラーが出やすくなります。まずは15前後がおすすめです。")),
     group(`役割（${count}/${MOST_AGENTS}）`, list, ...add));
 };
 

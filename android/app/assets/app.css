@@ -91,3 +91,4 @@ details pre { overflow-x: auto; font-size: 12px; }
 .added { color: var(--lime); }
 .removed { color: #ff8a80; }
 #panel-tools textarea { display: block; width: 100%; font: inherit; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+#panel-tools label input[type=number] { width: 6em; flex: none; text-align: center; }

@@ -1083,4 +1083,24 @@ mod tests {
 
         assert_eq!(state.sub_task_count(), 1);
     }
+
+    #[tokio::test]
+    async fn spawning_stops_at_the_parallel_task_limit() {
+        let state = AgentState::test_default(LlmClient::new_null());
+        let cancel = CancellationToken::new();
+        let spawn = |index: usize| {
+            let name = format!("test{index}");
+            let subagent = Arc::new(state.fork_for_subagent(&name).unwrap());
+            state.spawn_sub_agent(&subagent, "wait", None, &cancel)
+        };
+
+        // None is awaited, so on this single-threaded runtime all stay running.
+        let tasks: Vec<_> = (1..MAX_PARALLEL_TASKS)
+            .map(|index| spawn(index).unwrap())
+            .collect();
+        assert_eq!(tasks.len(), 150);
+        assert!(spawn(MAX_PARALLEL_TASKS).is_err());
+
+        cancel.cancel();
+    }
 }

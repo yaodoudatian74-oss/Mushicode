@@ -102,7 +102,7 @@ Keep working until the task is done, then give a short final answer.";
     ///
     /// At most `MAX_PARALLEL_TASKS - 1` sub-tasks can run simultaneously.
     /// The check is not atomic, so concurrent spawn requests can exceed it.
-    pub const MAX_PARALLEL_TASKS: usize = 16;
+    pub const MAX_PARALLEL_TASKS: usize = 151;
 
     /// Maximum time an interrupted task may take to stop before being aborted.
     pub const TASK_STOP_GRACE: Duration = Duration::from_secs(5);
