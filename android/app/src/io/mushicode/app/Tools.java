@@ -221,6 +221,52 @@ final class Tools {
                 .edit().putString("localModel", size).commit();
     }
 
+    /**
+     * Has テントウ design a game, or change the open one; {@code ui.tento} gets
+     * "" and the title when done, or a reason.
+     */
+    @JavascriptInterface
+    public void tento(String request, boolean change) {
+        activity.runOnUiThread(() -> {
+            // Keeps the model running behind other apps.
+            SessionService.begin(activity);
+            File project = home.project();
+            JSONObject current = change ? home.gameSheet() : null;
+            new Thread(() -> {
+                JSONObject sheet = null;
+                String problem = "";
+                try {
+                    sheet = Tento.design(activity.getApplicationContext(), request, current);
+                } catch (IOException | JSONException e) {
+                    problem = e.getMessage();
+                }
+                JSONObject made = sheet;
+                String reason = problem;
+                activity.runOnUiThread(() -> tentoMade(request, project, current != null, made, reason));
+            }, "tento").start();
+        });
+    }
+
+    private void tentoMade(String request, File project, boolean change, JSONObject sheet,
+            String problem) {
+        if (SessionService.current == null) SessionService.end(activity);
+        try {
+            if (sheet == null) throw new IOException(problem);
+            boolean another = !home.project().equals(project);
+            if (change && another) throw new IOException("作品が切り替わったので、保存しませんでした");
+            if (change) {
+                Undo undo = new Undo(activity.getFilesDir(), project);
+                undo.checkpoint();
+                undo.name(request);
+            }
+            home.saveGame(sheet, change);
+            activity.call("tento", new JSONObject().put("title", sheet.getString("title"))
+                    .put("opened", !change).toString());
+        } catch (IOException | JSONException e) {
+            activity.call("tento", "{\"problem\":" + JSONObject.quote(String.valueOf(e.getMessage())) + "}");
+        }
+    }
+
     /** Plays the game unseen; {@code ui.tested} gets its errors. */
     @JavascriptInterface
     public void playtest() {

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>テントウのゲーム</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1d3b2a; color: #fff; font-family: sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #hud { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding: 12px 16px; font-size: 20px; font-weight: bold; pointer-events: none; }
+  .screen { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; background: rgba(0, 0, 0, .7); }
+  .screen[hidden] { display: none; }
+  button { min-width: 180px; min-height: 56px; border: 0; border-radius: 28px; background: #a6e22e; color: #101410; font-size: 22px; font-weight: bold; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><span id="score">点数 0</span><span id="status"></span></div>
+<div class="screen" id="title"><h1 id="name"></h1><p id="howto"></p><button id="start" disabled>スタート</button></div>
+<div class="screen" id="over" hidden><h1 id="result">おしまい</h1><p id="final"></p><button id="again">もう一度</button></div>
+<script src="mushi-sound.js"></script>
+<script>
+"use strict";
+// このゲームは game.json の設計図を読んで動きます。設計図を変えると中身が変わります。
+const SPEED = { slow: 0.6, normal: 1, fast: 1.7 };
+const AMOUNT = { few: 1.8, normal: 1, many: 0.5 }; // 出現間隔の倍率
+const SIZE = { small: 40, normal: 56, big: 80 };
+const THEME = { forest: "#1d3b2a", sky: "#2a5d86", space: "#141233", sea: "#0d4752", night: "#15151f", candy: "#6d2f55" };
+const HOWTO = {
+  tap: (g) => `落ちてくる${g.target}をタップしよう。`,
+  catch: (g) => `指で${g.player}を動かして、${g.target}を集めよう。`,
+  dodge: (g) => `指で${g.player}を動かして、${g.target}をよけよう。`,
+  shoot: (g) => `指で${g.player}を動かそう。弾は自動で出る。${g.target}を倒せ。`,
+};
+
+const canvas = document.getElementById("game");
+const draw = canvas.getContext("2d");
+const $ = (id) => document.getElementById(id);
+let width = 0, height = 0;
+function resize() {
+  width = innerWidth;
+  height = innerHeight;
+  canvas.width = width * devicePixelRatio;
+  canvas.height = height * devicePixelRatio;
+  draw.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+addEventListener("resize", resize);
+resize();
+
+const sound = (name) => window.MushiSound && MushiSound.play(name);
+const random = (from, to) => from + Math.random() * (to - from);
+const near = (a, b, distance) => Math.hypot(a.x - b.x, a.y - b.y) < distance;
+
+let game = null, size = 56, things = [], shots = [], left = 0, lives = 0, score = 0;
+let wait = 0, reload = 0, safe = 0, survived = 0, kills = 0, playing = false, last = 0;
+const player = { x: 0, y: 0 };
+
+function addScore(points) {
+  score += points;
+  $("score").textContent = `点数 ${score}`;
+}
+function end(message, sad) {
+  playing = false;
+  sound(sad ? "lose" : "win");
+  $("result").textContent = message;
+  $("final").textContent = `点数は ${score} 点でした`;
+  $("over").hidden = false;
+}
+function status() {
+  const parts = [];
+  if (game.lives > 0) parts.push("❤".repeat(Math.max(0, lives)));
+  if (game.seconds > 0) parts.push(`残り時間 ${Math.max(0, Math.ceil(left))} 秒`);
+  $("status").textContent = parts.join("　");
+}
+function start() {
+  things = [];
+  shots = [];
+  left = game.seconds;
+  lives = game.lives;
+  score = 0;
+  wait = 500;
+  reload = 0;
+  safe = survived = 0;
+  kills = 0;
+  player.x = width / 2;
+  player.y = height - size * 1.5;
+  addScore(0);
+  status();
+  $("title").hidden = $("over").hidden = true;
+  playing = true;
+  sound("click");
+}
+
+// いま出るものを決める。
+function spawn() {
+  const roll = Math.random();
+  const thing = { kind: "target", icon: game.target, x: random(size, width - size), y: -size, hp: 1, scale: 1 };
+  if (game.boss && roll < 0.05 && !things.some((t) => t.kind === "boss")) {
+    Object.assign(thing, { kind: "boss", hp: 8, scale: 2.2 });
+  } else if (game.bomb && roll < 0.25) {
+    Object.assign(thing, { kind: "bomb", icon: "💣" });
+  } else if (game.bonus && roll < 0.35) {
+    Object.assign(thing, { kind: "bonus", icon: "⭐" });
+  } else if (game.heal && game.lives > 0 && roll < 0.42) {
+    Object.assign(thing, { kind: "heal", icon: "💖" });
+  }
+  things.push(thing);
+}
+
+function loseLife() {
+  if (game.lives <= 0) return;
+  lives -= 1;
+  if (lives <= 0) end("ゲームオーバー", true);
+}
+
+// ものに触れた（タップした・取った・当たった・撃った）ときの出来事。
+function touch(thing) {
+  if (thing.kind === "boss" || thing.kind === "target") {
+    thing.hp -= 1;
+    if (thing.hp > 0) return sound("hit");
+    addScore(thing.kind === "boss" ? 100 : 10);
+    kills += 1;
+    sound(game.genre === "shoot" || thing.kind === "boss" ? "explode" : "coin");
+  } else if (thing.kind === "bomb") {
+    addScore(-game.penalty);
+    sound("explode");
+    loseLife();
+  } else if (thing.kind === "bonus") {
+    addScore(50);
+    sound("win");
+  } else if (thing.kind === "heal") {
+    lives = Math.min(lives + 1, 9);
+    sound("coin");
+  }
+  thing.gone = true;
+}
+
+function update(seconds) {
+  if (game.seconds > 0) {
+    left -= seconds;
+    if (left <= 0) {
+      status();
+      return end("時間切れ", false);
+    }
+  }
+  const speed = 150 * SPEED[game.speed];
+  player.y = height - size * 1.5;
+  safe -= seconds;
+  wait -= seconds * 1000;
+  if (wait <= 0) {
+    wait = (game.genre === "shoot" ? 900 : 650) * AMOUNT[game.amount];
+    spawn();
+  }
+  if (game.genre === "dodge") {
+    survived += seconds;
+    if (survived >= 1) { survived -= 1; addScore(1); }
+  }
+  if (game.genre === "shoot") {
+    reload -= seconds * 1000;
+    if (reload <= 0) {
+      reload = 280;
+      shots.push({ x: player.x, y: player.y - size / 2 });
+    }
+    for (const shot of shots) shot.y -= 520 * seconds;
+  }
+  for (const thing of things) {
+    // ボスはゆっくり、撃つゲームの敵はゆっくり進む。
+    thing.y += speed * (thing.kind === "boss" ? 0.35 : game.genre === "shoot" ? 0.45 : 1) * seconds;
+  }
+  for (const thing of things) {
+    if (!playing) return;
+    if (thing.gone) continue;
+    const reach = size * 0.65 * thing.scale;
+    if (game.genre === "shoot") {
+      for (const shot of shots) {
+        if (shot.gone || !near(shot, thing, reach)) continue;
+        shot.gone = true;
+        touch(thing);
+        break;
+      }
+      if (!thing.gone && thing.y > player.y - size * 0.4) {
+        // 敵に突破されたか、ぶつかった。
+        thing.gone = true;
+        if (thing.kind === "target" || thing.kind === "boss") {
+          sound("hit");
+          if (game.lives > 0) loseLife();
+          else end("突破された", true);
+        }
+      }
+    } else if (game.genre === "catch") {
+      if (near(player, thing, reach)) touch(thing);
+    } else if (game.genre === "dodge" && near(player, thing, reach * 0.9)) {
+      if (thing.kind === "bonus" || thing.kind === "heal") touch(thing);
+      else if (safe <= 0) {
+        safe = 1; // 当たった直後の1秒は無敵
+        thing.gone = true;
+        sound("hit");
+        if (thing.kind === "bomb") addScore(-game.penalty);
+        loseLife();
+      }
+    }
+  }
+  things = things.filter((thing) => !thing.gone && thing.y < height + size * 2);
+  shots = shots.filter((shot) => !shot.gone && shot.y > -20);
+  if (playing) status();
+}
+
+function emoji(icon, x, y, pixels) {
+  draw.font = `${pixels}px sans-serif`;
+  draw.textAlign = "center";
+  draw.textBaseline = "middle";
+  draw.fillStyle = "#fff";
+  draw.fillText(icon, x, y);
+}
+function paint() {
+  for (const thing of things) emoji(thing.icon, thing.x, thing.y, size * thing.scale);
+  draw.fillStyle = "#ffe45e";
+  for (const shot of shots) draw.fillRect(shot.x - 3, shot.y - 8, 6, 16);
+  if (game.genre !== "tap" && (safe <= 0 || Math.floor(safe * 10) % 2 === 0)) emoji(game.player, player.x, player.y, size);
+}
+
+canvas.addEventListener("pointerdown", (event) => {
+  if (!playing) return;
+  if (game.genre !== "tap") return move(event);
+  const at = { x: event.clientX, y: event.clientY };
+  const hit = things.find((thing) => !thing.gone && near(thing, at, size * 0.75 * thing.scale));
+  if (!hit) return;
+  touch(hit);
+  things = things.filter((thing) => !thing.gone);
+  if (playing) status();
+});
+function move(event) {
+  if (playing) player.x = Math.max(24, Math.min(width - 24, event.clientX));
+}
+canvas.addEventListener("pointermove", move);
+$("start").addEventListener("click", start);
+$("again").addEventListener("click", start);
+
+function frame(now) {
+  const seconds = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  draw.clearRect(0, 0, width, height);
+  if (playing) update(seconds);
+  if (playing) paint();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+fetch("game.json").then((reply) => reply.json()).then((spec) => {
+  game = spec;
+  // 時間もライフもないと終わらないので、30秒にする。
+  if (game.seconds <= 0 && game.lives <= 0) game.seconds = 30;
+  size = SIZE[game.size] || 56;
+  document.body.style.background = THEME[game.theme] || THEME.forest;
+  document.title = $("name").textContent = game.title;
+  $("howto").textContent = HOWTO[game.genre](game)
+    + (game.bomb ? ` 💣は${game.penalty}点減る。` : "")
+    + (game.bonus ? " ⭐はボーナス50点。" : "")
+    + (game.heal && game.lives > 0 ? " 💖で回復。" : "")
+    + (game.boss ? " ときどきボスが出る。" : "")
+    + (game.seconds > 0 ? ` 制限時間は${game.seconds}秒。` : "");
+  $("start").disabled = false;
+}).catch(() => { $("howto").textContent = "game.json を読めませんでした"; });
+</script>
+</body>
+</html>

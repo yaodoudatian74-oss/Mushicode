@@ -87,6 +87,14 @@ final class LocalModel {
                     "gemma-4-E4B-it-Q4_K_M.gguf", 4977171584L,
                     "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87"));
 
+    /**
+     * Not a chat model: the base {@link Tento} adds its game design lessons to.
+     */
+    static final Model TENTO = new Model("tento", "テントウ", "tento", "Qwen3 0.6B（Alibaba）",
+            "テントウ（ゲーム専用）", "Qwen/Qwen3-0.6B-GGUF",
+            "23749fefcc72300e3a2ad315e1317431b06b590a", "Qwen3-0.6B-Q8_0.gguf", 639446688L,
+            "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031");
+
     // One download and one server for the whole app.
     private static Thread download;
     private static volatile Model downloading;
@@ -127,13 +135,14 @@ final class LocalModel {
     }
 
     private static Model model(String key) {
+        if (TENTO.key.equals(key)) return TENTO;
         for (Model model : MODELS) {
             if (model.key.equals(key)) return model;
         }
         return null;
     }
 
-    private static File file(Context context, Model model) {
+    static File file(Context context, Model model) {
         return new File(context.getFilesDir(), "models/" + model.key + ".gguf");
     }
 
@@ -175,6 +184,8 @@ final class LocalModel {
         ConnectivityManager network = context.getSystemService(ConnectivityManager.class);
         return new JSONObject()
                 .put("models", models)
+                .put("tento", new JSONObject().put("gb", TENTO.bytes / 1e9)
+                        .put("downloaded", file(context, TENTO).isFile()))
                 .put("chosen", chosen(context).key)
                 .put("recommended", recommended(context).key)
                 .put("memory", memory(context) / (double) GIB)
@@ -387,7 +398,7 @@ final class LocalModel {
     }
 
     /** A plain socket: the app's Java side may not use unencrypted HTTP. */
-    private static boolean healthy(int at) {
+    static boolean healthy(int at) {
         try (Socket socket = new Socket("127.0.0.1", at)) {
             socket.setSoTimeout(3000);
             socket.getOutputStream().write(("GET /health HTTP/1.1\r\nHost: 127.0.0.1\r\n"

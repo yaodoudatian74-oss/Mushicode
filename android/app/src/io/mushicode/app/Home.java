@@ -179,6 +179,36 @@ final class Home {
         }
     }
 
+    /** The open project's design sheet, or null when テントウ did not make it. */
+    JSONObject gameSheet() {
+        File file = new File(project(), "game.json");
+        if (!file.isFile()) return null;
+        try (InputStream in = new FileInputStream(file)) {
+            return new JSONObject(new String(readAll(in), StandardCharsets.UTF_8));
+        } catch (IOException | JSONException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Writes テントウ's game: into the open project when {@code change} is set,
+     * else into a new one named after the game.
+     */
+    void saveGame(JSONObject sheet, boolean change) throws IOException, JSONException {
+        if (!change) {
+            String title = sheet.getString("title").replaceAll("[/\\\\\\p{Cntrl}.]", "").trim();
+            if (title.isEmpty()) title = "テントウのゲーム";
+            if (title.length() > 40) title = title.substring(0, 40);
+            String name = title;
+            for (int n = 2; new File(projects, name).exists(); n++) name = title + "-" + n;
+            openProject(name);
+        }
+        try (InputStream in = context.getAssets().open("tento/index.html")) {
+            write(new File(project(), "index.html"), readAll(in));
+        }
+        write(new File(project(), "game.json"), sheet.toString(2).getBytes(StandardCharsets.UTF_8));
+    }
+
     private void createProject(File dir) throws IOException {
         File file = new File(dir, "AGENTS.md");
         if (dir.isDirectory()) {

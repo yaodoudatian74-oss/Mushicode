@@ -71,6 +71,51 @@ const useTemplate = (id, title) => {
   ui.toast("新しい作品を作りました。▶ でそのまま遊べます");
 };
 
+// ---- テントウ, the model that only designs games ------------------------------
+
+let designing = false;
+const showTento = () => {
+  const { tento, downloading, progress, problem } = JSON.parse(Tool.local());
+  const about = element("p", "虫のゲーム専用AIです。「落ちてくるクモをタップ。爆弾もある」のように書くと、"
+    + "設計図を作り、ゲームにします。作れるのは、タップ・集める・よける・撃つの4種類です。通信なしで動きます。");
+  if (!tento.downloaded) {
+    const busy = downloading === "tento";
+    return sheet("テントウ", about,
+      element("p", busy ? `ダウンロード中 ${Math.floor(progress * 100)}%`
+        : problem || `はじめに約${tento.gb.toFixed(1)}GBのダウンロードが必要です。`),
+      busy ? press_("中断する", () => { Tool.cancelDownload(); setTimeout(showTento, 500); })
+        : press_("ダウンロードする", () => { Tool.download("tento"); setTimeout(showTento, 300); }),
+      press_("表示を更新", showTento));
+  }
+  const text = element("textarea");
+  text.rows = 4;
+  text.placeholder = "作りたいゲーム、または変えたいところ";
+  const make = (change) => {
+    if (designing) return ui.toast("テントウが考えています");
+    if (work === "working") return ui.toast("作業が終わってから押してください");
+    const request = text.value.trim();
+    if (!request) return ui.toast("作りたいゲームを書いてください");
+    designing = true;
+    shut();
+    ui.toast("テントウが考えています…");
+    Tool.tento(request, change);
+  };
+  const playing = JSON.parse(Android.files()).some((file) => file.path === "game.json");
+  sheet("テントウ", about, text,
+    ...(playing ? [press_("今のゲームを変える", () => make(true))] : []),
+    press_("新しいゲームを作る", () => make(false)),
+    element("p", "新しい作品として作るので、ほかの作品は変わりません。"),
+    press_("テントウを削除して容量を空ける", () => { Tool.deleteModel("tento"); showTento(); }));
+};
+/** The app calls this when テントウ has finished. */
+const tentoDone = (json) => {
+  designing = false;
+  const { problem, title, opened } = JSON.parse(json);
+  if (problem) return ui.toast(problem);
+  if (opened) ui.restart();
+  ui.toast(`「${title}」ができました。▶ で遊べます`);
+};
+
 // ---- History and changes ---------------------------------------------------
 
 const showHistory = () => {
@@ -285,6 +330,7 @@ const showTools = () => sheet("道具",
     shut();
     ask(text);
   }))),
+  group("テントウ（ゲーム専用AI）", press_("テントウにゲームを作ってもらう", showTento)),
   group("ゲームのひな形（動く土台から作る）",
     ...TEMPLATES.map(([id, title, about]) => press_(`${title}：${about}`, () => useTemplate(id, title)))),
   group("作品", press_("直前の変更点を見る", showChanges), press_("履歴から戻す", showHistory),
@@ -309,3 +355,4 @@ $("approve").addEventListener("click", () => {
   $("plan").hidden = true;
   ask("その計画で作ってください。", true);
 });
+ui.tento = tentoDone;
