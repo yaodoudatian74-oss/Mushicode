@@ -628,6 +628,8 @@ const openSettings = () => {
   document.querySelector("#panel-settings .close").hidden = !state.configured;
   describe();
   open("panel-settings");
+  // Filled again, so it shows the model in use and not the one last looked at.
+  $("local-size").textContent = "";
   showLocal();
 };
 
@@ -637,6 +639,11 @@ const gb = (n) => `${n.toFixed(1)}GB`;
 let ageha = null;
 // The download goes on while the panel is closed, so this only reads it.
 const showLocal = () => {
+  // テントウ only designs games, so it is listed but never the one that talks.
+  const designer = chosen() === "local" && $("local-size").value === "tento";
+  $("settings-save").hidden = designer;
+  $("think").closest("label").hidden = designer;
+  $("local-tento").hidden = true;
   if ($("panel-settings").hidden || chosen() !== "local") return;
   ageha = JSON.parse(Tool.local());
   const select = $("local-size");
@@ -645,10 +652,18 @@ const showLocal = () => {
       const best = size.key === ageha.recommended ? "・おすすめ" : "";
       select.add(new Option(`${size.label} ${gb(size.gb)}${best}`, size.key));
     }
+    select.add(new Option(`テントウ（ゲーム専用） ${gb(ageha.tento.gb)}`, "tento"));
     select.value = ageha.chosen;
   }
-  const size = ageha.models.find((s) => s.key === select.value);
-  $("local-base").textContent = `${size.name}は ${size.base} をもとにしています。`;
+  const tento = select.value === "tento";
+  const size = tento
+    ? { ...ageha.tento, name: "テントウ", base: "Qwen3 0.6B（Alibaba）" }
+    : ageha.models.find((s) => s.key === select.value);
+  $("local-base").textContent = `${size.name}は ${size.base} をもとにしています。`
+    + (tento ? "このアプリ用の追加の学習をしています。ゲームを作る専用で、会話やプログラミングはできません。" : "");
+  $("settings-save").hidden = tento;
+  $("think").closest("label").hidden = tento;
+  $("local-tento").hidden = !(tento && size.downloaded && state.configured);
   const busyWith = ageha.downloading;
   $("local-progress").hidden = busyWith !== select.value;
   $("local-progress").value = ageha.progress;
@@ -661,15 +676,21 @@ const showLocal = () => {
   const tight = (size.gb > 4 && ageha.memory < 11) || (size.gb > 2 && ageha.memory < 7)
     ? "このモデルは、このスマホには大きすぎる可能性があります。" : "";
   const about = `このスマホのメモリは約${Math.round(ageha.memory)}GBです。${tight}`;
+  const ready = state.configured ? "ダウンロード済みです。下のボタンから使えます。"
+    : "ダウンロード済みです。使うには、先に会話用の AI を1つ設定してください。";
   $("local-state").textContent = busyWith === select.value
     ? `ダウンロード中 ${Math.floor(ageha.progress * 100)}%。他のアプリを使っていても続きます。`
+    : tento && size.downloaded ? ready
     : size.downloaded ? `${about}ダウンロード済みです。「保存して起動」で使えます。`
       : ageha.problem || about + (ageha.metered ? "いまはモバイル通信などの従量制の回線です。Wi-Fi でのダウンロードをおすすめします。" : "Wi-Fi でのダウンロードをおすすめします。");
 };
 setInterval(showLocal, 1000);
-$("local-size").addEventListener("change", () => { Tool.chooseSize($("local-size").value); showLocal(); });
+// Choosing テントウ leaves the model that talks as it was.
+const keepSize = () => { if ($("local-size").value !== "tento") Tool.chooseSize($("local-size").value); };
+$("local-size").addEventListener("change", () => { keepSize(); showLocal(); });
+$("local-tento").addEventListener("click", () => showTento());
 $("local-download").addEventListener("click", () => {
-  Tool.chooseSize($("local-size").value);
+  keepSize();
   Tool.download($("local-size").value);
   setTimeout(showLocal, 200);
 });
@@ -686,6 +707,7 @@ $("settings").addEventListener("change", (event) => {
 $("settings").addEventListener("submit", (event) => {
   event.preventDefault();
   if (chosen() === "local") {
+    if ($("local-size").value === "tento") return;
     showLocal();
     if (!ageha.models.find((s) => s.key === $("local-size").value).downloaded) {
       ui.toast("先にモデルをダウンロードしてください");

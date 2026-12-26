@@ -89,7 +89,7 @@
     <fieldset>
       <legend>使う AI</legend>
       <label class="pick"><input type="radio" name="provider" value="local">
-        <span><b>スマホの中の AI（アゲハ・カブト・クワガタ）</b><small>キーも通信料もいりません。最初に一度だけダウンロードします。外部の AI より遅く、賢さも控えめです</small></span></label>
+        <span><b>スマホの中の AI（アゲハ・カブト・クワガタ・テントウ）</b><small>キーも通信料もいりません。最初に一度だけダウンロードします。外部の AI より遅く、賢さも控えめです</small></span></label>
       <label class="pick"><input type="radio" name="provider" value="groq">
         <span><b>Groq</b><small>無料枠あり。混み合うと待ち時間が入ります</small></span></label>
       <label class="pick"><input type="radio" name="provider" value="nvidia">
@@ -107,6 +107,7 @@
       <button type="button" class="primary" id="local-download">ダウンロード</button>
       <button type="button" id="local-cancel" hidden>ダウンロードを中断</button>
       <button type="button" id="local-delete" hidden>このモデルを削除</button>
+      <button type="button" class="primary" id="local-tento" hidden>テントウでゲームを作る</button>
       <label class="pick"><input type="checkbox" id="think">
         <span><b>じっくり考える</b><small>返事の前に考える時間を取ります。難しい直しに向きますが、さらに遅くなります</small></span></label>
       <p><small>どのモデルも、他社が Apache 2.0 ライセンスで公開しているものに虫の名前を付け、llama.cpp（MIT ライセンス）で動かしています。このアプリがゼロから作ったモデルではありません。</small></p>
@@ -123,7 +124,7 @@
       <span><b>最大1Mのコンテキストを使う</b><small>モデルが約100万トークンまで扱える場合だけオンにします。NVIDIA の標準モデルは自動で 1M です。Groq の無料モデルは約13万までです。</small></span></label>
     <label class="pick"><input type="checkbox" id="commands">
       <span><b>AI にコマンドの実行を許可する</b><small>AI が動かせる範囲はこのアプリの中だけで、写真や他のアプリには届きません。ただし API キーと作品はアプリの中にあるため、信頼できない指示やファイルを扱うときはオフにしてください。オフでも作品のファイルは作れます。</small></span></label>
-    <button class="primary">保存して起動</button>
+    <button class="primary" id="settings-save">保存して起動</button>
   </form>
   <button class="close">閉じる</button>
 </section>
