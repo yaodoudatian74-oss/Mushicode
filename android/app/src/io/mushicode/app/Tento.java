@@ -10,6 +10,7 @@ import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.List;
@@ -145,6 +146,8 @@ final class Tento {
                 throw new IOException("テントウが答えられませんでした");
             }
             return reply.substring(start + 4);
+        } catch (SocketTimeoutException slow) {
+            throw new IOException("テントウの答えに時間がかかりすぎたので、中止しました");
         }
     }
 }
