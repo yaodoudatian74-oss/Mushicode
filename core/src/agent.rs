@@ -882,6 +882,7 @@ mod tests {
     use super::{AgentState, EventSender, MailType};
     use crate::client::message::Message;
     use crate::client::LlmClient;
+    use crate::constants::agent::MAX_PARALLEL_TASKS;
     use crate::project_config::ToolActivation;
     use crate::protocol::{Event, EventMsg};
 
