@@ -89,7 +89,7 @@
     <fieldset>
       <legend>使う AI</legend>
       <label class="pick"><input type="radio" name="provider" value="local">
-        <span><b>スマホの中の AI（アゲハ・カブト・クワガタ・テントウ）</b><small>キーも通信料もいりません。最初に一度だけダウンロードします。外部の AI より遅く、賢さも控えめです</small></span></label>
+        <span><b>スマホの中の AI（アゲハ・カブト・クワガタ・テントウ・トンボ）</b><small>キーも通信料もいりません。最初に一度だけダウンロードします。外部の AI より遅く、賢さも控えめです</small></span></label>
       <label class="pick"><input type="radio" name="provider" value="groq">
         <span><b>Groq</b><small>無料枠あり。混み合うと待ち時間が入ります</small></span></label>
       <label class="pick"><input type="radio" name="provider" value="nvidia">
@@ -108,6 +108,7 @@
       <button type="button" id="local-cancel" hidden>ダウンロードを中断</button>
       <button type="button" id="local-delete" hidden>このモデルを削除</button>
       <button type="button" class="primary" id="local-tento" hidden>テントウでゲームを作る</button>
+      <button type="button" class="primary" id="local-tonbo" hidden>トンボで絵やゲームを作る</button>
       <label class="pick"><input type="checkbox" id="think">
         <span><b>じっくり考える</b><small>返事の前に考える時間を取ります。難しい直しに向きますが、さらに遅くなります</small></span></label>
       <p><small>どのモデルも、他社が Apache 2.0 ライセンスで公開しているものに虫の名前を付け、llama.cpp（MIT ライセンス）で動かしています。このアプリがゼロから作ったモデルではありません。</small></p>

@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.provider.DocumentsContract;
 import android.speech.RecognizerIntent;
+import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import java.io.File;
 import java.io.IOException;
@@ -16,6 +17,9 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -226,6 +230,143 @@ final class Tools {
     public void setParallel(int count) {
         activity.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
                 .edit().putInt("localParallel", count).commit();
+    }
+
+    /** Downloads what トンボ still lacks, one file after the other. */
+    @JavascriptInterface
+    public void installTonbo() {
+        activity.runOnUiThread(this::nextPart);
+    }
+
+    private void nextPart() {
+        android.content.Context app = activity.getApplicationContext();
+        String next = !LocalModel.file(app, LocalModel.TONBO).isFile() ? LocalModel.TONBO.key
+                : !LocalModel.downloaded(app) ? LocalModel.chosen(app).key : "";
+        if (!next.isEmpty()) {
+            LocalModel.download(app, next, () -> activity.runOnUiThread(() -> {
+                if (LocalModel.problem().isEmpty()) {
+                    nextPart();
+                } else if (SessionService.current == null) {
+                    SessionService.end(activity);
+                }
+            }));
+        }
+        if (LocalModel.downloading()) {
+            SessionService.begin(activity);
+        } else if (SessionService.current == null) {
+            SessionService.end(activity);
+        }
+    }
+
+    /** Has トンボ draw into the open project; {@code ui.tonbo} gets the picture. */
+    @JavascriptInterface
+    public void tonboPicture(String request, int size) {
+        activity.runOnUiThread(() -> {
+            File project = home.project();
+            int number = 1;
+            while (new File(project, "images/tonbo-" + number + ".png").exists()) number++;
+            String path = "images/tonbo-" + number + ".png";
+            tonboJob(() -> {
+                Tonbo.Picture picture = Tonbo.draw(activity.getApplicationContext(), request,
+                        size == 512 ? 512 : 384, new File(project, path), this::tonboProgress);
+                // What each picture shows, for the games made with them.
+                try (java.io.FileOutputStream list = new java.io.FileOutputStream(
+                        new File(project, "images/list.txt"), true)) {
+                    list.write((path + "（" + request.replace('\n', ' ') + "）\n")
+                            .getBytes(StandardCharsets.UTF_8));
+                }
+                byte[] png = java.nio.file.Files.readAllBytes(picture.file.toPath());
+                return new JSONObject().put("path", path).put("seconds", picture.seconds)
+                        .put("gpu", picture.gpu).put("image", "data:image/png;base64,"
+                                + Base64.encodeToString(png, Base64.NO_WRAP));
+            });
+        });
+    }
+
+    /**
+     * Has トンボ write a new game, or rewrite the open one; {@code ui.tonbo}
+     * gets its title, or a reason.
+     */
+    @JavascriptInterface
+    public void tonboGame(String request, boolean change) {
+        activity.runOnUiThread(() -> {
+            File project = home.project();
+            tonboJob(() -> {
+                File page = new File(project, "index.html");
+                String current = change ? new String(
+                        java.nio.file.Files.readAllBytes(page.toPath()), StandardCharsets.UTF_8) : null;
+                File list = new File(project, "images/list.txt");
+                List<String> pictures = new ArrayList<>();
+                if (list.isFile()) {
+                    for (String line : java.nio.file.Files.readAllLines(list.toPath())) {
+                        if (new File(project, line.split("（")[0]).isFile()) pictures.add(line);
+                    }
+                }
+                long start = System.nanoTime();
+                String html = Tonbo.game(activity.getApplicationContext(), request, current,
+                        pictures, this::tonboProgress);
+                JSONObject made = new JSONObject().put("seconds", (System.nanoTime() - start) / 1e9);
+                FutureTask<String> save = new FutureTask<>(() -> {
+                    if (change && !home.project().equals(project)) {
+                        throw new IOException("作品が切り替わったので、保存しませんでした");
+                    }
+                    if (change) {
+                        Undo undo = new Undo(activity.getFilesDir(), project);
+                        undo.checkpoint();
+                        undo.name(request);
+                    }
+                    return home.savePage(request, html, change, project, pictures);
+                });
+                activity.runOnUiThread(save);
+                return made.put("title", save.get()).put("opened", !change);
+            });
+        });
+    }
+
+    @JavascriptInterface
+    public void tonboStop() {
+        Tonbo.stop();
+    }
+
+    /** What one of トンボ's jobs does, off the screen's thread. */
+    private interface Job {
+        JSONObject run() throws Exception;
+    }
+
+    private boolean tonboBusy;
+
+    private void tonboJob(Job job) {
+        if (tonboBusy) return;
+        tonboBusy = true;
+        Tonbo.begin();
+        // Keeps it working behind other apps.
+        SessionService.begin(activity);
+        new Thread(() -> {
+            JSONObject result = new JSONObject();
+            try {
+                try {
+                    result = job.run();
+                } catch (ExecutionException e) {
+                    result.put("problem", String.valueOf(e.getCause().getMessage()));
+                } catch (Exception e) {
+                    result.put("problem", String.valueOf(e.getMessage()));
+                }
+            } catch (JSONException impossible) {
+                throw new IllegalStateException(impossible);
+            }
+            String done = result.toString();
+            activity.runOnUiThread(() -> {
+                tonboBusy = false;
+                // Gives the text model's memory back when no conversation uses it.
+                if (!home.provider().equals("local")) LocalModel.stop();
+                if (SessionService.current == null) SessionService.end(activity);
+                activity.call("tonbo", done);
+            });
+        }, "tonbo").start();
+    }
+
+    private void tonboProgress(String text) {
+        activity.call("tonboProgress", text);
     }
 
     /**

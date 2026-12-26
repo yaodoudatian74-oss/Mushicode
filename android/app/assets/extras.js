@@ -13,6 +13,7 @@ const element = (tag, text, className) => {
 const sheet = (title, ...parts) => {
   const panel = $("panel-tools");
   panel.textContent = "";
+  delete panel.dataset.sheet;
   const close = element("button", "閉じる", "close");
   close.addEventListener("click", shut);
   panel.append(element("h1", title), ...parts, close);
@@ -114,6 +115,111 @@ const tentoDone = (json) => {
   if (problem) return ui.toast(problem);
   if (opened) ui.restart();
   ui.toast(`「${title}」ができました。▶ で遊べます`);
+};
+
+// ---- トンボ, which draws pictures and writes games ---------------------------
+
+const tonbo = { doing: "", text: "", picture: null, installing: false, first: false };
+const tonboShown = () => !$("panel-tools").hidden && $("panel-tools").dataset.sheet === "tonbo";
+
+const showTonbo = () => {
+  const local = JSON.parse(Tool.local());
+  const { downloading, progress, problem } = local;
+  const { downloaded, text, gb, textGb } = local.tonbo;
+  const ready = downloaded && text;
+  tonbo.installing = !ready;
+  if (ready && !state.configured) {
+    // A first start: the phone's model becomes the one that talks, so that
+    // nothing else needs setting up.
+    tonbo.first = true;
+    Android.save(JSON.stringify({
+      provider: "local", key: "", url: "", model: "", commands: true, long: false,
+      size: local.chosen, think: false,
+    }));
+    return;
+  }
+  const about = element("p", "絵を描いて、ゲームも書くAIです。どちらもスマホの中だけで動き、通信は使いません。");
+  const parts = [about];
+  if (!ready) {
+    const left = (downloaded ? 0 : gb) + (text ? 0 : textGb);
+    if (downloading) {
+      parts.push(element("p", `ダウンロード中（${downloading === "tonbo" ? "絵のモデル" : "文章のモデル"}）`
+        + `${Math.floor(progress * 100)}%。他のアプリを使っていても続きます。`),
+        press_("中断する", () => { Tool.cancelDownload(); setTimeout(showTonbo, 500); }));
+    } else {
+      parts.push(element("p", problem
+        || `はじめに約${left.toFixed(1)}GBをダウンロードします（Wi-Fiがおすすめです）。終われば、そのまま使えます。`),
+        press_("トンボを入れる", () => { Tool.installTonbo(); setTimeout(showTonbo, 300); }));
+    }
+  } else {
+    const box = element("textarea");
+    box.rows = 4;
+    box.placeholder = "例：緑のトンボ、ドット絵 ／ トンボが虫を集めるゲーム";
+    box.value = tonbo.text;
+    box.addEventListener("input", () => { tonbo.text = box.value; });
+    const run = (job) => () => {
+      if (tonbo.doing) return ui.toast("トンボが作っています");
+      if (work === "working") return ui.toast("作業が終わってから押してください");
+      const request = box.value.trim();
+      if (!request) return ui.toast("作りたいものを書いてください");
+      tonbo.doing = "準備しています…";
+      job(request);
+      showTonbo();
+    };
+    parts.push(box, press_("絵を作る", run((request) =>
+      Tool.tonboPicture(request, Number(option("tonboSize", "384"))))),
+    choice("絵の大きさ", "tonboSize", "384", [["384", "速い（384）"], ["512", "きれい（512）"]]),
+    press_("新しいゲームを作る", run((request) => Tool.tonboGame(request, false))));
+    if (JSON.parse(Android.files()).some((file) => file.path === "index.html")) {
+      parts.push(press_("今のゲームを変える", run((request) => Tool.tonboGame(request, true))));
+    }
+    if (tonbo.doing) {
+      const status = element("p", tonbo.doing);
+      status.id = "tonbo-status";
+      parts.push(status, press_("中止する", () => Tool.tonboStop()));
+    }
+    const made = tonbo.picture;
+    if (made) {
+      const image = element("img");
+      image.src = made.image;
+      image.alt = "できた絵";
+      parts.push(image, element("p", `${made.path} に保存しました（${made.seconds.toFixed(1)}秒・`
+        + `${made.gpu ? "GPU" : "CPU"}）。このあと「ゲームを作る」と、この絵を使えます。`),
+        press_("この絵を他のアプリに送る", () => Android.share(made.path)));
+    }
+    parts.push(element("p", "ゲームは数分以上かかることがあります。できたら ▶ で遊べます。"),
+      press_("絵のモデルを削除して容量を空ける", () => { Tool.deleteModel("tonbo"); showTonbo(); }));
+  }
+  sheet("トンボ", ...parts);
+  $("panel-tools").dataset.sheet = "tonbo";
+};
+// The download is only read, so the sheet has to ask again while it runs.
+setInterval(() => { if (tonbo.installing && tonboShown()) showTonbo(); }, 1000);
+
+/** The app says how far トンボ has got. */
+const tonboProgress = (text) => {
+  tonbo.doing = text;
+  const status = $("tonbo-status");
+  if (status) status.textContent = text;
+};
+/** The app calls this when トンボ has finished. */
+const tonboDone = (json) => {
+  tonbo.doing = "";
+  const made = JSON.parse(json);
+  if (made.problem) {
+    ui.toast(made.problem);
+  } else if (made.image) {
+    tonbo.picture = made;
+    if (!tonboShown()) ui.toast("絵ができました。「道具」→「トンボ」で見られます");
+  } else {
+    if (made.opened) {
+      tonbo.picture = null;
+      shut();
+      ui.restart();
+    }
+    ui.toast(`「${made.title}」ができました（約${Math.max(1, Math.round(made.seconds / 60))}分）。▶ で遊べます`);
+  }
+  if (tonboShown()) showTonbo();
 };
 
 // ---- History and changes ---------------------------------------------------
@@ -359,6 +465,7 @@ const showTools = () => sheet("道具",
     shut();
     ask(text);
   }))),
+  group("トンボ（絵とゲーム）", press_("トンボで作る", showTonbo)),
   group("テントウ（ゲーム専用AI）", press_("テントウにゲームを作ってもらう", showTento)),
   group("ゲームのひな形（動く土台から作る）",
     ...TEMPLATES.map(([id, title, about]) => press_(`${title}：${about}`, () => useTemplate(id, title)))),
@@ -385,4 +492,14 @@ $("approve").addEventListener("click", () => {
   ask("その計画で作ってください。", true);
 });
 ui.tento = tentoDone;
+ui.tonbo = tonboDone;
+ui.tonboProgress = tonboProgress;
+const restartScreen = ui.restart.bind(ui);
+ui.restart = () => {
+  restartScreen();
+  if (tonbo.first) {
+    tonbo.first = false;
+    showTonbo();
+  }
+};
 applyParallel();

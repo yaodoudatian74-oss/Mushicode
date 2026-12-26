@@ -5,8 +5,8 @@
 #
 # Needs a JDK (17+), Rust with the ABI's `*-linux-android` target, CMake, and
 # ANDROID_HOME with platforms;android-34, build-tools;35.0.1 and an NDK (r28+).
-# Fetches llama.cpp, which runs the model on the phone, or takes a checkout of it
-# in LLAMA_CPP_DIR.
+# Fetches llama.cpp, which runs the model on the phone, and stable-diffusion.cpp,
+# which draws pictures, or takes checkouts of them in LLAMA_CPP_DIR and SD_CPP_DIR.
 #
 # Signs with MUSHI_ANDROID_KEYSTORE (password in MUSHI_ANDROID_KEYSTORE_PASSWORD,
 # alias `mushi`), or else with a throwaway key made in android/build/. Android
@@ -84,6 +84,62 @@ for abi; do
 done
 mkdir -p "$out/apk/assets"
 cp "$llama/LICENSE" "$out/apk/assets/LICENSE.llama.cpp"
+
+# The picture model's engine. Its ggml differs from llama.cpp's, so each build
+# is one program linked whole, named like a library for Android to unpack it.
+# It starts processes in a way Android has from API 28, so it is built for that
+# and the app draws only there.
+sd_commit=34f31be367596fe8a7435eaf10b8bee5af921777
+sd=${SD_CPP_DIR:-$out/stable-diffusion.cpp}
+if [ ! -e "$sd/CMakeLists.txt" ]; then
+  git init -q "$sd"
+  git -C "$sd" remote add origin https://github.com/leejet/stable-diffusion.cpp
+  git -C "$sd" fetch -q --depth 1 origin "$sd_commit"
+  git -C "$sd" checkout -q FETCH_HEAD
+  git -C "$sd" submodule update -q --init --depth 1 ggml
+fi
+
+# build_sd ABI NAME [CMAKE_ARG ...]
+build_sd() {
+  local abi=$1 name=$2
+  shift 2
+  cmake -S "$sd" -B "$out/$name-$abi" -Wno-dev \
+    -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
+    -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static \
+    -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF \
+    -DSD_WEBP=OFF -DSD_WEBM=OFF "$@" >/dev/null
+  cmake --build "$out/$name-$abi" -j"$(nproc)" --target sd-cli >/dev/null
+  "$clang/llvm-strip" -o "$out/apk/lib/$abi/lib$name.so" "$out/$name-$abi/bin/sd-cli"
+}
+
+# The graphics build needs Vulkan's C++ and SPIR-V headers from this machine
+# (Ubuntu: libvulkan-dev spirv-headers), and is left out without them.
+vulkan=$out/vulkan-include
+rm -rf "$vulkan" && mkdir -p "$vulkan"
+if [ -e /usr/include/vulkan/vulkan.hpp ] && [ -d /usr/include/spirv ]; then
+  cp -r /usr/include/vulkan /usr/include/vk_video /usr/include/spirv "$vulkan/"
+else
+  echo "warning: no Vulkan headers, so pictures are drawn on the processor only" >&2
+fi
+
+for abi; do
+  if [ "$abi" != arm64-v8a ]; then
+    build_sd "$abi" sd
+    continue
+  fi
+  # Nearly every phone has the dot product instructions; the rest get -v8.
+  fast=-DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16
+  build_sd "$abi" sd $fast
+  build_sd "$abi" sd-v8
+  if [ -e "$vulkan/vulkan/vulkan.hpp" ]; then
+    build_sd "$abi" sdgpu $fast -DSD_VULKAN=ON \
+      -DVulkan_INCLUDE_DIR="$vulkan" \
+      -DVulkan_LIBRARY="$clang/../sysroot/usr/lib/aarch64-linux-android/28/libvulkan.so" \
+      -DVulkan_GLSLC_EXECUTABLE="$(echo "$ndk"/shader-tools/*/glslc)" \
+      -DSPIRV-Headers_DIR=/usr/share/cmake/SPIRV-Headers
+  fi
+done
+cp "$sd/LICENSE" "$out/apk/assets/LICENSE.stable-diffusion.cpp"
 
 # The screen around it.
 "$tools/aapt2" compile --dir "$app/res" -o "$out/res.zip"

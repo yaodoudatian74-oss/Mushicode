@@ -92,3 +92,5 @@ details pre { overflow-x: auto; font-size: 12px; }
 .removed { color: #ff8a80; }
 #panel-tools textarea { display: block; width: 100%; font: inherit; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
 #panel-tools label input[type=number] { width: 6em; flex: none; text-align: center; }
+#panel-tools img { width: 100%; border-radius: 12px; }
+#panel-tools[data-sheet="tonbo"] > * { margin-top: 10px; }

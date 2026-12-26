@@ -95,6 +95,12 @@ final class LocalModel {
             "23749fefcc72300e3a2ad315e1317431b06b590a", "Qwen3-0.6B-Q8_0.gguf", 639446688L,
             "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031");
 
+    /** The picture model {@link Tonbo} draws with. */
+    static final Model TONBO = new Model("tonbo", "トンボ", "tonbo", "SDXS-512 DreamShaper（IDKiro）",
+            "トンボ（絵とゲーム）", "concedo/sdxs-512-tinySDdistilled-GGUF",
+            "3144d898d61492f8382ffcabec055733fc5b2a0e", "sdxs-512-tinySDdistilled_Q8_0.gguf",
+            682847200L, "409ab23582ee074c6b9d5395784fc0741b0599fb9d138686c69087c71678eb6a");
+
     // One download and one server for the whole app.
     private static Thread download;
     private static volatile Model downloading;
@@ -136,6 +142,7 @@ final class LocalModel {
 
     private static Model model(String key) {
         if (TENTO.key.equals(key)) return TENTO;
+        if (TONBO.key.equals(key)) return TONBO;
         for (Model model : MODELS) {
             if (model.key.equals(key)) return model;
         }
@@ -191,6 +198,10 @@ final class LocalModel {
                 .put("models", models)
                 .put("tento", new JSONObject().put("gb", TENTO.bytes / 1e9)
                         .put("downloaded", file(context, TENTO).isFile()))
+                .put("tonbo", new JSONObject().put("gb", TONBO.bytes / 1e9)
+                        .put("downloaded", file(context, TONBO).isFile())
+                        .put("text", downloaded(context))
+                        .put("textGb", chosen(context).bytes / 1e9))
                 .put("chosen", chosen(context).key)
                 .put("recommended", recommended(context).key)
                 .put("memory", memory(context) / (double) GIB)
@@ -293,6 +304,15 @@ final class LocalModel {
         return "http://127.0.0.1:" + port + "/v1";
     }
 
+    static synchronized int port() {
+        return port;
+    }
+
+    /** Why the last download stopped, "" when it did not. */
+    static String problem() {
+        return problem;
+    }
+
     /** Keeps other apps on the phone from using the server. */
     static synchronized String key() {
         return key;
@@ -302,6 +322,11 @@ final class LocalModel {
     static synchronized boolean ready(Context context) {
         return ready && server != null && server.isAlive()
                 && serving.equals(description(context));
+    }
+
+    /** Whether a server can answer, whatever settings it was started with. */
+    static synchronized boolean answering() {
+        return ready && server != null && server.isAlive();
     }
 
     private static String description(Context context) {
@@ -359,7 +384,11 @@ final class LocalModel {
                     "--chat-template-file", template.getPath(),
                     "-t", Integer.toString(Math.max(2,
                             Math.min(4, Runtime.getRuntime().availableProcessors() / 2))),
-                    "--reasoning", think ? "on" : "off"));
+                    "--reasoning", think ? "on" : "off",
+                    // Text that repeats earlier text, as a rewritten file does, is
+                    // guessed several tokens at a time and only checked.
+                    "--spec-type", "ngram-mod", "--spec-ngram-mod-n-match", "12",
+                    "--spec-ngram-mod-n-min", "4", "--spec-ngram-mod-n-max", "48"));
             if (think) argv.addAll(List.of("--reasoning-budget", "1024"));
             if (parallel > 1) {
                 argv.addAll(List.of("--kv-unified", "--kv-unified-per-slot",

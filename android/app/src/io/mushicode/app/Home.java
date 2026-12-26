@@ -209,6 +209,39 @@ final class Home {
         write(new File(project(), "game.json"), sheet.toString(2).getBytes(StandardCharsets.UTF_8));
     }
 
+    /**
+     * Writes a game トンボ made: over the open project's page, or into a new
+     * project named after the request, with the pictures it may use.
+     *
+     * @return the project's name
+     */
+    String savePage(String request, String html, boolean change, File from, List<String> pictures)
+            throws IOException {
+        File project = from;
+        if (!change) {
+            String title = request.replaceAll("[/\\\\\\p{Cntrl}.]", " ").trim();
+            if (title.isEmpty()) title = "トンボのゲーム";
+            if (title.length() > 20) title = title.substring(0, 20).trim();
+            String name = title;
+            for (int n = 2; new File(projects, name).exists(); n++) name = title + "-" + n;
+            openProject(name);
+            project = project();
+            if (!pictures.isEmpty()) {
+                new File(project, "images").mkdirs();
+                for (String line : pictures) {
+                    String path = line.split("（")[0];
+                    try (InputStream in = new FileInputStream(new File(from, path))) {
+                        write(new File(project, path), readAll(in));
+                    }
+                }
+                write(new File(project, "images/list.txt"),
+                        (String.join("\n", pictures) + "\n").getBytes(StandardCharsets.UTF_8));
+            }
+        }
+        write(new File(project, "index.html"), html.getBytes(StandardCharsets.UTF_8));
+        return project.getName();
+    }
+
     private void createProject(File dir) throws IOException {
         File file = new File(dir, "AGENTS.md");
         if (dir.isDirectory()) {

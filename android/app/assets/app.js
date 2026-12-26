@@ -637,13 +637,14 @@ const openSettings = () => {
 
 const gb = (n) => `${n.toFixed(1)}GB`;
 let ageha = null;
+const HELPERS = ["tento", "tonbo"];
 // The download goes on while the panel is closed, so this only reads it.
 const showLocal = () => {
-  // テントウ only designs games, so it is listed but never the one that talks.
-  const designer = chosen() === "local" && $("local-size").value === "tento";
-  $("settings-save").hidden = designer;
-  $("think").closest("label").hidden = designer;
-  $("local-tento").hidden = true;
+  // テントウ and トンボ are listed, but neither is the one that talks.
+  const helper = chosen() === "local" && HELPERS.includes($("local-size").value);
+  $("settings-save").hidden = helper;
+  $("think").closest("label").hidden = helper;
+  $("local-tento").hidden = $("local-tonbo").hidden = true;
   if ($("panel-settings").hidden || chosen() !== "local") return;
   ageha = JSON.parse(Tool.local());
   const select = $("local-size");
@@ -653,18 +654,28 @@ const showLocal = () => {
       select.add(new Option(`${size.label} ${gb(size.gb)}${best}`, size.key));
     }
     select.add(new Option(`テントウ（ゲーム専用） ${gb(ageha.tento.gb)}`, "tento"));
+    select.add(new Option(`トンボ（絵とゲーム） ${gb(ageha.tonbo.gb)}`, "tonbo"));
     select.value = ageha.chosen;
   }
   const tento = select.value === "tento";
-  const size = tento
-    ? { ...ageha.tento, name: "テントウ", base: "Qwen3 0.6B（Alibaba）" }
-    : ageha.models.find((s) => s.key === select.value);
+  const tonbo = select.value === "tonbo";
+  // トンボ draws with its own model and writes games with the one that talks.
+  const size = tento ? { ...ageha.tento, name: "テントウ", base: "Qwen3 0.6B（Alibaba）" }
+    : tonbo ? {
+      name: "トンボ",
+      base: "SDXS-512 DreamShaper（IDKiro）",
+      downloaded: ageha.tonbo.downloaded && ageha.tonbo.text,
+      gb: (ageha.tonbo.downloaded ? 0 : ageha.tonbo.gb) + (ageha.tonbo.text ? 0 : ageha.tonbo.textGb),
+    } : ageha.models.find((s) => s.key === select.value);
   $("local-base").textContent = `${size.name}は ${size.base} をもとにしています。`
-    + (tento ? "このアプリ用の追加の学習をしています。ゲームを作る専用で、会話やプログラミングはできません。" : "");
-  $("settings-save").hidden = tento;
-  $("think").closest("label").hidden = tento;
+    + (tento ? "このアプリ用の追加の学習をしています。ゲームを作る専用で、会話やプログラミングはできません。" : "")
+    + (tonbo ? "絵はこのモデルで描き、ゲームは会話用のモデル（アゲハなど）が書きます。" : "");
+  $("settings-save").hidden = tento || tonbo;
+  $("think").closest("label").hidden = tento || tonbo;
   $("local-tento").hidden = !(tento && size.downloaded && state.configured);
-  const busyWith = ageha.downloading;
+  $("local-tonbo").hidden = !(tonbo && size.downloaded);
+  // Installing トンボ fetches the talking model too, when that one is missing.
+  const busyWith = tonbo && ageha.downloading === ageha.chosen ? "tonbo" : ageha.downloading;
   $("local-progress").hidden = busyWith !== select.value;
   $("local-progress").value = ageha.progress;
   $("local-download").hidden = size.downloaded || !!busyWith;
@@ -680,18 +691,21 @@ const showLocal = () => {
     : "ダウンロード済みです。使うには、先に会話用の AI を1つ設定してください。";
   $("local-state").textContent = busyWith === select.value
     ? `ダウンロード中 ${Math.floor(ageha.progress * 100)}%。他のアプリを使っていても続きます。`
+    : tonbo && size.downloaded ? "入っています。下のボタンから使えます。"
     : tento && size.downloaded ? ready
     : size.downloaded ? `${about}ダウンロード済みです。「保存して起動」で使えます。`
       : ageha.problem || about + (ageha.metered ? "いまはモバイル通信などの従量制の回線です。Wi-Fi でのダウンロードをおすすめします。" : "Wi-Fi でのダウンロードをおすすめします。");
 };
 setInterval(showLocal, 1000);
 // Choosing テントウ leaves the model that talks as it was.
-const keepSize = () => { if ($("local-size").value !== "tento") Tool.chooseSize($("local-size").value); };
+const keepSize = () => { if (!HELPERS.includes($("local-size").value)) Tool.chooseSize($("local-size").value); };
 $("local-size").addEventListener("change", () => { keepSize(); showLocal(); });
 $("local-tento").addEventListener("click", () => showTento());
+$("local-tonbo").addEventListener("click", () => showTonbo());
 $("local-download").addEventListener("click", () => {
   keepSize();
-  Tool.download($("local-size").value);
+  if ($("local-size").value === "tonbo") Tool.installTonbo();
+  else Tool.download($("local-size").value);
   setTimeout(showLocal, 200);
 });
 $("local-cancel").addEventListener("click", () => Tool.cancelDownload());
@@ -707,7 +721,7 @@ $("settings").addEventListener("change", (event) => {
 $("settings").addEventListener("submit", (event) => {
   event.preventDefault();
   if (chosen() === "local") {
-    if ($("local-size").value === "tento") return;
+    if (HELPERS.includes($("local-size").value)) return;
     showLocal();
     if (!ageha.models.find((s) => s.key === $("local-size").value).downloaded) {
       ui.toast("先にモデルをダウンロードしてください");
