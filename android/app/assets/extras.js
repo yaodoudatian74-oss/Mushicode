@@ -122,11 +122,40 @@ const tentoDone = (json) => {
 const tonbo = { doing: "", text: "", picture: null, installing: false, first: false };
 const tonboShown = () => !$("panel-tools").hidden && $("panel-tools").dataset.sheet === "tonbo";
 
+// How games get written: in seconds with a free cloud key, or slowly on the phone.
+const fastSettings = (fast, fastOn) => {
+  if (fast) {
+    const label = element("label");
+    const on = element("input");
+    on.type = "checkbox";
+    on.checked = fastOn;
+    on.addEventListener("change", () => { Tool.tonboFast(on.checked); showTonbo(); });
+    label.append(on, ` ゲームを高速クラウド（${fast}）で作る`);
+    return [label];
+  }
+  const key = element("input");
+  key.type = "password";
+  key.placeholder = "Groq の無料キー（gsk_…）";
+  key.autocomplete = "off";
+  return [
+    element("p", "ゲーム作りを数秒にするには、Groq の無料キーを一度だけ入れてください。"),
+    press_("無料キーを取りに行く", () => Android.browse("https://console.groq.com/keys")),
+    key,
+    press_("高速化キーを保存", () => {
+      if (!Tool.tonboSaveKey(key.value)) return ui.toast("gsk_ で始まるキーを入れてください");
+      ui.toast("保存しました。ゲームが速くなります");
+      showTonbo();
+    }),
+  ];
+};
+
 const showTonbo = () => {
   const local = JSON.parse(Tool.local());
   const { downloading, progress, problem } = local;
   const { downloaded, text, gb, textGb } = local.tonbo;
+  const { fast, fastOn } = local.tonbo;
   const ready = downloaded && text;
+  const quick = fast && fastOn;
   tonbo.installing = !ready;
   if (ready && !state.configured) {
     // A first start: the phone's model becomes the one that talks, so that
@@ -138,7 +167,9 @@ const showTonbo = () => {
     }));
     return;
   }
-  const about = element("p", "絵を描いて、ゲームも書くAIです。どちらもスマホの中だけで動き、通信は使いません。");
+  const about = element("p", quick
+    ? `絵はスマホの中で描きます。ゲームは高速クラウド（${fast}）で書くので速く、依頼とゲームの中身が${fast}に送られます。`
+    : "絵を描いて、ゲームも書くAIです。どちらもスマホの中だけで動き、通信は使いません。");
   const parts = [about];
   if (!ready) {
     const left = (downloaded ? 0 : gb) + (text ? 0 : textGb);
@@ -151,7 +182,8 @@ const showTonbo = () => {
         || `はじめに約${left.toFixed(1)}GBをダウンロードします（Wi-Fiがおすすめです）。終われば、そのまま使えます。`),
         press_("トンボを入れる", () => { Tool.installTonbo(); setTimeout(showTonbo, 300); }));
     }
-  } else {
+  }
+  if (ready || quick) {
     const box = element("textarea");
     box.rows = 4;
     box.placeholder = "例：緑のトンボ、ドット絵 ／ トンボが虫を集めるゲーム";
@@ -166,10 +198,13 @@ const showTonbo = () => {
       job(request);
       showTonbo();
     };
-    parts.push(box, press_("絵を作る", run((request) =>
-      Tool.tonboPicture(request, Number(option("tonboSize", "384"))))),
-    choice("絵の大きさ", "tonboSize", "384", [["384", "速い（384）"], ["512", "きれい（512）"]]),
-    press_("新しいゲームを作る", run((request) => Tool.tonboGame(request, false))));
+    parts.push(box);
+    if (ready) {
+      parts.push(press_("絵を作る", run((request) =>
+        Tool.tonboPicture(request, Number(option("tonboSize", "384"))))),
+      choice("絵の大きさ", "tonboSize", "384", [["384", "速い（384）"], ["512", "きれい（512）"]]));
+    }
+    parts.push(press_("新しいゲームを作る", run((request) => Tool.tonboGame(request, false))));
     if (JSON.parse(Android.files()).some((file) => file.path === "index.html")) {
       parts.push(press_("今のゲームを変える", run((request) => Tool.tonboGame(request, true))));
     }
@@ -187,14 +222,20 @@ const showTonbo = () => {
         + `${made.gpu ? "GPU" : "CPU"}）。このあと「ゲームを作る」と、この絵を使えます。`),
         press_("この絵を他のアプリに送る", () => Android.share(made.path)));
     }
-    parts.push(element("p", "ゲームは数分以上かかることがあります。できたら ▶ で遊べます。"),
-      press_("絵のモデルを削除して容量を空ける", () => { Tool.deleteModel("tonbo"); showTonbo(); }));
+    parts.push(element("p", quick ? "ゲームは数秒〜1分でできます。できたら ▶ で遊べます。"
+      : "ゲームは数分以上かかることがあります。できたら ▶ で遊べます。"));
+    if (downloaded) {
+      parts.push(press_("絵のモデルを削除して容量を空ける", () => { Tool.deleteModel("tonbo"); showTonbo(); }));
+    }
   }
+  parts.push(...fastSettings(fast, fastOn));
   sheet("トンボ", ...parts);
   $("panel-tools").dataset.sheet = "tonbo";
 };
 // The download is only read, so the sheet has to ask again while it runs.
-setInterval(() => { if (tonbo.installing && tonboShown()) showTonbo(); }, 1000);
+setInterval(() => {
+  if (tonbo.installing && tonboShown() && document.activeElement.type !== "password") showTonbo();
+}, 1000);
 
 // ---- トンボ from the input box, on either screen ------------------------------
 
@@ -208,7 +249,9 @@ const startTonbo = (kind, request, shown) => {
   if (tonbo.doing) { ui.toast("トンボが作っています。終わってからお願いします"); return false; }
   if (work === "working") { ui.toast("作業が終わってからお願いします"); return false; }
   const local = JSON.parse(Tool.local());
-  if (!local.tonbo.downloaded || !local.tonbo.text) {
+  // A game written in the cloud needs nothing downloaded.
+  const quick = local.tonbo.fast && local.tonbo.fastOn && kind !== "絵" && kind !== "画像";
+  if (!quick && (!local.tonbo.downloaded || !local.tonbo.text)) {
     tonbo.text = request;
     showTonbo();
     return false;
@@ -271,7 +314,7 @@ const noteTonbo = (made) => {
   note.stop = false;
   note.text = made.problem ? `🐉 ${made.problem}`
     : made.image ? `🐉 ${made.path} に保存しました（${made.seconds.toFixed(1)}秒・${made.gpu ? "GPU" : "CPU"}）`
-      : `🐉 「${made.title}」ができました。▶ で遊べます`;
+      : `🐉 「${made.title}」ができました（${Math.round(made.seconds)}秒）。▶ で遊べます`;
   if (made.image) Object.assign(note, { image: made.image, path: made.path });
   paintCard();
   draw();

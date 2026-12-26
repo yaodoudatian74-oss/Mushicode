@@ -67,6 +67,29 @@ final class Home {
                 : !get("key", "").isEmpty();
     }
 
+    /** The saved Groq key, which writes games quickly; "" when there is none. */
+    String fastKey() {
+        return provider().equals("groq") && !get("key", "").isEmpty()
+                ? get("key", "") : get("key_groq", "");
+    }
+
+    boolean fastGames() {
+        return get("tonboFast", "on").equals("on");
+    }
+
+    void setFastGames(boolean fast) {
+        prefs.edit().putString("tonboFast", fast ? "on" : "off").commit();
+    }
+
+    /** Keeps a Groq key for Tonbo, leaving the chat's service as it is. */
+    boolean saveFastKey(String key) {
+        if (!key.startsWith("gsk_")) return false;
+        SharedPreferences.Editor edit = prefs.edit().putString("key_groq", key);
+        if (provider().equals("groq")) edit.putString("key", key);
+        edit.putString("tonboFast", "on").commit();
+        return true;
+    }
+
     /** The services whose key is kept, so switching needs no typing. */
     List<String> savedKeys() {
         List<String> saved = new ArrayList<>();

@@ -193,7 +193,11 @@ final class Tools {
     /** The phone's models and how far its download is; see {@link LocalModel#status}. */
     @JavascriptInterface
     public String local() throws JSONException {
-        return LocalModel.status(activity);
+        JSONObject status = new JSONObject(LocalModel.status(activity));
+        status.getJSONObject("tonbo")
+                .put("fast", home.fastKey().isEmpty() ? "" : "Groq")
+                .put("fastOn", home.fastGames());
+        return status.toString();
     }
 
     @JavascriptInterface
@@ -288,6 +292,16 @@ final class Tools {
      * gets its title, or a reason.
      */
     @JavascriptInterface
+    public boolean tonboSaveKey(String key) {
+        return home.saveFastKey(key.trim());
+    }
+
+    @JavascriptInterface
+    public void tonboFast(boolean fast) {
+        home.setFastGames(fast);
+    }
+
+    @JavascriptInterface
     public void tonboGame(String request, boolean change) {
         activity.runOnUiThread(() -> {
             File project = home.project();
@@ -303,8 +317,11 @@ final class Tools {
                     }
                 }
                 long start = System.nanoTime();
-                String html = Tonbo.game(activity.getApplicationContext(), request, current,
-                        pictures, this::tonboProgress);
+                String key = home.fastGames() ? home.fastKey() : "";
+                String html = key.isEmpty()
+                        ? Tonbo.game(activity.getApplicationContext(), request, current,
+                                pictures, this::tonboProgress)
+                        : Tonbo.fastGame(key, request, current, pictures, this::tonboProgress);
                 JSONObject made = new JSONObject().put("seconds", (System.nanoTime() - start) / 1e9);
                 FutureTask<String> save = new FutureTask<>(() -> {
                     if (change && !home.project().equals(project)) {

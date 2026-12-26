@@ -14,6 +14,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Socket;
+import java.net.UnknownHostException;
+import java.net.URL;
+import java.net.HttpURLConnection;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
@@ -33,6 +36,17 @@ import org.json.JSONObject;
  */
 final class Tonbo {
     private static final int WRITE_SILENCE_MILLIS = 600_000;
+    private static final String GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+    private static final String GROQ_MODEL = "openai/gpt-oss-120b";
+    private static final int CLOUD_SILENCE_MILLIS = 90_000;
+    private static final String FAST_RULES = "\n守ること：\n"
+            + "- 画像・音・フォントのファイルは読み込まない（「使える画像ファイル」に書かれたものを除く）。"
+            + "キャラクターや物は大きな絵文字を canvas に描く。\n"
+            + "- canvas は画面全体の大きさにする。文字やボタンは指で押せる大きさにする。\n"
+            + "- 開始画面に題名と遊び方を出し、タップで開始する。終了画面からタップでもう一度遊べる。\n"
+            + "- 背景の色分け、当たったときの演出、だんだん難しくなる仕組みを入れる。\n"
+            + "- 使う関数と変数はすべて定義する。コードは400行以内。";
+    private static volatile HttpURLConnection online;
     private static final int DRAW_SECONDS = 900;
     private static final String GAME_RULES = "あなたはスマホ向けのゲームを作るプログラマーです。"
             + "1つの index.html だけで完結するゲームを書きます。外部のライブラリや通信は使いません"
@@ -68,6 +82,9 @@ final class Tonbo {
         stopped = true;
         Process process = drawing;
         if (process != null) process.destroy();
+        HttpURLConnection cloud = online;
+        // Closing a connection may touch the network, which the screen's thread may not.
+        if (cloud != null) new Thread(cloud::disconnect).start();
         Socket socket = writing;
         if (socket != null) {
             try {
@@ -271,6 +288,78 @@ final class Tonbo {
         if (current != null && current.length() / 2 > window * 2 / 5) {
             throw new IOException("今のゲームが大きすぎます。下の入力欄から、会話で直してください");
         }
+        JSONArray messages = gameMessages(GAME_RULES, request, current, pictures);
+        progress.accept("ゲームの作り方を考えています…");
+        int most = Math.min(window * 3 / 5, 12000);
+        String reply = ask(context, messages, most, progress,
+                written -> progress.accept("ゲームを書いています…（" + written + "文字）"));
+        return page(reply);
+    }
+
+    /**
+     * Writes a game with Groq's free cloud model, in seconds.
+     *
+     * @param key the user's Groq key
+     */
+    static String fastGame(String key, String request, String current,
+            List<String> pictures, Consumer<String> progress) throws IOException, JSONException {
+        JSONArray messages = gameMessages(GAME_RULES + FAST_RULES, request, current, pictures);
+        // The free tier counts the question and the longest answer together
+        // against 8000 tokens a minute.
+        int most = Math.min(7000, 7800 - messages.toString().length() * 2 / 5);
+        if (most < (current == null ? 3000 : current.length() / 3 + 500)) {
+            throw new IOException("今のゲームが大きすぎます。下の入力欄から、会話で直してください");
+        }
+        JSONObject body = new JSONObject()
+                .put("model", GROQ_MODEL)
+                .put("messages", messages)
+                .put("temperature", 0.4)
+                .put("stream", true)
+                .put("max_completion_tokens", most)
+                .put("reasoning_effort", "medium");
+        progress.accept("Groq でゲームを書いています…");
+        return page(cloud(GROQ_URL, key, body));
+    }
+
+    private static String cloud(String url, String key, JSONObject body)
+            throws IOException, JSONException {
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        try {
+            online = connection;
+            if (stopped) throw new IOException("中止しました");
+            connection.setConnectTimeout(20_000);
+            connection.setReadTimeout(CLOUD_SILENCE_MILLIS);
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestProperty("Authorization", "Bearer " + key);
+            connection.setRequestProperty("Content-Type", "application/json");
+            connection.setRequestProperty("User-Agent", "MushiCode");
+            connection.setDoOutput(true);
+            try (OutputStream out = connection.getOutputStream()) {
+                out.write(body.toString().getBytes(StandardCharsets.UTF_8));
+            }
+            int status = connection.getResponseCode();
+            if (status == 401 || status == 403) {
+                throw new IOException("高速クラウドのキーが使えません。キーを確認してください");
+            }
+            if (status == 413 || status == 429) {
+                throw new IOException("高速クラウドの無料の上限です。1分ほど待ってからお試しください");
+            }
+            if (status != 200) throw new IOException("高速クラウドのエラーです（" + status + "）");
+            try (InputStream in = new BufferedInputStream(connection.getInputStream())) {
+                return events(in, null);
+            }
+        } catch (SocketTimeoutException slow) {
+            throw new IOException("高速クラウドから返事がありません");
+        } catch (UnknownHostException offline) {
+            throw new IOException("インターネットにつながっていません");
+        } finally {
+            online = null;
+            connection.disconnect();
+        }
+    }
+
+    private static JSONArray gameMessages(String rules, String request, String current,
+            List<String> pictures) throws JSONException {
         StringBuilder user = new StringBuilder();
         if (current == null) {
             user.append("作りたいゲーム：").append(request);
@@ -281,18 +370,40 @@ final class Tonbo {
         if (!pictures.isEmpty()) {
             user.append("\n使える画像ファイル（合うものがあれば使う）:\n").append(String.join("\n", pictures));
         }
-        JSONArray messages = new JSONArray()
-                .put(new JSONObject().put("role", "system").put("content", GAME_RULES))
+        return new JSONArray()
+                .put(new JSONObject().put("role", "system").put("content", rules))
                 .put(new JSONObject().put("role", "user").put("content", user.toString()));
-        progress.accept("ゲームの作り方を考えています…");
-        int most = Math.min(window * 3 / 5, 12000);
-        String reply = ask(context, messages, most, progress,
-                written -> progress.accept("ゲームを書いています…（" + written + "文字）"));
+    }
+
+    private static String page(String reply) throws IOException {
         Matcher page = Pattern.compile("(?is)(<!doctype html.*</html>|<html.*</html>)").matcher(reply);
         if (!page.find()) {
             throw new IOException("最後まで書けませんでした。内容を短く・簡単にして、もう一度お試しください");
         }
         return page.group(1);
+    }
+
+    /** The text of a streamed answer; a count of it goes to {@code written} now and then. */
+    private static String events(InputStream in, Consumer<Integer> written)
+            throws IOException, JSONException {
+        StringBuilder text = new StringBuilder();
+        int said = 0;
+        // Lines that are not events, such as chunk sizes, are passed over.
+        for (String line; (line = line(in)) != null; ) {
+            if (!line.startsWith("data: ")) continue;
+            String data = line.substring(6);
+            if (data.equals("[DONE]")) break;
+            JSONArray choices = new JSONObject(data).optJSONArray("choices");
+            if (choices == null || choices.length() == 0) continue;
+            JSONObject delta = choices.getJSONObject(0).optJSONObject("delta");
+            if (delta == null || delta.isNull("content")) continue;
+            text.append(delta.optString("content"));
+            if (written != null && text.length() - said >= 200) {
+                said = text.length();
+                written.accept(said);
+            }
+        }
+        return text.toString();
     }
 
     /** One question to the phone's text model, waiting for it to wake first. */
@@ -325,7 +436,7 @@ final class Tonbo {
                 .put("stream", true)
                 .put("chat_template_kwargs", new JSONObject().put("enable_thinking", false))
                 .toString().getBytes(StandardCharsets.UTF_8);
-        StringBuilder text = new StringBuilder();
+        String text;
         try (Socket socket = new Socket("127.0.0.1", LocalModel.port())) {
             writing = socket;
             if (stopped) throw new IOException("中止しました");
@@ -342,26 +453,7 @@ final class Tonbo {
             if (status == null || !status.contains(" 200")) {
                 throw new IOException("文章用のモデルが答えられませんでした");
             }
-            int said = 0;
-            boolean done = false;
-            // Lines that are not events, such as chunk sizes, are passed over.
-            for (String line; !done && (line = line(in)) != null; ) {
-                if (!line.startsWith("data: ")) continue;
-                String data = line.substring(6);
-                if (data.equals("[DONE]")) {
-                    done = true;
-                    continue;
-                }
-                JSONArray choices = new JSONObject(data).optJSONArray("choices");
-                if (choices == null || choices.length() == 0) continue;
-                JSONObject delta = choices.getJSONObject(0).optJSONObject("delta");
-                if (delta == null || delta.isNull("content")) continue;
-                text.append(delta.optString("content"));
-                if (written != null && text.length() - said >= 200) {
-                    said = text.length();
-                    written.accept(said);
-                }
-            }
+            text = events(in, written);
         } catch (SocketTimeoutException slow) {
             throw new IOException("返事が止まったので、中止しました");
         } catch (IOException e) {
@@ -371,7 +463,7 @@ final class Tonbo {
             writing = null;
         }
         if (stopped) throw new IOException("中止しました");
-        return text.toString();
+        return text;
     }
 
     private static String line(InputStream in) throws IOException {
