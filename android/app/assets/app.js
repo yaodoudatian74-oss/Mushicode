@@ -241,7 +241,9 @@ const advance = (errors) => {
 
 // What is added to a request when sub-agents may share the work.
 const delegation = () => {
-  const most = localStorage.getItem("agents") || "15";
+  let most = Number(localStorage.getItem("agents") || 15);
+  // More than the phone's model serves at once would only wait in line.
+  if (state.provider === "local") most = Math.min(most, Number(localStorage.getItem("localParallel") || 3));
   const roles = JSON.parse(localStorage.getItem("roles") || "[]");
   if (!roles.length) return `分担できる作業は、サブエージェントに任せて進めてください。サブエージェントは最大${most}個までです`;
   return `次の役割のサブエージェントに分担させて進めてください。同時に動かすのは最大${most}個までです。各サブエージェントの system_prompt には担当の仕事を書き、name は半角英数字にしてください。\n`

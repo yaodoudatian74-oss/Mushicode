@@ -157,6 +157,11 @@ final class LocalModel {
         return memory(context) >= 11 * GIB && !large(model) ? 32768 : 16384;
     }
 
+    /** How many requests the server answers at once, 1 to 6. */
+    static int parallel(Context context) {
+        return Math.max(1, Math.min(6, prefs(context).getInt("localParallel", 1)));
+    }
+
     /** A file that leaves a phone little room beside it. */
     private static boolean large(Model model) {
         return model.bytes > 4 * GIB;
@@ -300,7 +305,8 @@ final class LocalModel {
     }
 
     private static String description(Context context) {
-        return chosen(context).key + (prefs(context).getBoolean("think", false) ? "+think" : "");
+        return chosen(context).key + (prefs(context).getBoolean("think", false) ? "+think" : "")
+                + "x" + parallel(context);
     }
 
     /**
@@ -340,16 +346,25 @@ final class LocalModel {
             key = hex.toString();
 
             boolean think = prefs(context).getBoolean("think", false);
+            int parallel = parallel(context);
+            int window = window(context);
+            // One store that the requests share: the main one may fill a whole
+            // window, and each helper beside it has room for a smaller task.
+            int held = window + (parallel - 1) * Math.min(window, 8192);
             List<String> argv = new ArrayList<>(List.of(libraries + "/libllama-server.so",
                     "-m", file(context, model).getPath(), "--alias", model.alias,
                     "--host", "127.0.0.1", "--port", Integer.toString(port),
-                    "-c", Integer.toString(window(context)), "-np", "1", "-ub", "256",
+                    "-c", Integer.toString(held), "-np", Integer.toString(parallel), "-ub", "256",
                     "-ctk", "q8_0", "-ctv", "q8_0", "--cache-ram", "0", "--no-ui",
                     "--chat-template-file", template.getPath(),
                     "-t", Integer.toString(Math.max(2,
                             Math.min(4, Runtime.getRuntime().availableProcessors() / 2))),
                     "--reasoning", think ? "on" : "off"));
             if (think) argv.addAll(List.of("--reasoning-budget", "1024"));
+            if (parallel > 1) {
+                argv.addAll(List.of("--kv-unified", "--kv-unified-per-slot",
+                        Integer.toString(window)));
+            }
             // A packed copy of the weights is faster but needs twice the memory.
             if (memory(context) < 11 * GIB || large(model)) argv.add("--no-repack");
             ProcessBuilder builder = new ProcessBuilder(argv)

@@ -292,6 +292,7 @@ const editRole = (index) => {
     list[index ?? list.length] = role;
     keepRoles(list);
     localStorage.setItem("subagent", "on");
+    applyParallel();
     showAgents();
   });
   sheet(index === undefined ? "役割を作る" : "役割を変える", form);
@@ -315,6 +316,10 @@ const agentCount = () => {
   return line;
 };
 
+/** The phone's model works on several requests only while helpers share the work. */
+const applyParallel = () => Tool.setParallel(option("subagent", "off") === "on"
+  ? Number(option("localParallel", "3")) : 1);
+
 const showAgents = () => {
   const list = element("div", "", "list");
   roles().forEach(({ name, job }, index) => {
@@ -330,11 +335,17 @@ const showAgents = () => {
   if (!count) add.push(press_("おすすめの4つを追加", () => { keepRoles(ROLE_STARTERS); showAgents(); }));
   const notes = [element("p", "サブエージェントは、作業を手分けする助手のAIです。人数を増やすと、その分だけ無料枠を早く使い切ります。")];
   if (state.provider === "local") {
-    notes.push(element("p", "スマホの中の AI は一度に1つずつしか処理できないため、分担させると非常に遅くなります。"));
+    notes.push(element("p", "スマホの中の AI は、分担させると3〜6件を同時に処理します。ただし全体の速さは"
+      + "ほとんど変わらず、1件ずつは遅くなります。数が多いほどメモリを使うので、動かないときは減らしてください。"));
   }
   sheet("サブエージェント", ...notes,
     group("使い方",
-      choice("サブエージェントに分担させる", "subagent", "off", onOff),
+      choice("サブエージェントに分担させる", "subagent", "off", onOff, applyParallel),
+      ...(state.provider === "local" ? [
+        choice("スマホ内AIが同時に処理する数", "localParallel", "3",
+          [["3", "3"], ["4", "4"], ["5", "5"], ["6", "6"], ["1", "1（順番）"]], applyParallel),
+        press_("今すぐ反映する（会話を始め直します）", () => { shut(); Android.openProject(state.project); }),
+      ] : []),
       agentCount(),
       element("p", "多くすると、無料の枠では「混雑」のエラーが出やすくなります。まずは15前後がおすすめです。")),
     group(`役割（${count}/${MOST_AGENTS}）`, list, ...add));
@@ -374,3 +385,4 @@ $("approve").addEventListener("click", () => {
   ask("その計画で作ってください。", true);
 });
 ui.tento = tentoDone;
+applyParallel();

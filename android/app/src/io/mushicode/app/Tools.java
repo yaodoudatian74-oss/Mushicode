@@ -221,6 +221,13 @@ final class Tools {
                 .edit().putString("localModel", size).commit();
     }
 
+    /** How many requests the phone's model answers at once, from its next start. */
+    @JavascriptInterface
+    public void setParallel(int count) {
+        activity.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+                .edit().putInt("localParallel", count).commit();
+    }
+
     /**
      * Has テントウ design a game, or change the open one; {@code ui.tento} gets
      * "" and the title when done, or a reason.
