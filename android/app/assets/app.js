@@ -716,18 +716,11 @@ function askTrust() {
 $("trust-yes").addEventListener("click", () => press("y\r"));
 $("trust-no").addEventListener("click", () => press("n\r"));
 
-// A small pixel butterfly lives at the edge of the screen: a tap makes it
-// hop, a slide carries it off. `mushi` tells its terminal when work starts and
-// how it ends (OSC 7501), and the butterfly acts that out.
-const pet = $("pet");
+// `mushi` tells its terminal when work starts and how it ends (OSC 7501).
 let work = "idle";
-let petTimer = 0;
-const wear = (scene) => { pet.src = `gif/${scene}.gif`; pet.dataset.scene = scene; };
 function act(next) {
   if (next === work) return;
-  const was = work;
   work = next;
-  // Typing after a finished turn reports "idle"; the sign stays its time out.
   if (chatting) draw();
   if (next === "done") setTimeout(nextRound, 2000);
   if (next === "error" && !switchService()) {
@@ -735,74 +728,7 @@ function act(next) {
     loop = null;
     Tool.done("エラーで止まりました");
   }
-  if (was === "done" && next === "idle") return;
-  clearTimeout(petTimer);
-  if (next === "working") {
-    wear("start");
-    petTimer = setTimeout(wear, 2500, "work");
-  } else if (next === "done" && was === "working") {
-    wear("done");
-    petTimer = setTimeout(wear, 8000, "idle");
-  } else {
-    // Stopped or failed: no finished sign.
-    wear("idle");
-  }
 }
-
-// Where it was left: the side, and how far down (0 top, 1 bottom).
-const spot = Object.assign({ right: true, down: 0.55 },
-  JSON.parse(localStorage.getItem("pet") || "{}"));
-const clamp = (value, max) => Math.min(Math.max(value, 0), max);
-// The picture has an empty margin, which may hang off the side of the screen.
-const EDGE = 20;
-const room = () => [innerWidth - pet.offsetWidth, innerHeight - pet.offsetHeight];
-const moveTo = (x, y) => { pet.style.left = `${x}px`; pet.style.top = `${y}px`; };
-const settle = () => {
-  const [width, height] = room();
-  moveTo(spot.right ? width + EDGE : -EDGE, spot.down * height);
-};
-let drag = null;
-pet.addEventListener("pointerdown", (event) => {
-  // Keeps the text box focused, and the keyboard with it.
-  event.preventDefault();
-  pet.setPointerCapture(event.pointerId);
-  drag = {
-    x: event.clientX, y: event.clientY,
-    left: pet.offsetLeft, top: pet.offsetTop, moved: false,
-  };
-});
-pet.addEventListener("pointermove", (event) => {
-  if (!drag) return;
-  const dx = event.clientX - drag.x;
-  const dy = event.clientY - drag.y;
-  // A tap wobbles a little; only more than that is a slide.
-  if (!drag.moved && Math.hypot(dx, dy) < 8) return;
-  drag.moved = true;
-  const [width, height] = room();
-  pet.classList.add("held");
-  moveTo(clamp(drag.left + dx, width), clamp(drag.top + dy, height));
-});
-const release = (event) => {
-  if (!drag) return;
-  if (drag.moved) {
-    const [, height] = room();
-    spot.right = pet.offsetLeft + pet.offsetWidth / 2 > innerWidth / 2;
-    spot.down = height ? pet.offsetTop / height : 0;
-    localStorage.setItem("pet", JSON.stringify(spot));
-    pet.classList.remove("held");
-    settle();
-  } else if (event.type === "pointerup") {
-    pet.classList.remove("hop");
-    void pet.offsetWidth; // Restarts the animation on a second tap.
-    pet.classList.add("hop");
-  }
-  drag = null;
-};
-pet.addEventListener("pointerup", release);
-pet.addEventListener("pointercancel", release);
-pet.addEventListener("animationend", () => pet.classList.remove("hop"));
-addEventListener("resize", settle);
-settle();
 term.parser.registerOscHandler(7501, (report) => {
   const state = /(?:^|[:;])state=([a-z]+)/.exec(report);
   if (state) act(state[1]);
@@ -831,7 +757,6 @@ const ui = window.ui = {
     checkErrors();
     state = JSON.parse(Android.state());
     act("idle");
-    wear("idle");
     attach("");
     seen = "";
     cleared = "0";

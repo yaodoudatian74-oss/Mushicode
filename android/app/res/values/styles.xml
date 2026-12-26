@@ -9,5 +9,5 @@
         <item name="android:windowFullscreen">true</item>
     </style>
     <color name="night">#101410</color>
-    <color name="cream">#FFFDF0</color>
+    <color name="white">#FFFFFF</color>
 </resources>

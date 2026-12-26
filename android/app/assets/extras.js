@@ -130,7 +130,7 @@ const showChanges = () => {
   sheet("直前の依頼で変わったところ", ...(parts.length ? parts : [element("p", "変更はありません。")]));
 };
 
-// ---- Usage, help and the butterfly -----------------------------------------
+// ---- Usage and help --------------------------------------------------------
 
 const showUsage = () => {
   const { input, output, conversations } = JSON.parse(Tool.usage());
@@ -148,14 +148,6 @@ const HELP = [
 const showHelp = () => sheet("端末画面の見かた",
   element("p", "端末画面の表示は英語です。よく使う操作は次のとおりです。"),
   ...HELP.map(([key, what]) => element("p", `${key}　…　${what}`)));
-
-const dress = () => {
-  pet.hidden = option("pet-show", "on") === "off";
-  // "pet-size2": a choice made among the earlier, larger sizes is not carried over.
-  pet.style.width = pet.style.height = `${option("pet-size2", "96")}px`;
-  pet.style.setProperty("--hue", `${option("pet-hue", "0")}deg`);
-  settle();
-};
 
 // ---- Skills ----------------------------------------------------------------
 
@@ -309,11 +301,6 @@ const showTools = () => sheet("道具",
     choice("混雑時に別の無料サービスへ切り替える", "failover", "on", onOff),
     element("p", "切り替えには、Groq と NVIDIA の両方のキーを一度ずつ保存してください。"),
     press_("使用量を見る", showUsage)),
-  group("ちょうちょ",
-    choice("表示", "pet-show", "on", onOff, dress),
-    choice("大きさ", "pet-size2", "96", [["64", "小"], ["96", "中"], ["160", "大"], ["240", "特大"]], dress),
-    choice("色", "pet-hue", "0",
-      [["0", "黄緑"], ["90", "水色"], ["150", "青"], ["200", "紫"], ["280", "赤"], ["320", "オレンジ"]], dress)),
   group("助け", press_("端末画面の見かた", showHelp)));
 
 $("mic").addEventListener("click", () => Tool.speak());
@@ -322,4 +309,3 @@ $("approve").addEventListener("click", () => {
   $("plan").hidden = true;
   ask("その計画で作ってください。", true);
 });
-dress();

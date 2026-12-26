@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Mushi Code logo, assets/logo.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.2283" android:scaleY="0.2283"
+        android:translateX="24.64" android:translateY="23.38">
+        <path android:pathData="M166 26 146 46l20 20M216 26l20 20-20 20M200 22l-16 48"
+            android:strokeColor="#6FA800" android:strokeWidth="11"
+            android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <group android:pivotX="104" android:pivotY="152" android:rotation="45"
+            android:scaleX="0.88" android:scaleY="0.88" android:translateX="-14" android:translateY="26">
+            <path android:pathData="M94 74C90 58 82 50 70 46M114 74c4-16 12-24 24-28"
+                android:strokeColor="#6FA800" android:strokeWidth="11"
+                android:strokeLineCap="round" android:strokeLineJoin="round" />
+            <path android:pathData="M80 94c0-14 10-22 24-22s24 8 24 22"
+                android:strokeColor="#6FA800" android:strokeWidth="11"
+                android:strokeLineCap="round" android:strokeLineJoin="round" />
+            <path android:pathData="M66 132c0-24 14-38 38-38s38 14 38 38v36c0 28-16 46-38 46s-38-18-38-46z"
+                android:strokeColor="#6FA800" android:strokeWidth="11"
+                android:strokeLineCap="round" android:strokeLineJoin="round" />
+            <path android:pathData="M104 94v120M69 124c22 10 48 10 70 0"
+                android:strokeColor="#6FA800" android:strokeWidth="11"
+                android:strokeLineCap="round" android:strokeLineJoin="round" />
+            <path android:pathData="M66 134 42 120M66 160H36M69 186l-24 18M142 134l24-14M142 160h30M139 186l24 18"
+                android:strokeColor="#6FA800" android:strokeWidth="11"
+                android:strokeLineCap="round" android:strokeLineJoin="round" />
+        </group>
+    </group>
+</vector>
