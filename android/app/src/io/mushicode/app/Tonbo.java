@@ -248,7 +248,10 @@ final class Tonbo {
         String reply = ask(context, new JSONArray()
                 .put(new JSONObject().put("role", "system").put("content",
                         "Translate the request into a short English prompt for an image "
-                                + "generator. Reply with the English prompt only, on one line."))
+                                + "generator. Add nothing that was not asked for. Insect names: "
+                                + "てんとう虫 ladybug, トンボ dragonfly, カブトムシ rhinoceros beetle, "
+                                + "クワガタ stag beetle, アゲハ swallowtail butterfly, ホタル firefly, ハチ bee. "
+                                + "Reply with the English prompt only, on one line."))
                 .put(new JSONObject().put("role", "user").put("content", request)),
                 120, progress, null);
         String line = reply.trim().split("\n")[0].replace("\"", "").trim();

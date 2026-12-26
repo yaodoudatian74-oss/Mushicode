@@ -384,11 +384,7 @@ final class LocalModel {
                     "--chat-template-file", template.getPath(),
                     "-t", Integer.toString(Math.max(2,
                             Math.min(4, Runtime.getRuntime().availableProcessors() / 2))),
-                    "--reasoning", think ? "on" : "off",
-                    // Text that repeats earlier text, as a rewritten file does, is
-                    // guessed several tokens at a time and only checked.
-                    "--spec-type", "ngram-mod", "--spec-ngram-mod-n-match", "12",
-                    "--spec-ngram-mod-n-min", "4", "--spec-ngram-mod-n-max", "48"));
+                    "--reasoning", think ? "on" : "off"));
             if (think) argv.addAll(List.of("--reasoning-budget", "1024"));
             if (parallel > 1) {
                 argv.addAll(List.of("--kv-unified", "--kv-unified-per-slot",
