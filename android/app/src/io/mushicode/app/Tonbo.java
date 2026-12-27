@@ -331,7 +331,7 @@ final class Tonbo {
                     .put("model", gemini ? GEMINI_MODEL : GROQ_MODEL)
                     .put("messages", messages)
                     .put("stream", true)
-                    .put("reasoning_effort", gemini ? "low" : "medium");
+                    .put("reasoning_effort", "medium");
             if (gemini) {
                 body.put("max_tokens", most);
             } else {
