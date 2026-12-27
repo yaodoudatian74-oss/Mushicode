@@ -20,6 +20,7 @@ import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Set;
 import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -126,18 +127,22 @@ final class Export {
     private static Map<String, byte[]> contents(Context context, File project) throws IOException {
         Map<String, byte[]> found = new java.util.TreeMap<>();
         long total = 0;
-        boolean sound = false;
+        Set<String> libraries = new java.util.TreeSet<>();
         for (Map.Entry<String, java.nio.file.Path> file : Undo.files(project.toPath()).entrySet()) {
             total += Files.size(file.getValue());
             if (total > MAX_BYTES) throw new IOException("作品が大きすぎます");
             byte[] content = Files.readAllBytes(file.getValue());
             found.put(file.getKey(), content);
-            sound |= file.getKey().endsWith(".html")
-                    && new String(content, StandardCharsets.UTF_8).contains(PageServer.SOUND);
+            if (!file.getKey().endsWith(".html")) continue;
+            String page = new String(content, StandardCharsets.UTF_8);
+            for (String library : new String[] {PageServer.SOUND, PageServer.GAME}) {
+                if (page.contains(library)) libraries.add(library);
+            }
         }
-        if (sound && !found.containsKey(PageServer.SOUND)) {
-            try (InputStream in = context.getAssets().open(PageServer.SOUND)) {
-                found.put(PageServer.SOUND, read(in));
+        for (String library : libraries) {
+            if (found.containsKey(library)) continue;
+            try (InputStream in = context.getAssets().open(library)) {
+                found.put(library, read(in));
             }
         }
         return found;

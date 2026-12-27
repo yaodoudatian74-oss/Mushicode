@@ -21,6 +21,8 @@ import java.util.Set;
 final class PageServer {
     /** A sound library every page may load without having the file. */
     static final String SOUND = "mushi-sound.js";
+    /** The base that Tonbo's quick games are written on, served the same way. */
+    static final String GAME = "mushi-game.js";
     private static final int MOST_ERRORS = 20;
     private static final int LONGEST_ERROR = 300;
 
@@ -78,8 +80,10 @@ final class PageServer {
                 File file = Home.inside(root, wanted);
                 if (file != null && file.isDirectory()) file = new File(file, "index.html");
                 try {
-                    if (file == null && wanted.endsWith("/" + SOUND)) {
-                        return reply("text/javascript", context.getAssets().open(SOUND));
+                    for (String library : new String[] {SOUND, GAME}) {
+                        if (file == null && wanted.endsWith("/" + library)) {
+                            return reply("text/javascript", context.getAssets().open(library));
+                        }
                     }
                     if (file == null) throw new IOException("missing");
                     return reply(ProjectsProvider.mimeType(file), new FileInputStream(file));
