@@ -40,34 +40,14 @@ final class Tonbo {
     private static final String GROQ_MODEL = "openai/gpt-oss-120b";
     private static final int CLOUD_SILENCE_MILLIS = 90_000;
     private static final String FAST_RULES = "\n守ること：\n"
+            + "- 依頼されたジャンル、遊び方、勝ち負け、操作をそのとおりに作る。"
+            + "よけるだけ・集めるだけの別の遊びに置き換えない。\n"
             + "- 画像・音・フォントのファイルは読み込まない（「使える画像ファイル」に書かれたものを除く）。"
             + "キャラクターや物は大きな絵文字を canvas に描く。\n"
             + "- canvas は画面全体の大きさにする。文字やボタンは指で押せる大きさにする。\n"
             + "- 開始画面に題名と遊び方を出し、タップで開始する。終了画面からタップでもう一度遊べる。\n"
             + "- 背景の色分け、当たったときの演出、だんだん難しくなる仕組みを入れる。\n"
             + "- 使う関数と変数はすべて定義する。コードは400行以内。";
-    /** How to write a game on {@code mushi-game.js}. */
-    private static final String BASE_RULES = "\n"
-            + "次の土台を必ず使います。index.html は <!DOCTYPE html>、<meta charset=\"utf-8\">、<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">、<script src=\"mushi-game.js\"></script>、そのあとの <script> だけです。\n"
-            + "canvas の作成、開始・終了画面、点数とライフの表示、最高記録、背景、音、演出、入力は土台が行うので、書いてはいけません。\n"
-            + "MushiGame.start({\n"
-            + "  title: \"題名\", help: \"遊び方\\n2行目\", lives: 3,\n"
-            + "  colors: [\"上の色\", \"下の色\"], scenery: [\"☁️\", \"🌿\"],\n"
-            + "  init(g) {},        // 最初に状態を作る（g.w, g.h が使える）\n"
-            + "  update(g, dt) {},  // dt は秒。位置は px、速さは px/秒\n"
-            + "  draw(g) {},        // 描くのは g の関数か g.ctx\n"
-            + "});\n"
-            + "g の中身：w, h, time, score, lives, level(20秒ごとに上がる)、pointer{x, y, dx, down, tapped(押した瞬間だけ true)}\n"
-            + "g.add(点, x, y) 得点（粒子・点数表示・コンボ・音つき）　g.hurt(x, y) ライフ-1（揺れ・音つき、0で終了）　g.heal()　g.clear(\"言葉\") 面クリアの演出　g.over()\n"
-            + "g.emoji(文字, x, y, 大きさ, 角度)　g.image(ファイル, x, y, 大きさ, 角度)　g.rect(x, y, w, h, 色)　g.circle(x, y, r, 色)　g.text(文字, x, y, 大きさ, 色)\n"
-            + "g.burst(x, y, 色, 数)　g.say(\"言葉\")　g.sound(\"coin\"|\"jump\"|\"shoot\"|\"hit\"|\"bounce\"|\"level\")\n"
-            + "g.near(a, b, 距離)　g.rand(a, b)　g.pick(配列)　g.every(秒, \"名前\") 一定間隔で一度 true\n"
-            + "面白くする工夫：敵や障害物は動きの違う3種類以上、アイテム2種類以上（しばらく強くなる等）、g.level で速さと数を増やす、時々ボーナスやボス。\n"
-            + "主人公は指に追従させるか、タップで操作し、画面の外に出さない。上の44pxは表示欄。始めの5秒はやさしく。\n"
-            + "描いてはいけないもの：画面全体を塗る背景、点数・ライフ・レベルの文字（土台が描く。ctx.fillText で \"Score\" などを書かない）。\n"
-            + "キャラクターは g.emoji で大きさ44以上、敵やアイテムは36以上。主人公には影や光の輪を g.circle で添える。\n"
-            + "操作は必ず効くようにする：追従なら pointer.x へ、ジャンプや発射なら pointer.tapped を使う。当たった敵や取った物は配列から消す。\n"
-            + "使う変数と関数はすべて定義し、g にない関数を呼ばない。";
     private static volatile HttpURLConnection online;
     private static final int DRAW_SECONDS = 900;
     private static final String GAME_RULES = "あなたはスマホ向けのゲームを作るプログラマーです。"
@@ -325,10 +305,13 @@ final class Tonbo {
      */
     static String fastGame(String key, String request, String current,
             List<String> pictures, Consumer<String> progress) throws IOException, JSONException {
-        // A game written without the base is changed as it is.
-        boolean based = current == null || current.contains(PageServer.GAME);
-        JSONArray messages = gameMessages(GAME_RULES + (based ? BASE_RULES : FAST_RULES),
-                request, current, pictures);
+        String rules = GAME_RULES + FAST_RULES;
+        // An earlier game may stand on the app's base, whose functions the model
+        // is not told: it is rewritten without it.
+        if (current != null && current.contains(PageServer.GAME)) {
+            rules += "\n- 今の mushi-game.js は使わず、同じ遊びを自分ですべて書き直す。";
+        }
+        JSONArray messages = gameMessages(rules, request, current, pictures);
         // The free tier counts the question and the longest answer together
         // against 8000 tokens a minute.
         int most = Math.min(7000, 7800 - messages.toString().length() * 2 / 5);
@@ -338,7 +321,7 @@ final class Tonbo {
         JSONObject body = new JSONObject()
                 .put("model", GROQ_MODEL)
                 .put("messages", messages)
-                .put("temperature", 0.5)
+                .put("temperature", 0.4)
                 .put("stream", true)
                 .put("max_completion_tokens", most)
                 .put("reasoning_effort", "medium");
