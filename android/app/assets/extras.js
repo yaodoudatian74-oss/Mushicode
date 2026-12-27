@@ -124,6 +124,7 @@ const tonboShown = () => !$("panel-tools").hidden && $("panel-tools").dataset.sh
 
 // How games get written: in seconds with a free cloud key, or slowly on the phone.
 const fastSettings = (fast, fastOn) => {
+  const parts = [];
   if (fast) {
     const label = element("label");
     const on = element("input");
@@ -131,18 +132,21 @@ const fastSettings = (fast, fastOn) => {
     on.checked = fastOn;
     on.addEventListener("change", () => { Tool.tonboFast(on.checked); showTonbo(); });
     label.append(on, ` ゲームを高速クラウド（${fast}）で作る`);
-    return [label];
+    parts.push(label);
   }
+  if (fast === "Gemini") return parts;
   const key = element("input");
   key.type = "password";
-  key.placeholder = "Groq の無料キー（gsk_…）";
+  key.placeholder = "Gemini の無料キー（AIza…）";
   key.autocomplete = "off";
   return [
-    element("p", "ゲーム作りを数秒にするには、Groq の無料キーを一度だけ入れてください。"),
-    press_("無料キーを取りに行く", () => Android.browse("https://console.groq.com/keys")),
+    ...parts,
+    element("p", "正しいゲームを数秒で作るには、Gemini の無料キーを一度だけ入れてください（18歳以上。支払い情報は不要です）。"
+      + "無料枠では、送った内容が Google の製品改善に使われます。Groq のキー（gsk_…）でも速くできます。"),
+    press_("無料キーを取りに行く", () => Android.browse("https://aistudio.google.com/apikey")),
     key,
     press_("高速化キーを保存", () => {
-      if (!Tool.tonboSaveKey(key.value)) return ui.toast("gsk_ で始まるキーを入れてください");
+      if (!Tool.tonboSaveKey(key.value)) return ui.toast("Gemini か Groq のキーを入れてください");
       ui.toast("保存しました。ゲームが速くなります");
       showTonbo();
     }),

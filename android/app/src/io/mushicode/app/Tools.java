@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import org.json.JSONArray;
@@ -194,8 +195,9 @@ final class Tools {
     @JavascriptInterface
     public String local() throws JSONException {
         JSONObject status = new JSONObject(LocalModel.status(activity));
+        Map<String, String> keys = home.fastKeys();
         status.getJSONObject("tonbo")
-                .put("fast", home.fastKey().isEmpty() ? "" : "Groq")
+                .put("fast", keys.isEmpty() ? "" : keys.containsKey("gemini") ? "Gemini" : "Groq")
                 .put("fastOn", home.fastGames());
         return status.toString();
     }
@@ -317,11 +319,11 @@ final class Tools {
                     }
                 }
                 long start = System.nanoTime();
-                String key = home.fastGames() ? home.fastKey() : "";
-                String html = key.isEmpty()
+                Map<String, String> keys = home.fastGames() ? home.fastKeys() : Map.of();
+                String html = keys.isEmpty()
                         ? Tonbo.game(activity.getApplicationContext(), request, current,
                                 pictures, this::tonboProgress)
-                        : Tonbo.fastGame(key, request, current, pictures, this::tonboProgress);
+                        : Tonbo.fastGame(keys, request, current, pictures, this::tonboProgress);
                 JSONObject made = new JSONObject().put("seconds", (System.nanoTime() - start) / 1e9);
                 FutureTask<String> save = new FutureTask<>(() -> {
                     if (change && !home.project().equals(project)) {

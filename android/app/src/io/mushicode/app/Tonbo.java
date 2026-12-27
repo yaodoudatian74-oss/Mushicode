@@ -22,6 +22,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
@@ -36,6 +37,9 @@ import org.json.JSONObject;
  */
 final class Tonbo {
     private static final int WRITE_SILENCE_MILLIS = 600_000;
+    private static final String GEMINI_URL =
+            "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+    private static final String GEMINI_MODEL = "gemini-3.5-flash-lite";
     private static final String GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
     private static final String GROQ_MODEL = "openai/gpt-oss-120b";
     private static final int CLOUD_SILENCE_MILLIS = 90_000;
@@ -299,11 +303,12 @@ final class Tonbo {
     }
 
     /**
-     * Writes a game with Groq's free cloud model, in seconds.
+     * Writes a game with a free cloud model, in seconds. Each of the saved keys
+     * is tried in turn.
      *
-     * @param key the user's Groq key
+     * @param keys service ("gemini" or "groq") to key, the preferred one first
      */
-    static String fastGame(String key, String request, String current,
+    static String fastGame(Map<String, String> keys, String request, String current,
             List<String> pictures, Consumer<String> progress) throws IOException, JSONException {
         String rules = GAME_RULES + FAST_RULES;
         // An earlier game may stand on the app's base, whose functions the model
@@ -312,21 +317,35 @@ final class Tonbo {
             rules += "\n- 今の mushi-game.js は使わず、同じ遊びを自分ですべて書き直す。";
         }
         JSONArray messages = gameMessages(rules, request, current, pictures);
-        // The free tier counts the question and the longest answer together
-        // against 8000 tokens a minute.
-        int most = Math.min(7000, 7800 - messages.toString().length() * 2 / 5);
-        if (most < (current == null ? 3000 : current.length() / 3 + 500)) {
-            throw new IOException("今のゲームが大きすぎます。下の入力欄から、会話で直してください");
+        IOException failed = new IOException("高速クラウドのキーがありません");
+        for (Map.Entry<String, String> key : keys.entrySet()) {
+            boolean gemini = key.getKey().equals("gemini");
+            // Groq's free tier counts the question and the longest answer
+            // together against 8000 tokens a minute.
+            int most = gemini ? 32000 : Math.min(7000, 7800 - messages.toString().length() * 2 / 5);
+            if (most < (current == null ? 3000 : current.length() / 3 + 500)) {
+                failed = new IOException("今のゲームが大きすぎます。下の入力欄から、会話で直してください");
+                continue;
+            }
+            JSONObject body = new JSONObject()
+                    .put("model", gemini ? GEMINI_MODEL : GROQ_MODEL)
+                    .put("messages", messages)
+                    .put("stream", true)
+                    .put("reasoning_effort", gemini ? "low" : "medium");
+            if (gemini) {
+                body.put("max_tokens", most);
+            } else {
+                body.put("max_completion_tokens", most).put("temperature", 0.4);
+            }
+            progress.accept((gemini ? "Gemini" : "Groq") + " でゲームを書いています…");
+            try {
+                return page(cloud(gemini ? GEMINI_URL : GROQ_URL, key.getValue(), body));
+            } catch (IOException e) {
+                if (stopped) throw new IOException("中止しました");
+                failed = e;
+            }
         }
-        JSONObject body = new JSONObject()
-                .put("model", GROQ_MODEL)
-                .put("messages", messages)
-                .put("temperature", 0.4)
-                .put("stream", true)
-                .put("max_completion_tokens", most)
-                .put("reasoning_effort", "medium");
-        progress.accept("Groq でゲームを書いています…");
-        return page(cloud(GROQ_URL, key, body));
+        throw failed;
     }
 
     private static String cloud(String url, String key, JSONObject body)
@@ -346,7 +365,8 @@ final class Tonbo {
                 out.write(body.toString().getBytes(StandardCharsets.UTF_8));
             }
             int status = connection.getResponseCode();
-            if (status == 401 || status == 403) {
+            // Gemini answers a wrong key with 400.
+            if (status == 400 || status == 401 || status == 403) {
                 throw new IOException("高速クラウドのキーが使えません。キーを確認してください");
             }
             if (status == 413 || status == 429) {

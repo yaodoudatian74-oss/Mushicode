@@ -15,6 +15,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -67,10 +68,15 @@ final class Home {
                 : !get("key", "").isEmpty();
     }
 
-    /** The saved Groq key, which writes games quickly; "" when there is none. */
-    String fastKey() {
-        return provider().equals("groq") && !get("key", "").isEmpty()
+    /** The saved keys that write games quickly, the preferred service first. */
+    Map<String, String> fastKeys() {
+        Map<String, String> keys = new LinkedHashMap<>();
+        String gemini = get("key_gemini", "");
+        if (!gemini.isEmpty()) keys.put("gemini", gemini);
+        String groq = provider().equals("groq") && !get("key", "").isEmpty()
                 ? get("key", "") : get("key_groq", "");
+        if (!groq.isEmpty()) keys.put("groq", groq);
+        return keys;
     }
 
     boolean fastGames() {
@@ -81,11 +87,13 @@ final class Home {
         prefs.edit().putString("tonboFast", fast ? "on" : "off").commit();
     }
 
-    /** Keeps a Groq key for Tonbo, leaving the chat's service as it is. */
+    /** Keeps a Gemini or Groq key for Tonbo, leaving the chat's service as it is. */
     boolean saveFastKey(String key) {
-        if (!key.startsWith("gsk_")) return false;
-        SharedPreferences.Editor edit = prefs.edit().putString("key_groq", key);
-        if (provider().equals("groq")) edit.putString("key", key);
+        String service = key.startsWith("gsk_") ? "groq"
+                : key.startsWith("AIza") || key.startsWith("AQ.") ? "gemini" : "";
+        if (service.isEmpty()) return false;
+        SharedPreferences.Editor edit = prefs.edit().putString("key_" + service, key);
+        if (service.equals(provider())) edit.putString("key", key);
         edit.putString("tonboFast", "on").commit();
         return true;
     }
