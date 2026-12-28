@@ -1,0 +1,3 @@
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const T = {html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', png: 'image/png', json: 'application/json'};
+export const serve = root => new Promise(res => { const s = http.createServer((q, r) => { let p = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (p.endsWith('/')) p += 'index.html'; if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, {'content-type': T[p.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-store'}); fs.createReadStream(p).pipe(r); }).listen(0, () => res({url: `http://localhost:${s.address().port}/`, close: () => s.close()})); });

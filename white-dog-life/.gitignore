@@ -1,0 +1,7 @@
+node_modules/
+dist/
+android/build/
+.cache/
+test/out/
+*.keystore
+__pycache__/
